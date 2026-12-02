@@ -18,17 +18,22 @@ export function lookStatus(session) {
 /**
  * Not in the Figma frames: the look renders in the background while the visitor reads their colours
  * and fit, and this lets them skip straight to it. label: the button text (defaults by status).
+ * statusBelow: the status line under the button (Fit Analysis, where the button is the frame's Continue).
  */
-export default function LookShortcut({ session, onOpen, label, primary = false }) {
+export default function LookShortcut({ session, onOpen, label, primary = false, statusBelow = false }) {
   const status = lookStatus(session);
+  const line = (
+    <p className={`look-shortcut__status${status.ready ? " look-shortcut__status--ready" : ""}`} role="status">
+      {status.text}
+    </p>
+  );
   return (
     <div className="look-shortcut">
-      <p className={`look-shortcut__status${status.ready ? " look-shortcut__status--ready" : ""}`} role="status">
-        {status.text}
-      </p>
+      {!statusBelow && line}
       <button type="button" className={primary ? "option-card option-card--w840" : "outline-button"} onClick={onOpen}>
         {label || (status.ready ? "See my look" : "Skip to my look")}
       </button>
+      {statusBelow && line}
     </div>
   );
 }

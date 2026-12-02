@@ -4,7 +4,6 @@ import AppHeader from "../../components/AppHeader.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
 import LookShortcut from "../../components/LookShortcut.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
-import { useCartTool } from "../../hooks/useCartTool.js";
 import { useHandSwipe } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
@@ -50,11 +49,11 @@ function ColorCard({ color, index, distance, selected, onSelect }) {
  * profile"). selected / onSelect: the raised card (index or null).
  */
 export function SkinToneView({ view, depth, mst = null, shortcut, onKnowFit, selected = null, onSelect = () => {} }) {
-  const cart = useCartTool();
+  // The short header ("constant": back and the star), as in the late-November Skin Tone frame.
   if (!view) {
     return (
       <div className="screen">
-        <AppHeader {...cart} />
+        <AppHeader />
         <div className="screen__content screen__content--analysing skin__analysing">
           <h1 className="title">Building your profile.</h1>
           <p className="screen__text">We’re analysing your skin tone and fit to personalise your recommendations.</p>
@@ -75,7 +74,7 @@ export function SkinToneView({ view, depth, mst = null, shortcut, onKnowFit, sel
 
   return (
     <div className="screen">
-      <AppHeader {...cart} />
+      <AppHeader />
       <div className="screen__content screen__content--result">
         <h1 className="title">Skin Tone Analysis</h1>
 
@@ -114,7 +113,7 @@ export function SkinToneView({ view, depth, mst = null, shortcut, onKnowFit, sel
         </section>
 
         <div className="button-row skin__next">
-          <OptionCard label="Know my fit" width="w840" onClick={onKnowFit} />
+          <OptionCard label="Continue" width="w840" onClick={onKnowFit} />
         </div>
         <div className="skin__shortcut">{shortcut}</div>
       </div>

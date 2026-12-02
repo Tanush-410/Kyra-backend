@@ -166,7 +166,7 @@ const SAMPLE_ANALYSIS = {
   ],
 };
 const SAMPLE_ROLES = paletteRoles(FIGMA_COLOURS);
-const shortcut = (primary) => <LookShortcut session={SAMPLE_SESSION} primary={primary} label={primary ? "See my looks" : undefined} onOpen={noop} />;
+const shortcut = (primary) => <LookShortcut session={SAMPLE_SESSION} primary={primary} statusBelow={primary} label={primary ? "Continue" : undefined} onOpen={noop} />;
 
 // Three outfits shaped like the backend's options (outfit-design.js).
 const item = (category, name, colorName, hex, fit, material) => ({ category, name, colorName, hex, fit, material });

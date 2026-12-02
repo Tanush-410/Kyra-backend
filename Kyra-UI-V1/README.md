@@ -130,6 +130,8 @@ Open it once with the token, `http://localhost:5173/Kyra-UI-V1/#token=<apiToken>
   arrow shows only where going back is allowed, by the same rules as a pinch on empty screen
   (`lib/pinchBack.js`, `components/PinchBack.jsx` `useBack()`): never from the start or Bye, never back into
   consent or onboarding once a visit has started. Screens are black (`--colour-screen-bg`), like the new frames.
+  Skin Tone and Fit Analysis use the short header (no cart) and end on Continue, as their late-November frames
+  do; "See my looks" (skip to the look) stays under Skin Tone's Continue.
 - **Account** (the Kyra star, `screens/shop/AccountScreen`, Figma "Account" 2295:8388): "Discover KYRA Context
   and claim your tokens now" and a QR to the backend's `KYRA_CONTEXT_URL`. Without that setting it shows the
   visit's own results QR instead (a temporary page of the undertone, colours, fit notes and any look taken

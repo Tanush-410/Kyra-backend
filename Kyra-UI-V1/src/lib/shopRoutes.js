@@ -1,5 +1,5 @@
 // After the photo (Figma "Anaysis", then the looks):
-//   Skin Tone Analysis -> Know my fit -> Fit Analysis -> Suggestions (the round's outfits) -> the look
+//   Skin Tone Analysis -> Continue -> Fit Analysis -> Suggestions (the round's outfits) -> the look
 //   (virtual try-on). The first look renders in the background meanwhile, and both analysis screens
 //   have a way to skip straight to it.
 export const SKIN_TONE_PATH = "/welcome/looking-for-today/surpriseme/analysis/holdstill/analysisres";

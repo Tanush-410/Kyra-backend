@@ -3,7 +3,9 @@
   flex-direction: column;
   align-items: center;
   gap: 60px;
-  margin-top: 166px; /* header is 210px tall, content starts at y=376 */
+  /* Figma "Fit Analysis" (1878:15751, late November): under the short header (210), the heading at y 200,
+     the card 60px under it, then Continue. */
+  margin-top: -10px;
 }
 
 /* big translucent card: 1003 x 1681 */

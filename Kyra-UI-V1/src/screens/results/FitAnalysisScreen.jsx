@@ -4,7 +4,6 @@ import AppHeader from "../../components/AppHeader.jsx";
 import LookShortcut from "../../components/LookShortcut.jsx";
 import SilhouetteMeasurements from "../../components/SilhouetteMeasurements.jsx";
 import StylingLever from "../../components/StylingLever.jsx";
-import { useCartTool } from "../../hooks/useCartTool.js";
 import { useHandSwipe } from "../../hooks/useHandSwipe.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { paletteCards } from "../../lib/colourReasons.js";
@@ -32,7 +31,6 @@ const NO_SCAN_NOTE = {
  * selected / onSelect: the section kept by a pinch (also moved by hand swipes).
  */
 export function FitAnalysisView({ values, analysis = null, colours = [], female = true, gender = null, selected = null, onSelect = () => {}, shortcut }) {
-  const cart = useCartTool();
   const [hoverAll, setHoverAll] = useState(false);
   const [hovered, setHovered] = useState(null);
   const [toggled, setToggled] = useState(false);
@@ -101,7 +99,7 @@ export function FitAnalysisView({ values, analysis = null, colours = [], female 
 
   return (
     <div className="screen fit">
-      <AppHeader {...cart} />
+      <AppHeader />
       <div className="fit__content">
         <h1 className="title title--h4">Fit Analysis</h1>
         <div className="fit__card">
@@ -162,7 +160,7 @@ export default function FitAnalysisScreen() {
       gender={session.gender || null}
       selected={selected}
       onSelect={setSelected}
-      shortcut={<LookShortcut session={session} primary label="See my looks" onOpen={() => navigate(SUGGESTIONS_PATH)} />}
+      shortcut={<LookShortcut session={session} primary statusBelow label="Continue" onOpen={() => navigate(SUGGESTIONS_PATH)} />}
     />
   );
 }

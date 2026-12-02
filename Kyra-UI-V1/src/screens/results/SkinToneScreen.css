@@ -1,9 +1,12 @@
 /* Skin Tone Analysis (Minal's design, Kyra-UI-V1 master: AnalysisResult.css). Sized in px for the
    1080 x 3840 kiosk canvas. Layout shell (.screen, .screen__content, .title) comes from global.css. */
 
-.screen__content--result {
-  gap: 64px;
+/* Figma "Colour Result" (1333:8545, late November): under the short header (210), the title at y 200, the
+   colour card 70px under it (y 556), and Continue 70px under the card. */
+.screen__content.screen__content--result {
+  gap: 70px;
   padding: 0 32px;
+  margin-top: -10px;
 }
 
 /* ---------- Panel ---------- */
