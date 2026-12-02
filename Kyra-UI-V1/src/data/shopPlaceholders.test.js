@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  alternativesForPiece,
   applyFilters,
   firstAvailableSize,
   formatPrice,
+  normalizeAlternativeProduct,
   productFromItem,
   productsForLook,
   productsFromOption,
@@ -82,4 +84,48 @@ test("picked edit pieces replace their category in the product list", () => {
   assert.equal(edited[0].price, replacement.price, "the picked price is kept, not regenerated");
   assert.equal(edited[0].category, "top");
   assert.equal(edited[1].name, "Wide trousers", "other pieces are untouched");
+});
+
+test("alternativesForPiece builds deterministic placeholder products for a piece", () => {
+  const base = productFromItem({ category: "top", name: "Relaxed linen shirt", colorName: "Cream" }, { lookKey: "1.1" });
+  const first = alternativesForPiece(base, { lookKey: "1.1", count: 4 });
+  const second = alternativesForPiece(base, { lookKey: "1.1", count: 4 });
+  assert.deepEqual(first, second);
+  assert.equal(first.length, 4);
+  for (const item of first) {
+    assert.equal(item.category, "top");
+    assert.notEqual(item.name, base.name);
+    assert.equal(item.replacesProductId, base.id);
+    assert.equal(item.placeholder, true);
+    assert.ok(item.hex);
+  }
+});
+
+test("normalizeAlternativeProduct adapts Half A endpoint items to the product card shape", () => {
+  const base = productFromItem({ category: "bottom", name: "Wide trousers", colorName: "Ink" }, { lookKey: "1.2" });
+  const normalized = normalizeAlternativeProduct(
+    {
+      wardrobeId: "M_WARM_012",
+      category: "bottom",
+      name: "Pleated wool trousers",
+      colorName: "Charcoal",
+      hex: "#36383B",
+      fit: "Tailored",
+      material: "Wool",
+      image: "/wardrobe/m_warm_012.webp",
+      match: 92,
+      why: "Balances your shoulder line and matches the warm palette.",
+      pairs: [{ category: "top", name: "Ivory shirt", hex: "#EAE3D2" }],
+    },
+    base,
+    { lookKey: "1.2", index: 0 },
+  );
+  assert.equal(normalized.id, "M_WARM_012");
+  assert.equal(normalized.photoUrl, "/wardrobe/m_warm_012.webp");
+  assert.equal(normalized.match, 92);
+  assert.equal(normalized.quote, "Balances your shoulder line and matches the warm palette.");
+  assert.equal(normalized.pairs.length, 1);
+  assert.equal(normalized.replacesProductId, base.id);
+  assert.equal(normalized.placeholder, false);
+  assert.deepEqual(normalized.sizes, UK_SIZES);
 });

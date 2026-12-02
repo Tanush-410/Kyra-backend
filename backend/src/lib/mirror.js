@@ -13,6 +13,7 @@ import { wardrobeAlternatives, wardrobeFile, wardrobeOptions } from './wardrobe.
 import { readFileSync } from 'node:fs';
 import { buildPalette, fitGuidance, learnedHints, optionScore } from './palette.js';
 import { changesAsOption, normalizeRating, RATE_SCHEMA, ratePrompt } from './rate-look.js';
+import { generateUniqueSessionToken } from './session-token.js';
 
 const MAX_ALIGN_SHIFT = 0.03;
 const ALIGN_SCALE_RANGE = [0.9, 1.1];
@@ -53,6 +54,14 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   let lastStartedAt = 0; // when the latest visit started (Kyra tags: a newer visit takes over the reader)
   // The colour and fit reference (backend/reference), read once at start-up: restart to pick up edits.
   const reference = loadReference(config.referenceDir, log);
+  // Uniqueness index: sessionToken -> sessionId
+  const sessionTokens = new Map();
+  const removeSession = (session) => {
+    sessions.delete(session.sessionId);
+    if (session.sessionToken) {
+      sessionTokens.delete(session.sessionToken);
+    }
+  };
   let variantCounter = 0;
   let visitorPresent = true;
   // Running averages of real tokens per call kind, seeded from real calls on 6 Nov 2026, for budget checks.
@@ -104,8 +113,10 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   // mode 'rate': rate the outfit the visitor is wearing and suggest three changes (Figma "Rate and changes")
   // instead of designing new outfits.
   async function start({ style, gender, heightCm, preferences, imageDataUrl, consent = false, mode = 'style' }) {
+    const sessionToken = generateUniqueSessionToken((token) => sessionTokens.has(token));
     const session = {
       sessionId: randomUUID(),
+      sessionToken,
       createdAt: Date.now(),
       lastActivity: Date.now(),
       status: 'created',
@@ -136,6 +147,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     };
     sessions.set(session.sessionId, session);
     lastStartedAt = Date.now();
+    sessionTokens.set(sessionToken, session.sessionId);
     metrics.count('sessions');
 
     if (imageDataUrl) {
@@ -150,7 +162,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       try {
         await sidecar.arm(session.sessionId);
       } catch (error) {
-        sessions.delete(session.sessionId);
+        removeSession(session);
         log.warn({ error: error.message }, 'Could not arm the camera');
         throw new MirrorError(VISITOR_MESSAGES.camera, 503, 'sidecar_unavailable');
       }
@@ -163,7 +175,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     const decoded = dataUrlToBuffer(imageDataUrl);
     const quality = decoded ? await checkImageQuality(decoded.buffer) : { usable: false, reason: 'A valid imageDataUrl is required.' };
     if (!quality.usable) {
-      sessions.delete(session.sessionId);
+      removeSession(session);
       throw new MirrorError(quality.reason, 422, 'retake');
     }
     // The photo as taken after 3-2-1, uncropped: what the visit's saved record keeps (lib/visit-archive.js),
@@ -184,14 +196,14 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     try {
       bundle = await sidecar.analyze(imageDataUrl);
     } catch (error) {
-      sessions.delete(session.sessionId);
+      removeSession(session);
       log.warn({ error: error.message }, 'Sidecar could not analyse the upload');
       throw new MirrorError(VISITOR_MESSAGES.camera, 503, 'sidecar_unavailable');
     }
     const state = bundle.guidance?.state;
     // The masked render keeps the captured pose, so a seated or cropped photo cannot be dressed in place.
     if (UPLOAD_REJECT.has(state) || (config.requireFullBody && (state === 'too_close' || state === 'not_standing'))) {
-      sessions.delete(session.sessionId);
+      removeSession(session);
       throw new MirrorError(bundle.guidance.message, 422, 'retake');
     }
     // The visit starts now; the profile (and the designs) wait for Kyra-EtoE's measurements, if any.
@@ -1337,7 +1349,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     }
     clearTimeout(session.leaving?.timer);
     session.leaving = null;
-    sessions.delete(session.sessionId);
+    removeSession(session);
     clearTimeout(session.dwellTimer);
     session.status = 'ended';
     if (session.source === 'camera') {
@@ -1433,6 +1445,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   function snapshot(session) {
     return {
       sessionId: session.sessionId,
+      sessionToken: session.sessionToken,
       status: session.status,
       source: session.source,
       style: session.style,

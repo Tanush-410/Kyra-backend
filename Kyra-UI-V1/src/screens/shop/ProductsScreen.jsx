@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Dialog from "../../components/Dialog.jsx";
 import FigmaProductCard, { withLook } from "../../components/FigmaProductCard.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
+import PositionBar from "../../components/PositionBar.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
 import { useKyraSession } from "../../context/KyraSessionContext.jsx";
@@ -11,7 +12,7 @@ import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
 import { useToast } from "../../hooks/useToast.js";
-import { EDIT_LOOK_PATH, FILTER_PATH, LOOK_PATH, RESULTS_PATH } from "../../lib/shopRoutes.js";
+import { ALTERNATIVES_PATH, EDIT_LOOK_PATH, FILTER_PATH, LOOK_PATH, RESULTS_PATH } from "../../lib/shopRoutes.js";
 import { activeOption, DEFAULT_PRICE_RANGE, editsForLook, keyOf } from "../../state/sessionReducer.js";
 import "./shop.css";
 import "./figma-shop.css";
@@ -33,11 +34,13 @@ const itemIndex = (product) => (product.replacesProductId ? -1 : Number(String(p
  */
 export default function ProductsScreen() {
   const navigate = useNavigate();
+  const location = useLocation();
   const session = useSessionGuard();
   const { state, addToCart, clearFilters, tryOn } = useKyraSession();
   const { toast, showToast } = useToast();
   const photoRef = useRef(null);
-  const [index, setIndex] = useState(0);
+  const dragStart = useRef(null);
+  const [index, setIndex] = useState(() => (Number.isInteger(location.state?.pieceIndex) ? location.state.pieceIndex : 0));
   const [picks, setPicks] = useState({}); // product id -> { qty, size }
   const [menu, setMenu] = useState(false);
   const [qtyOpen, setQtyOpen] = useState(false);
@@ -72,6 +75,21 @@ export default function ProductsScreen() {
   };
   const edit = (intent) =>
     navigate(EDIT_LOOK_PATH, { state: { round, option: option.option, piece: product.category === "outerwear" ? "top" : product.category, ...(intent ? { intent } : {}) } });
+  const openAlternatives = () => {
+    setMenu(false);
+    navigate(ALTERNATIVES_PATH, { state: { round, option: option.option, pieceIndex: at, product: base } });
+  };
+  const onPointerDown = (event) => {
+    dragStart.current = event.clientX;
+  };
+  const onPointerUp = (event) => {
+    const start = dragStart.current;
+    dragStart.current = null;
+    if (start == null) return;
+    const scale = event.currentTarget.getBoundingClientRect().width / event.currentTarget.offsetWidth || 1;
+    const delta = (event.clientX - start) / scale;
+    if (Math.abs(delta) > 80) move(delta < 0 ? 1 : -1);
+  };
 
   useHandSwipe((direction) => !modalOpen && move(direction === "right" ? 1 : -1));
   usePinchDrop(photoRef, (target) => {
@@ -101,7 +119,12 @@ export default function ProductsScreen() {
           <>
             {at > 0 && <span className="fpc-shade fpc-shade--left" style={{ top: CARD_TOP + 330 }} aria-hidden="true" />}
             {at < products.length - 1 && <span className="fpc-shade fpc-shade--right" style={{ top: CARD_TOP + 330 }} aria-hidden="true" />}
-            <div style={{ position: "absolute", top: CARD_TOP, left: 0, width: 1080 }}>
+            <div
+              style={{ position: "absolute", top: CARD_TOP, left: 0, width: 1080 }}
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => (dragStart.current = null)}
+            >
               <FigmaProductCard
                 product={product}
                 qty={pick.qty}
@@ -118,11 +141,12 @@ export default function ProductsScreen() {
             <button type="button" className="fpc-arrow fpc-arrow--right" style={{ top: CARD_TOP + 268 }} aria-label="Next piece" onClick={() => move(1)} disabled={at >= products.length - 1}>
               <img src={icon("arrow-right.svg")} alt="" width="74" height="74" />
             </button>
-            <p className="fpc-note" style={{ top: CARD_TOP + 1350 }}>
+            <PositionBar total={products.length} index={at} onSelect={setIndex} top={CARD_TOP + 1348} label="Piece position" />
+            <p className="fpc-note" style={{ top: CARD_TOP + 1384 }}>
               {at + 1} of {products.length} · Prices, sizes and stock are placeholders
             </p>
             <div className="fpc-buttons" style={{ top: BUTTONS_TOP }}>
-              <OptionCard label="More options" width="w840" onClick={() => edit()} />
+              <OptionCard label="More options" width="w840" onClick={openAlternatives} />
               <OptionCard label="Find something different" width="w840" onClick={() => edit("different")} />
             </div>
           </>
@@ -136,6 +160,7 @@ export default function ProductsScreen() {
           top={860}
           actions={[
             { label: "Add to cart", onClick: add },
+            { label: "See alternatives", onClick: openAlternatives },
             { label: "Edit outfit", onClick: () => navigate(EDIT_LOOK_PATH, { state: { round, option: option.option } }) },
             {
               label: "Virtual try-on",
@@ -183,7 +208,7 @@ export default function ProductsScreen() {
         <Dialog
           title="Out of stock"
           actions={[
-            { label: "Find something else", onClick: () => { setOutOfStock(null); edit("different"); } },
+            { label: "Find something else", onClick: () => { setOutOfStock(null); openAlternatives(); } },
             { label: "Continue shopping", onClick: () => setOutOfStock(null) },
           ]}
         >

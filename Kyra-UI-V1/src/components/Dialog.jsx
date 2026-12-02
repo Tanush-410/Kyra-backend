@@ -23,7 +23,13 @@ export default function Dialog({ title, children, actions = [], label, top }) {
         )}
         <div className="dialog__actions">
           {actions.map((action) => (
-            <button key={action.label} type="button" className="dialog__button" onClick={action.onClick} disabled={action.disabled}>
+            <button
+              key={action.label}
+              type="button"
+              className={`dialog__button${action.tone === "danger" ? " dialog__button--danger" : ""}`}
+              onClick={action.onClick}
+              disabled={action.disabled}
+            >
               {action.label}
             </button>
           ))}

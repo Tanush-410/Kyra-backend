@@ -21,6 +21,9 @@ export const API_BASE = String(env.VITE_KYRA_API_URL || "").replace(/\/+$/, "");
 export const CAMERA_SOURCE = env.VITE_CAMERA_SOURCE === "browser" ? "browser" : "backend";
 export const SHOP_DEMO = env.VITE_SHOP_DEMO !== "false";
 export const SKIP_TRYON = env.VITE_SKIP_TRYON !== "false";
+// Half A's alternatives endpoint: uses GET /api/v2/sessions/:id/alternatives when available, falling back
+// to placeholder products if "false" or when the mirror has no wardrobe dataset.
+export const ALTERNATIVES_API = env.VITE_ALTERNATIVES_API !== "false";
 
 // Same key as the backend's test console, so one link sets up both on this machine.
 const TOKEN_KEY = "kyraToken:kiosk";

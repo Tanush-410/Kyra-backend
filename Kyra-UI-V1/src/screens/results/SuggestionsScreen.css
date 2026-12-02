@@ -303,3 +303,48 @@
 .mix__summary { min-height: 50px; margin: 10px 0 0; max-width: 960px; text-align: center; font-size: 34px; line-height: 1.4; color: #e6e6e6; }
 .mix .mix__more { width: 840px; }
 .mix__more:disabled { opacity: 0.4; cursor: default; }
+
+/* Tap-a-piece: the rest fades out and the piece's product card appears over it. */
+.mix__content { transition: opacity 260ms ease; }
+.mix__content--faded { opacity: 0.08; pointer-events: none; }
+.mix__card-wrap { position: relative; width: 300px; height: 430px; }
+.mix__inspect {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.78);
+  color: #fff;
+  font-family: var(--font-family);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.mix__inspect:hover,
+.mix__inspect[data-hand-hovered="true"] { border-color: #e74787; outline: 3px solid #e74787; }
+
+.piece-overlay {
+  position: absolute;
+  inset: 210px 0 0;
+  z-index: 15;
+  animation: piece-overlay-in 220ms ease-out;
+}
+.piece-overlay__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+@keyframes piece-overlay-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mix__content,
+  .piece-overlay { transition: none; animation: none; }
+}

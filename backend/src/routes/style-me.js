@@ -150,6 +150,7 @@ export default async function styleMeRoutes(app, { openai, config, storage, jobs
 
     return reply.send({
       sessionId: session.sessionId,
+      sessionToken: session.sessionToken,
       style: session.style,
       preferences: session.preferences,
       profile: session.profile,

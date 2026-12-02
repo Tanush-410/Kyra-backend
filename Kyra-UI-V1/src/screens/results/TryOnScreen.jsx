@@ -5,6 +5,7 @@ import Dialog from "../../components/Dialog.jsx";
 import EndScreen from "../../components/EndScreen.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
+import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
 import { SHOP_DEMO } from "../../config.js";
@@ -269,17 +270,7 @@ export default function TryOnScreen() {
         </Dialog>
       )}
 
-      {exitOpen && (
-        <Dialog
-          title="Exit"
-          actions={[
-            { label: "Keep looking", onClick: () => setExitOpen(false) },
-            { label: "Exit", onClick: finish },
-          ]}
-        >
-          <p>Are you sure you want to exit? Your photo and looks will be forgotten.</p>
-        </Dialog>
-      )}
+      {exitOpen && <PrivacyExitDialog onKeep={() => setExitOpen(false)} onDelete={finish} />}
     </div>
   );
 }

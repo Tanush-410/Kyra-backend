@@ -172,10 +172,15 @@ export async function maybeSpawnSidecar({ mode, sidecarDir, client, port, log, t
     // not running yet
   }
 
-  const python = path.join(sidecarDir, '.venv', 'bin', 'python');
-  if (!existsSync(python)) {
+  const pythonCandidates = [
+    path.join(sidecarDir, '.venv', 'bin', 'python'),
+    path.join(sidecarDir, '.venv', 'Scripts', 'python.exe'),
+    path.join(sidecarDir, '.venv', 'Scripts', 'python')
+  ];
+  const python = pythonCandidates.find((p) => existsSync(p));
+  if (!python) {
     if (mode === 'true') {
-      log.error({ python }, 'SIDECAR_SPAWN=true but the sidecar virtualenv was not found');
+      log.error({ pythonCandidates }, 'SIDECAR_SPAWN=true but the sidecar virtualenv was not found');
     }
     return none;
   }

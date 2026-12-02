@@ -57,6 +57,9 @@
   cursor: pointer;
 }
 .dialog__card--bare .dialog__button { width: 840px; }
+.dialog__button--danger { background: #ff5757; }
 .dialog__button:hover,
 .dialog__button[data-hand-hovered="true"] { background: #000; outline: 4px solid #e74787; }
+.dialog__button--danger:hover,
+.dialog__button--danger[data-hand-hovered="true"] { background: #e04444; }
 .dialog__button:disabled { opacity: 0.4; cursor: default; outline: none; background: var(--colour-gray-light-text); }

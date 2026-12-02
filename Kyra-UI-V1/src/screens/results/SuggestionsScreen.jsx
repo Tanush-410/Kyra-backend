@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Dialog from "../../components/Dialog.jsx";
+import FigmaProductCard, { withLook } from "../../components/FigmaProductCard.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
 import { SHOP_DEMO, SKIP_TRYON } from "../../config.js";
 import { useKyraSession } from "../../context/KyraSessionContext.jsx";
-import { useHandSwipe } from "../../hooks/useHandSwipe.js";
+import { firstAvailableSize, productFromItem } from "../../data/shopPlaceholders.js";
+import { useAlternatives } from "../../hooks/useAlternatives.js";
+import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { useToast } from "../../hooks/useToast.js";
 import { flatLay } from "../../lib/flatLay.js";
 import { addLookToCart } from "../../lib/lookCart.js";
 import { pickableRounds, pieceRows, picksSummary, togglePick } from "../../lib/mixPicker.js";
-import { BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
-import { isDesigning } from "../../state/sessionReducer.js";
+import { ALTERNATIVES_PATH, BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
+import { editsForLook, isDesigning, keyOf } from "../../state/sessionReducer.js";
 import "./SuggestionsScreen.css";
 
 const icon = (name) => `${import.meta.env.BASE_URL}assets/icons/${name}`;
@@ -119,34 +122,49 @@ export function OutfitItems({ items }) {
 }
 
 /** One choice in a row: the piece's product photo (or its colour with the category icon), name and colour. */
-function PieceCard({ choice, category, picked, dimmed, photo, onPick, draggable }) {
+function PieceCard({ choice, category, picked, dimmed, photo, onPick, onInspect, draggable }) {
   const { item } = choice;
   return (
-    <button
-      type="button"
-      className={`mix__card${picked ? " mix__card--picked" : ""}${dimmed ? " mix__card--dimmed" : ""}`}
-      aria-pressed={picked}
-      aria-label={`${categoryOf(item).label} from outfit ${choice.option}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`}
-      data-piece={`${category}:${choice.option}`}
-      data-pinch-drag={draggable ? "" : undefined}
-      onClick={onPick}
-    >
-      {photo ? (
-        <img className="mix__photo" src={photo} alt="" />
-      ) : (
-        <span className={`mix__tile${isLight(item.hex) ? " mix__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
-          <img src={icon(categoryOf(item).icon)} alt="" />
-        </span>
+    <div className="mix__card-wrap">
+      <button
+        type="button"
+        className={`mix__card${picked ? " mix__card--picked" : ""}${dimmed ? " mix__card--dimmed" : ""}`}
+        aria-pressed={picked}
+        aria-label={`${categoryOf(item).label} from outfit ${choice.option}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`}
+        data-piece={`${category}:${choice.option}`}
+        data-pinch-drag={draggable ? "" : undefined}
+        onClick={onPick}
+      >
+        {photo ? (
+          <img className="mix__photo" src={photo} alt="" />
+        ) : (
+          <span className={`mix__tile${isLight(item.hex) ? " mix__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
+            <img src={icon(categoryOf(item).icon)} alt="" />
+          </span>
+        )}
+        <span className="mix__name">{item.name}</span>
+        {item.colorName && (
+          <span className="mix__colour">
+            <i style={{ background: item.hex }} />
+            {item.colorName}
+          </span>
+        )}
+        {picked && <img className="mix__tick" src={icon("tick.svg")} alt="" width="56" height="56" />}
+      </button>
+      {onInspect && (
+        <button
+          type="button"
+          className="mix__inspect"
+          aria-label={`View ${item.name} card`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect();
+          }}
+        >
+          i
+        </button>
       )}
-      <span className="mix__name">{item.name}</span>
-      {item.colorName && (
-        <span className="mix__colour">
-          <i style={{ background: item.hex }} />
-          {item.colorName}
-        </span>
-      )}
-      {picked && <img className="mix__tick" src={icon("tick.svg")} alt="" width="56" height="56" />}
-    </button>
+    </div>
   );
 }
 
@@ -159,7 +177,7 @@ function PieceCard({ choice, category, picked, dimmed, photo, onPick, draggable 
  * rows: pieceRows(options); picks: { category: option }; photoFor(option, index): product photo or null.
  * set: { at, of } when there is more than one set of outfits (onSet(step) moves between them).
  */
-export function MixView({ rows, picks, onPick, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", photoFor = () => null, header, set = null, onSet = () => {}, gridRef = null, draggable = false }) {
+export function MixView({ rows, picks, onPick, onInspect = null, faded = false, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", photoFor = () => null, header, set = null, onSet = () => {}, gridRef = null, draggable = false }) {
   const summary = picksSummary(picks, rows);
   return (
     <div className="screen mix">
@@ -170,7 +188,7 @@ export function MixView({ rows, picks, onPick, onTryOn, onSkipTryOn = null, onMo
           <p className="screen__text suggest__busy-text">{busy || "Kyra is designing your looks…"}</p>
         </div>
       ) : (
-        <div className="mix__content">
+        <div className={`mix__content${faded ? " mix__content--faded" : ""}`} inert={faded ? "" : undefined}>
           <h1 className="title title--h4">Build your look</h1>
           <p className="mix__lede">Pick the pieces you’d like to try. Anything you skip stays as you’re wearing it.</p>
           {set && (
@@ -203,6 +221,7 @@ export function MixView({ rows, picks, onPick, onTryOn, onSkipTryOn = null, onMo
                       dimmed={picks[row.category] != null && picks[row.category] !== choice.option}
                       photo={photoFor(choice.option, choice.index)}
                       onPick={() => onPick(row.category, choice.option)}
+                      onInspect={onInspect ? () => onInspect(row.category, choice) : null}
                       draggable={draggable}
                     />
                   ))}
@@ -228,6 +247,79 @@ export function MixView({ rows, picks, onPick, onTryOn, onSkipTryOn = null, onMo
   );
 }
 
+/** Faded-background product card overlay when a piece is tapped/inspected on Suggestions. */
+function PieceOverlay({ sessionId, round, option, item, index, photoUrl, edits, onAddToCart, onAlternatives, onClose }) {
+  const photoRef = useRef(null);
+  const [qty, setQty] = useState(1);
+  const [size, setSize] = useState(null);
+  const [qtyOpen, setQtyOpen] = useState(false);
+  const [sizeOpen, setSizeOpen] = useState(false);
+  const lookKey = keyOf(round, option.option);
+  const base = edits?.[item.category]
+    ? { ...edits[item.category], category: item.category }
+    : productFromItem(item, { lookKey, index });
+  const { current: liveCurrent } = useAlternatives({ sessionId, round, option, piece: base, lookKey });
+  const product = withLook(liveCurrent || base, option, photoUrl || liveCurrent?.photoUrl || base.photoUrl);
+  const chosenSize = size || firstAvailableSize(product);
+
+  usePinchDrop(photoRef, (target) => {
+    if (target === "cart") onAddToCart(product, { size: chosenSize, qty });
+    else if (target === "bin") onClose();
+  });
+
+  return (
+    <div className="piece-overlay" role="dialog" aria-modal="true" aria-label={`${product.name} details`}>
+      <button type="button" className="piece-overlay__backdrop" aria-label="Close product card" onClick={onClose} />
+      <div style={{ position: "absolute", top: 160, left: 0, width: 1080 }}>
+        <FigmaProductCard
+          product={product}
+          qty={qty}
+          size={chosenSize}
+          photoRef={photoRef}
+          onPhoto={() => onAddToCart(product, { size: chosenSize, qty })}
+          onQty={() => setQtyOpen(true)}
+          onSize={() => setSizeOpen(true)}
+        />
+      </div>
+      <div className="fpc-buttons" style={{ top: 1750 }}>
+        {SHOP_DEMO && <OptionCard label="Add to cart" width="w840" onClick={() => onAddToCart(product, { size: chosenSize, qty })} />}
+        {SHOP_DEMO && <OptionCard label="Swipe alternatives" width="w840" onClick={() => onAlternatives(product)} />}
+        <button type="button" className="outline-button mix__more" onClick={onClose}>
+          Back
+        </button>
+      </div>
+      {qtyOpen && (
+        <Dialog
+          title="Quantity"
+          actions={Array.from({ length: Math.max(1, Math.min(5, product.stock || 1)) }, (_, i) => ({
+            label: String(i + 1),
+            onClick: () => {
+              setQty(i + 1);
+              setQtyOpen(false);
+            },
+          }))}
+        />
+      )}
+      {sizeOpen && (
+        <Dialog
+          title="Size"
+          actions={product.sizes.map((s) => {
+            const unavailable = (product.outOfStockSizes || []).includes(s);
+            return {
+              label: unavailable ? `${s} · Out of stock` : s,
+              disabled: unavailable,
+              onClick: () => {
+                setSize(s);
+                setSizeOpen(false);
+              },
+            };
+          })}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function SuggestionsScreen() {
   const navigate = useNavigate();
   const session = useResultsSession();
@@ -237,6 +329,7 @@ export default function SuggestionsScreen() {
   const [exitOpen, setExitOpen] = useState(false);
   const [asked, setAsked] = useState(false); // new outfits on their way
   const [picksBySet, setPicksBySet] = useState({}); // round -> { category: option }
+  const [inspected, setInspected] = useState(null); // { option, item, index, round }
   const sets = pickableRounds(session);
   const [setAt, setSetAt] = useState(null); // null: the newest set
   const at = setAt == null ? sets.length - 1 : Math.min(setAt, sets.length - 1);
@@ -258,7 +351,7 @@ export default function SuggestionsScreen() {
 
   const step = (by) => sets.length > 1 && setSetAt(Math.min(sets.length - 1, Math.max(0, at + by)));
   // Hand swipes move between sets of outfits, when there is more than one.
-  useHandSwipe((direction) => !exitOpen && step(direction === "right" ? 1 : -1));
+  useHandSwipe((direction) => !exitOpen && !inspected && step(direction === "right" ? 1 : -1));
 
   // Shop demo: a piece pinched and dragged onto the cart goes in (placeholder product); onto the bin, it's unpicked.
   useEffect(() => {
@@ -306,13 +399,29 @@ export default function SuggestionsScreen() {
     }
   };
 
+  const inspectPiece = (category, choice) => {
+    const option = options.find((o) => o.option === choice.option);
+    if (!option) return;
+    setInspected({ option, item: choice.item, index: choice.index, round });
+  };
+  const addInspectedToCart = (product, { size, qty }) => {
+    if (!product.stock) {
+      showToast("This piece is out of stock", "error");
+      return;
+    }
+    addToCart(product, { size, qty });
+    showToast("Added to cart");
+  };
+
   return (
     <div className="suggest-wrap">
-      <div inert={exitOpen ? "" : undefined}>
+      <div inert={exitOpen || inspected ? "" : undefined}>
         <MixView
           rows={rows}
           picks={picks}
           onPick={(category, option) => setPicksBySet((all) => ({ ...all, [round]: togglePick(all[round] || {}, category, option) }))}
+          onInspect={inspectPiece}
+          faded={Boolean(inspected)}
           onTryOn={tryOn}
           onSkipTryOn={SKIP_TRYON ? skipTryOn : null}
           onMore={more}
@@ -332,6 +441,30 @@ export default function SuggestionsScreen() {
           }
         />
       </div>
+      {inspected && (
+        <PieceOverlay
+          sessionId={session.id}
+          round={inspected.round}
+          option={inspected.option}
+          item={inspected.item}
+          index={inspected.index}
+          photoUrl={photoFor(inspected.option.option, inspected.index)}
+          edits={editsForLook(state.shop, keyOf(inspected.round, inspected.option.option))}
+          onAddToCart={addInspectedToCart}
+          onAlternatives={(product) => {
+            setInspected(null);
+            navigate(ALTERNATIVES_PATH, {
+              state: {
+                round: inspected.round,
+                option: inspected.option.option,
+                pieceIndex: inspected.index,
+                product,
+              },
+            });
+          }}
+          onClose={() => setInspected(null)}
+        />
+      )}
       <Toast toast={toast} />
       {session.actionError && <Toast kind="error">{session.actionError}</Toast>}
       {exitOpen && (

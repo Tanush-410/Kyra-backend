@@ -49,38 +49,54 @@ const CATEGORY_VARIANTS = {
     { name: "Ribbed knit top", material: "Cotton blend", fit: "Slim" },
     { name: "Boxy cotton tee", material: "Cotton", fit: "Boxy" },
     { name: "Satin camisole", material: "Satin", fit: "Straight" },
+    { name: "Poplin button-down", material: "Cotton poplin", fit: "Tailored" },
   ],
   bottom: [
     { name: "Wide-leg trousers", material: "Crepe", fit: "Wide leg" },
     { name: "Straight jeans", material: "Denim", fit: "Straight" },
     { name: "Pleated midi skirt", material: "Georgette", fit: "A-line" },
     { name: "Tailored shorts", material: "Cotton twill", fit: "Tailored" },
+    { name: "Relaxed chinos", material: "Cotton", fit: "Relaxed" },
   ],
   onepiece: [
     { name: "Column maxi dress", material: "Viscose", fit: "Column" },
     { name: "Wrap midi dress", material: "Crepe", fit: "Wrap" },
     { name: "Shirt dress", material: "Cotton poplin", fit: "Relaxed" },
     { name: "A-line mini dress", material: "Linen", fit: "A-line" },
+    { name: "Slip midi dress", material: "Satin", fit: "Bias" },
   ],
   outerwear: [
     { name: "Longline blazer", material: "Wool blend", fit: "Tailored" },
     { name: "Utility jacket", material: "Cotton twill", fit: "Relaxed" },
     { name: "Cropped cardigan", material: "Merino", fit: "Slim" },
     { name: "Trench coat", material: "Gabardine", fit: "Straight" },
+    { name: "Denim overshirt", material: "Denim", fit: "Relaxed" },
   ],
   shoes: [
     { name: "Leather loafers", material: "Leather", fit: "Regular" },
     { name: "Block-heel sandals", material: "Leather", fit: "Regular" },
     { name: "Canvas sneakers", material: "Canvas", fit: "Regular" },
     { name: "Pointed flats", material: "Suede", fit: "Regular" },
+    { name: "Chelsea ankle boots", material: "Leather", fit: "Regular" },
   ],
   accessory: [
     { name: "Structured tote", material: "Vegan leather", fit: "Regular" },
     { name: "Silk scarf", material: "Silk", fit: "Regular" },
     { name: "Hoop earrings", material: "Brass", fit: "Regular" },
     { name: "Woven belt", material: "Leather", fit: "Regular" },
+    { name: "Crossbody pouch", material: "Canvas", fit: "Regular" },
   ],
 };
+
+const ALT_PALETTE = [
+  { colorName: "Ivory", hex: "#EAE3D2" },
+  { colorName: "Midnight Navy", hex: "#1F2A44" },
+  { colorName: "Sage", hex: "#8FA38B" },
+  { colorName: "Terracotta", hex: "#B85D43" },
+  { colorName: "Charcoal", hex: "#36383B" },
+  { colorName: "Sand", hex: "#C8B69E" },
+  { colorName: "Burgundy", hex: "#6B2737" },
+];
 
 function hash(text) {
   let value = 2166136261;
@@ -141,6 +157,7 @@ export function productFromItem(item, { lookKey = "look", index = 0 } = {}) {
     sizes: UK_SIZES,
     outOfStockSizes,
     stock,
+    match: item?.match != null ? Number(item.match) : 76 + (seed % 22),
     iconKey: categoryIcon(category),
     placeholder: PLACEHOLDER_CATALOGUE,
   };
@@ -197,4 +214,72 @@ export function productsForLook(option, lookKey, edits) {
   return productsFromOption(option, lookKey).map((product) =>
     edits?.[product.category] ? { ...edits[product.category], category: product.category } : product,
   );
+}
+
+/**
+ * Deterministic placeholder alternatives for a single piece until Half A's endpoint is ready.
+ * Each item is a complete product card model in the same category, distinct from the base piece.
+ */
+export function alternativesForPiece(baseProduct, { lookKey = "look", count = 5 } = {}) {
+  const base = baseProduct || productFromItem({ category: "top", name: "Piece" }, { lookKey });
+  const category = base.category || "top";
+  const variants = CATEGORY_VARIANTS[category] || CATEGORY_VARIANTS.top;
+  const filtered = variants.filter((v) => v.name.toLowerCase() !== String(base.name || "").toLowerCase());
+  const pool = filtered.length > 0 ? filtered : variants;
+  const baseSeed = hash(`${lookKey}|${base.id || base.name}|alternatives`);
+  const results = [];
+  for (let i = 0; i < count; i += 1) {
+    const variant = pool[(baseSeed + i) % pool.length];
+    const palette = ALT_PALETTE[(baseSeed + i * 2) % ALT_PALETTE.length];
+    const seed = hash(`${base.id || base.name}|alt|${i}`);
+    const price = Math.max(499, Math.min(9599, (Number(base.price) || 1999) + ((seed % 7) - 3) * 200));
+    const stock = 1 + (seed % 4);
+    const outOfStockSizes = UK_SIZES.filter((_, sizeIndex) => (seed + sizeIndex + i) % 8 === 0);
+    results.push({
+      id: `alt:${lookKey}:${category}:${slug(base.id || base.name)}:${i}`,
+      lookKey,
+      category,
+      name: variant.name,
+      brand: BRANDS[(seed + i) % BRANDS.length],
+      price,
+      currency: CURRENCY,
+      colorName: palette.colorName,
+      hex: palette.hex,
+      material: variant.material,
+      fit: variant.fit,
+      description: `${palette.colorName} ${variant.material.toLowerCase()} · ${variant.fit.toLowerCase()} fit. Placeholder alternative for ${base.name}.`,
+      tags: [variant.material, variant.fit, palette.colorName].filter(Boolean),
+      sizes: base.sizes || UK_SIZES,
+      outOfStockSizes,
+      stock,
+      iconKey: categoryIcon(category),
+      replacesProductId: base.id,
+      placeholder: PLACEHOLDER_CATALOGUE,
+    });
+  }
+  return results;
+}
+
+/** Normalizes a product returned by Half A's alternatives endpoint into the card's shape. */
+export function normalizeAlternativeProduct(raw, baseProduct, { lookKey = "look", index = 0 } = {}) {
+  const category = raw?.category || baseProduct?.category || "top";
+  const fallback = productFromItem({ ...raw, category }, { lookKey, index });
+  return {
+    ...fallback,
+    ...raw,
+    id: raw?.wardrobeId || raw?.id || `api-alt:${lookKey}:${category}:${index}`,
+    lookKey,
+    category,
+    photoUrl: raw?.image || raw?.thumb || raw?.photoUrl || null,
+    quote: raw?.why || raw?.quote || fallback.quote,
+    match: raw?.match != null ? Number(raw.match) : null,
+    pairs: Array.isArray(raw?.pairs) ? raw.pairs : undefined,
+    price: raw?.price != null ? Number(raw.price) : fallback.price,
+    currency: raw?.currency || CURRENCY,
+    sizes: Array.isArray(raw?.sizes) && raw.sizes.length > 0 ? raw.sizes : baseProduct?.sizes || UK_SIZES,
+    outOfStockSizes: Array.isArray(raw?.outOfStockSizes) ? raw.outOfStockSizes : [],
+    stock: raw?.stock != null ? Number(raw.stock) : fallback.stock || 1,
+    replacesProductId: baseProduct?.id || raw?.replacesProductId || null,
+    placeholder: false,
+  };
 }

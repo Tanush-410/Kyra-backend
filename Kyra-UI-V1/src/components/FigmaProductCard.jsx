@@ -18,6 +18,7 @@ const cap = (text) => (text ? String(text)[0].toUpperCase() + String(text).slice
  */
 export default function FigmaProductCard({ product, qty = 1, size, onQty, onSize, onPhoto, photoRef }) {
   const tags = [
+    product.match != null && `${Math.round(product.match)}% Match`,
     product.colorName && `Color : ${product.colorName}`,
     product.material && `Material : ${cap(product.material)}`,
     product.fit && `Fit : ${cap(product.fit)}`,
@@ -85,7 +86,7 @@ export function withLook(product, option, photoUrl) {
     ...product,
     photoUrl: photoUrl || product.photoUrl || null,
     quote: product.quote || shortQuote(option?.reasoning),
-    pairs: others.map((item) => ({ category: item.category, name: item.name })),
+    pairs: product.pairs || others.map((item) => ({ category: item.category, name: item.name })),
   };
 }
 

@@ -1,0 +1,36 @@
+/* Segmented position bar aligned to the 850px card at x 113 on the 1080px canvas. */
+.posbar {
+  position: absolute;
+  left: 113px;
+  width: 850px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.posbar__seg {
+  flex: 1;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.posbar__seg.is-active {
+  background: #ffffff;
+}
+
+.posbar__seg:hover,
+.posbar__seg[data-hand-hovered="true"] {
+  outline: 3px solid #e74787;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .posbar__seg {
+    transition: none;
+  }
+}

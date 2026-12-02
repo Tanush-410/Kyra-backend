@@ -42,6 +42,7 @@ const ComponentPreview = import.meta.env.DEV ? lazy(() => import("./dev/Componen
 // addresses go back to the results) and are never loaded.
 const shopScreen = (load) => (SHOP_DEMO ? lazy(load) : null);
 const ProductsScreen = shopScreen(() => import("./screens/shop/ProductsScreen.jsx"));
+const AlternativesScreen = shopScreen(() => import("./screens/shop/AlternativesScreen.jsx"));
 const CartScreen = shopScreen(() => import("./screens/shop/CartScreen.jsx"));
 const CheckoutScreen = shopScreen(() => import("./screens/shop/CheckoutScreen.jsx"));
 const FilterScreen = shopScreen(() => import("./screens/shop/FilterScreen.jsx"));
@@ -102,6 +103,7 @@ export default function App() {
                 {SHOP_DEMO ? (
                   <>
                     <Route path="/shop" element={lazyRoute(ProductsScreen)} />
+                    <Route path="/shop/alternatives" element={lazyRoute(AlternativesScreen)} />
                     <Route path="/shop/cart" element={lazyRoute(CartScreen)} />
                     <Route path="/shop/checkout" element={lazyRoute(CheckoutScreen)} />
                     <Route path="/shop/filter" element={lazyRoute(FilterScreen)} />
