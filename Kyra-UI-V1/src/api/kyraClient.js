@@ -51,6 +51,10 @@ export const kyraApi = {
   next: (id) => request(`${session(id)}/next`, { method: "POST", body: {} }),
   /** New looks from feedback ("more like this", an edit): the backend designs a new round and renders its first look. */
   redesign: (id, { feedback, style } = {}) => request(`${session(id)}/redesign`, { method: "POST", body: { ...(feedback ? { feedback } : {}), ...(style ? { style } : {}) } }),
+  /** Mix and match: picks { top?, bottom?, shoes?, accessory? } -> option numbers of that round. The backend
+   *  renders the picked pieces on the visitor (the rest stays as worn) and answers { round, option } of the look. */
+  mix: (id, round, picks, { skipTryOn = false } = {}) =>
+    request(`${session(id)}/mix`, { method: "POST", body: { round, picks, ...(skipTryOn ? { skipTryOn: true } : {}) } }),
   rate: (id, { round, option, rating }) => request(`${session(id)}/rate`, { method: "POST", body: { round, option, rating } }),
   keep: (id, { round, option }) => request(`${session(id)}/keep`, { method: "POST", body: { round, option } }),
   confirmProfile: (id) => request(`${session(id)}/profile/confirm`, { method: "POST", body: {} }),
@@ -59,6 +63,9 @@ export const kyraApi = {
   endSession: (id, { keepalive = false } = {}) => request(session(id), { method: "DELETE", keepalive }),
   /** "Your results" (profile screen): { url, qrDataUrl, expiresAt } of a temporary page of this visit. */
   results: (id) => request(`${session(id)}/results`, { method: "POST", body: {} }),
+  /** Kyra tags (nfc/README.md): "I'm done", the visit is complete and a blank tag may now get its link.
+   *  { armed, until } (armed false when the mirror has no tags). */
+  nfcArm: (id) => request(`${session(id)}/nfc/arm`, { method: "POST", body: {} }),
   /** "Still here?": the visitor pressed Still here during the countdown (session.leaving). */
   stillHere: (id) => request(`${session(id)}/still-here`, { method: "POST", body: {} }),
   /** The consent screen's QR code: { url, qrDataUrl }, or { url: null } when phones can't reach a page. */
@@ -91,6 +98,8 @@ export const previewUrl = () => withToken("/api/v2/preview.mjpg");
 
 /** A product photo (no personal data, so a plain public address that <img> can load). */
 export const productPhotoUrl = (key) => `${API_BASE}/product-photos/${key}.png`;
+/** A backend path ("/wardrobe/F_WARM_001.webp") as a URL the kiosk can load. */
+export const backendUrl = (path) => `${API_BASE}${path}`;
 
 export const EVENT_TYPES = [
   "hello",
@@ -123,6 +132,8 @@ export const EVENT_TYPES = [
   "product.photo",
   "session.leaving",
   "session.stayed",
+  "nfc.open",
+  "nfc.log",
 ];
 
 /**

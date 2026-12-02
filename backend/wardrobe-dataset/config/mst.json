@@ -1,0 +1,117 @@
+{
+  "_about": "Monk Skin Tone scale 1 (lightest) to 10 (deepest). kyra_depth: the Kyra sidecar's depth group for each swatch (ITA bands, sidecar color.py). recommend_threshold: a garment is recommended for a shade when its mst_score is at least this.",
+  "attribution": "Monk, E. (2019). Monk Skin Tone Scale. skintone.google. Licensed under CC BY 4.0.",
+  "recommend_threshold": 0.5,
+  "shades": [
+    {
+      "mst": 1,
+      "hex": "#F6EDE4",
+      "lab": [
+        94.21,
+        1.5,
+        5.43
+      ],
+      "ita": 83.0,
+      "kyra_depth": "fair"
+    },
+    {
+      "mst": 2,
+      "hex": "#F3E7DB",
+      "lab": [
+        92.27,
+        2.06,
+        7.29
+      ],
+      "ita": 80.2,
+      "kyra_depth": "fair"
+    },
+    {
+      "mst": 3,
+      "hex": "#F7EAD0",
+      "lab": [
+        93.09,
+        0.22,
+        14.21
+      ],
+      "ita": 71.7,
+      "kyra_depth": "fair"
+    },
+    {
+      "mst": 4,
+      "hex": "#EADABA",
+      "lab": [
+        87.57,
+        0.46,
+        17.75
+      ],
+      "ita": 64.7,
+      "kyra_depth": "fair"
+    },
+    {
+      "mst": 5,
+      "hex": "#D7BD96",
+      "lab": [
+        77.9,
+        3.47,
+        23.14
+      ],
+      "ita": 50.3,
+      "kyra_depth": "light"
+    },
+    {
+      "mst": 6,
+      "hex": "#A07E56",
+      "lab": [
+        55.14,
+        7.79,
+        26.74
+      ],
+      "ita": 10.9,
+      "kyra_depth": "tan"
+    },
+    {
+      "mst": 7,
+      "hex": "#825C43",
+      "lab": [
+        42.47,
+        12.33,
+        20.53
+      ],
+      "ita": -20.1,
+      "kyra_depth": "deep"
+    },
+    {
+      "mst": 8,
+      "hex": "#604134",
+      "lab": [
+        30.68,
+        11.67,
+        13.34
+      ],
+      "ita": -55.4,
+      "kyra_depth": "deep"
+    },
+    {
+      "mst": 9,
+      "hex": "#3A312A",
+      "lab": [
+        21.07,
+        2.69,
+        5.97
+      ],
+      "ita": -78.3,
+      "kyra_depth": "deep"
+    },
+    {
+      "mst": 10,
+      "hex": "#292420",
+      "lab": [
+        14.61,
+        1.48,
+        3.53
+      ],
+      "ita": -84.3,
+      "kyra_depth": "deep"
+    }
+  ]
+}

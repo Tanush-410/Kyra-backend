@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { kyraApi, productPhotoUrl } from "../api/kyraClient.js";
+import { backendUrl, kyraApi, productPhotoUrl } from "../api/kyraClient.js";
 import { useKyraSession } from "../context/KyraSessionContext.jsx";
 
 /**
@@ -29,6 +29,8 @@ export function useProductPhotos(option) {
   return (index) => {
     const photo = id ? keys[id]?.[index] : null;
     if (!photo) return null;
+    // Wardrobe pieces come with their own picture (no key: nothing to wait for).
+    if (!photo.key) return photo.ready && photo.url ? backendUrl(photo.url) : null;
     return photo.ready || state.photos[photo.key] === "ready" ? productPhotoUrl(photo.key) : null;
   };
 }

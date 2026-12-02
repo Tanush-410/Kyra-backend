@@ -10,7 +10,7 @@ const UNDERTONES = ['warm', 'cool', 'neutral'];
 const DEPTHS = ['fair', 'light', 'medium', 'tan', 'deep'];
 const BUILDS = ['slim', 'medium', 'broad'];
 
-export default async function mirrorRoutes(app, { config, mirror, sidecar, events, metrics, budget, limiter, looks, insights, usageLog, rateLimit }) {
+export default async function mirrorRoutes(app, { config, mirror, sidecar, events, metrics, budget, limiter, looks, insights, usageLog, rateLimit, archive }) {
   const fail = (reply, error) => {
     if (error instanceof MirrorError) {
       return reply.code(error.status).send({ error: error.message, ...(error.code ? { code: error.code } : {}) });
@@ -96,6 +96,28 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
     const { round, option } = optionRef(request.body);
     try {
       return reply.code(202).send(mirror.render(request.params.sessionId, round, option));
+    } catch (error) {
+      return fail(reply, error);
+    }
+  });
+
+  // Mix and match: { round, picks: { top?, bottom?, shoes?, accessory? }, skipTryOn? } (each an option number
+  // of that round). Renders the picked pieces on the visitor; returns { round, option } of the look.
+  // skipTryOn: true makes the look and shows it as a list of pieces, with no picture (no OpenAI call).
+  app.post('/api/v2/sessions/:sessionId/mix', { config: { rateLimit } }, async (request, reply) => {
+    const body = request.body || {};
+    const picks = {};
+    for (const category of ['top', 'bottom', 'shoes', 'accessory']) {
+      const value = Number(body.picks?.[category]);
+      if (Number.isInteger(value) && value >= 1 && value <= 10) {
+        picks[category] = value;
+      }
+    }
+    if (!Object.keys(picks).length) {
+      return reply.code(400).send({ error: 'Pick at least one of top, bottom, shoes, accessory.' });
+    }
+    try {
+      return reply.code(202).send(mirror.mix(request.params.sessionId, { round: Number(body.round) || 1, picks, skipTryOn: body.skipTryOn === true }));
     } catch (error) {
       return fail(reply, error);
     }
@@ -228,6 +250,8 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
     queue: limiter.stats(),
     activeSessions: mirror.size(),
     eventClients: events.size(),
+    // Visits saved in Supabase: how many are waiting (in memory) to be saved.
+    supabase: archive?.enabled ? { saving: true, waiting: archive.pending() } : { saving: false },
     insights: insights.summary(),
     usage: usageLog.summary(),
     ...metrics.summary()

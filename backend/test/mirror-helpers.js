@@ -159,7 +159,7 @@ export function fakeSidecar({
   };
 }
 
-export async function mirrorApp({ env = {}, openai, sidecar }) {
+export async function mirrorApp({ env = {}, openai, sidecar, etoeFetch, supabaseFetch }) {
   const config = loadConfig({
     OPENAI_API_KEY: 'test-key',
     ARTIFACTS_DIR: tempDir(),
@@ -170,9 +170,13 @@ export async function mirrorApp({ env = {}, openai, sidecar }) {
     PREFETCH_OPTIONS: 'false',
     FINAL_QUALITY_EXPERIMENT: '',
     EARLY_DESIGN: 'true',
+    COLOUR_ANALYSIS: 'false', // its own test turns it on
+    WARDROBE_OUTFITS: 'false', // the AI designer's tests; the wardrobe's own tests turn it on
+    REFERENCE_DIR: tempDir(), // empty: the built-in rules (the reference has its own test)
+    RENDER_ON_CAPTURE: 'true', // most tests follow the first look being drawn; one test checks it off
     ...env
   });
-  const app = await buildApp(config, { logger: false, fetchImpl: openai.fetchImpl, sidecarFetch: sidecar.fetchImpl, spawnSidecar: false });
+  const app = await buildApp(config, { logger: false, fetchImpl: openai.fetchImpl, sidecarFetch: sidecar.fetchImpl, etoeFetch, supabaseFetch, spawnSidecar: false });
   await app.ready();
   return { app, config };
 }

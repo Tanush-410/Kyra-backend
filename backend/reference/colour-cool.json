@@ -1,0 +1,625 @@
+{
+  "undertone": "cool",
+  "levels": {
+    "1": [
+      {
+        "name": "Icy Blue",
+        "hex": "#DCEAF5",
+        "role": "Core",
+        "reason": "Your fair, rosy skin glows against this delicate blue."
+      },
+      {
+        "name": "Soft Dove Grey",
+        "hex": "#C5CBD4",
+        "role": "Core",
+        "reason": "Your light, cool complexion harmonises with this gentle grey."
+      },
+      {
+        "name": "Cool White",
+        "hex": "#F2F4F7",
+        "role": "Core",
+        "reason": "Your pink undertone looks crisp against this clean white."
+      },
+      {
+        "name": "Pale Lavender",
+        "hex": "#D9D0EA",
+        "role": "Core",
+        "reason": "Your fair, rosy complexion complements this soft violet."
+      },
+      {
+        "name": "Powder Blue",
+        "hex": "#AFCBE2",
+        "role": "Supporting",
+        "reason": "Your light complexion gains gentle definition from this cool blue."
+      },
+      {
+        "name": "Rose Pink",
+        "hex": "#E8B9C7",
+        "role": "Supporting",
+        "reason": "Your rosy undertone blends beautifully with this delicate pink."
+      },
+      {
+        "name": "Soft Periwinkle",
+        "hex": "#B9BDE1",
+        "role": "Supporting",
+        "reason": "Your fair skin complements this subtle blue-violet shade."
+      },
+      {
+        "name": "Misty Lilac",
+        "hex": "#C6B9D9",
+        "role": "Supporting",
+        "reason": "Your cool undertone harmonises with this understated purple."
+      },
+      {
+        "name": "Icy Pink",
+        "hex": "#F2DCE5",
+        "role": "Accent",
+        "reason": "Your rosy complexion brightens against this frosty pink."
+      },
+      {
+        "name": "Light Sapphire",
+        "hex": "#789ED0",
+        "role": "Accent",
+        "reason": "Your fair, cool skin gains delicate contrast from this blue."
+      }
+    ],
+    "2": [
+      {
+        "name": "Silver Grey",
+        "hex": "#B6BDC8",
+        "role": "Core",
+        "reason": "Your fair, cool complexion looks balanced against this silver grey."
+      },
+      {
+        "name": "Frost Blue",
+        "hex": "#C5DFEF",
+        "role": "Core",
+        "reason": "Your rosy undertone complements this airy blue."
+      },
+      {
+        "name": "Soft Charcoal",
+        "hex": "#747C8A",
+        "role": "Core",
+        "reason": "Your light skin gains gentle definition from this cool charcoal."
+      },
+      {
+        "name": "Cool Ivory",
+        "hex": "#E8E9ED",
+        "role": "Core",
+        "reason": "Your pink undertone stays fresh beside this neutral white."
+      },
+      {
+        "name": "Dusty Rose",
+        "hex": "#D69AAE",
+        "role": "Supporting",
+        "reason": "Your rosy skin harmonises with this muted pink."
+      },
+      {
+        "name": "Blue Lavender",
+        "hex": "#AAA9D5",
+        "role": "Supporting",
+        "reason": "Your cool complexion complements this soft violet-blue."
+      },
+      {
+        "name": "Steel Blue",
+        "hex": "#829FB9",
+        "role": "Supporting",
+        "reason": "Your fair skin gains subtle contrast from this blue."
+      },
+      {
+        "name": "Mauve",
+        "hex": "#B28FA8",
+        "role": "Supporting",
+        "reason": "Your cool undertone blends naturally with this muted purple."
+      },
+      {
+        "name": "Raspberry Pink",
+        "hex": "#CF648D",
+        "role": "Accent",
+        "reason": "Your rosy undertone comes alive against this vivid berry."
+      },
+      {
+        "name": "Cornflower Blue",
+        "hex": "#648FC7",
+        "role": "Accent",
+        "reason": "Your light complexion stands out against this clear blue."
+      }
+    ],
+    "3": [
+      {
+        "name": "Blue Grey",
+        "hex": "#9AAABD",
+        "role": "Core",
+        "reason": "Your cool, light complexion suits this balanced blue grey."
+      },
+      {
+        "name": "Soft Navy",
+        "hex": "#344B6A",
+        "role": "Core",
+        "reason": "Your fair skin gains refined contrast from this muted navy."
+      },
+      {
+        "name": "Pearl White",
+        "hex": "#E5E7EB",
+        "role": "Core",
+        "reason": "Your rosy undertone looks luminous against this cool white."
+      },
+      {
+        "name": "Muted Plum",
+        "hex": "#765D7D",
+        "role": "Core",
+        "reason": "Your cool complexion harmonises with this subdued purple."
+      },
+      {
+        "name": "Dusty Blue",
+        "hex": "#7895B2",
+        "role": "Supporting",
+        "reason": "Your light, cool skin complements this softened blue."
+      },
+      {
+        "name": "Mauve Pink",
+        "hex": "#C58FA7",
+        "role": "Supporting",
+        "reason": "Your rosy undertone blends naturally with this muted rose."
+      },
+      {
+        "name": "Heather Purple",
+        "hex": "#9A88B4",
+        "role": "Supporting",
+        "reason": "Your cool skin complements this balanced purple."
+      },
+      {
+        "name": "Cool Teal",
+        "hex": "#4E8994",
+        "role": "Supporting",
+        "reason": "Your complexion gains definition from this blue-based teal."
+      },
+      {
+        "name": "Berry Red",
+        "hex": "#B94770",
+        "role": "Accent",
+        "reason": "Your rosy undertone shines beside this saturated berry."
+      },
+      {
+        "name": "Sapphire",
+        "hex": "#376BB0",
+        "role": "Accent",
+        "reason": "Your fair, cool skin gains striking blue contrast."
+      }
+    ],
+    "4": [
+      {
+        "name": "Slate Grey",
+        "hex": "#747F91",
+        "role": "Core",
+        "reason": "Your cool undertone looks refined against this balanced grey."
+      },
+      {
+        "name": "Deep Navy",
+        "hex": "#263E62",
+        "role": "Core",
+        "reason": "Your light-to-medium complexion suits this rich cool navy."
+      },
+      {
+        "name": "Cool Taupe",
+        "hex": "#928A94",
+        "role": "Core",
+        "reason": "Your rosy undertone complements this neutral, cool taupe."
+      },
+      {
+        "name": "Soft White",
+        "hex": "#E9EDF1",
+        "role": "Core",
+        "reason": "Your cool complexion looks fresh against this crisp neutral."
+      },
+      {
+        "name": "Blueberry",
+        "hex": "#526C9C",
+        "role": "Supporting",
+        "reason": "Your skin gains depth from this cool blue."
+      },
+      {
+        "name": "Dusty Berry",
+        "hex": "#A65F80",
+        "role": "Supporting",
+        "reason": "Your rosy undertone complements this rich muted berry."
+      },
+      {
+        "name": "Plum",
+        "hex": "#745071",
+        "role": "Supporting",
+        "reason": "Your cool complexion harmonises with this deep violet."
+      },
+      {
+        "name": "Jade Green",
+        "hex": "#438A83",
+        "role": "Supporting",
+        "reason": "Your skin complements this distinctly blue-based green."
+      },
+      {
+        "name": "Raspberry",
+        "hex": "#C13D72",
+        "role": "Accent",
+        "reason": "Your cool undertone stands out against this vivid berry."
+      },
+      {
+        "name": "Royal Blue",
+        "hex": "#315CA8",
+        "role": "Accent",
+        "reason": "Your complexion gains definition from this saturated blue."
+      }
+    ],
+    "5": [
+      {
+        "name": "Charcoal Grey",
+        "hex": "#555D6B",
+        "role": "Core",
+        "reason": "Your cool undertone looks balanced against this deep neutral."
+      },
+      {
+        "name": "Midnight Navy",
+        "hex": "#202F50",
+        "role": "Core",
+        "reason": "Your medium complexion complements this rich blue-based navy."
+      },
+      {
+        "name": "Cool Mushroom",
+        "hex": "#827D8B",
+        "role": "Core",
+        "reason": "Your rosy undertone harmonises with this muted neutral."
+      },
+      {
+        "name": "Crisp White",
+        "hex": "#F1F3F6",
+        "role": "Core",
+        "reason": "Your cool complexion looks bright against this clean white."
+      },
+      {
+        "name": "Denim Blue",
+        "hex": "#557CA5",
+        "role": "Supporting",
+        "reason": "Your medium skin gains definition from this cool blue."
+      },
+      {
+        "name": "Mulberry",
+        "hex": "#874D75",
+        "role": "Supporting",
+        "reason": "Your cool undertone complements this saturated purple-red."
+      },
+      {
+        "name": "Blue Spruce",
+        "hex": "#3E747C",
+        "role": "Supporting",
+        "reason": "Your complexion suits this deep, blue-based green."
+      },
+      {
+        "name": "Dusty Orchid",
+        "hex": "#A47EAB",
+        "role": "Supporting",
+        "reason": "Your rosy skin harmonises with this cool purple."
+      },
+      {
+        "name": "Fuchsia",
+        "hex": "#C52B79",
+        "role": "Accent",
+        "reason": "Your cool undertone carries this vivid pink beautifully."
+      },
+      {
+        "name": "Cobalt Blue",
+        "hex": "#2456B3",
+        "role": "Accent",
+        "reason": "Your medium complexion stands out against this electric blue."
+      }
+    ],
+    "6": [
+      {
+        "name": "Graphite",
+        "hex": "#414956",
+        "role": "Core",
+        "reason": "Your medium-deep, cool complexion suits this strong neutral."
+      },
+      {
+        "name": "Deep Ink Blue",
+        "hex": "#192D4B",
+        "role": "Core",
+        "reason": "Your skin gains elegant definition from this deep blue."
+      },
+      {
+        "name": "Cool Stone",
+        "hex": "#858A96",
+        "role": "Core",
+        "reason": "Your cool undertone complements this balanced grey."
+      },
+      {
+        "name": "Snow White",
+        "hex": "#F4F5F7",
+        "role": "Core",
+        "reason": "Your deeper complexion gains crisp contrast from this white."
+      },
+      {
+        "name": "Steel Blue",
+        "hex": "#466B91",
+        "role": "Supporting",
+        "reason": "Your cool skin harmonises with this rich muted blue."
+      },
+      {
+        "name": "Aubergine",
+        "hex": "#583C65",
+        "role": "Supporting",
+        "reason": "Your complexion complements this saturated cool purple."
+      },
+      {
+        "name": "Emerald Teal",
+        "hex": "#287C78",
+        "role": "Supporting",
+        "reason": "Your blue-based undertone pairs beautifully with this teal."
+      },
+      {
+        "name": "Berry Mauve",
+        "hex": "#925477",
+        "role": "Supporting",
+        "reason": "Your cool complexion suits this rich rosy purple."
+      },
+      {
+        "name": "Hot Magenta",
+        "hex": "#D51C83",
+        "role": "Accent",
+        "reason": "Your deeper skin carries this vivid cool pink."
+      },
+      {
+        "name": "Sapphire Blue",
+        "hex": "#174CA6",
+        "role": "Accent",
+        "reason": "Your cool undertone shines against this saturated jewel blue."
+      }
+    ],
+    "7": [
+      {
+        "name": "Deep Charcoal",
+        "hex": "#353D4A",
+        "role": "Core",
+        "reason": "Your deep, cool complexion complements this substantial neutral."
+      },
+      {
+        "name": "Blue Black",
+        "hex": "#172638",
+        "role": "Core",
+        "reason": "Your skin gains strong definition from this cool dark."
+      },
+      {
+        "name": "Cool Pewter",
+        "hex": "#747D8A",
+        "role": "Core",
+        "reason": "Your blue-based undertone harmonises with this muted metallic grey."
+      },
+      {
+        "name": "Bright White",
+        "hex": "#F7F7F9",
+        "role": "Core",
+        "reason": "Your deep complexion creates beautiful contrast with this white."
+      },
+      {
+        "name": "Royal Purple",
+        "hex": "#553D82",
+        "role": "Supporting",
+        "reason": "Your cool skin complements this rich violet."
+      },
+      {
+        "name": "Deep Teal",
+        "hex": "#176D72",
+        "role": "Supporting",
+        "reason": "Your blue undertone harmonises with this saturated teal."
+      },
+      {
+        "name": "Wine Berry",
+        "hex": "#813C62",
+        "role": "Supporting",
+        "reason": "Your deeper skin suits this cool, wine-inspired berry."
+      },
+      {
+        "name": "Cranberry",
+        "hex": "#A64062",
+        "role": "Supporting",
+        "reason": "Your rosy undertone complements this cool red."
+      },
+      {
+        "name": "Electric Blue",
+        "hex": "#2856C5",
+        "role": "Accent",
+        "reason": "Your deep complexion carries this vivid blue confidently."
+      },
+      {
+        "name": "Vivid Fuchsia",
+        "hex": "#D00078",
+        "role": "Accent",
+        "reason": "Your cool undertone glows against this saturated pink."
+      }
+    ],
+    "8": [
+      {
+        "name": "Black Plum",
+        "hex": "#302337",
+        "role": "Core",
+        "reason": "Your deep, cool skin complements this dramatic purple neutral."
+      },
+      {
+        "name": "Midnight Charcoal",
+        "hex": "#292F3A",
+        "role": "Core",
+        "reason": "Your complexion suits this rich, cool dark neutral."
+      },
+      {
+        "name": "Silver Grey",
+        "hex": "#737C8C",
+        "role": "Core",
+        "reason": "Your blue undertone harmonises with this cool metallic grey."
+      },
+      {
+        "name": "Optic White",
+        "hex": "#FFFFFF",
+        "role": "Core",
+        "reason": "Your deep skin creates striking contrast against pure white."
+      },
+      {
+        "name": "Amethyst",
+        "hex": "#67458C",
+        "role": "Supporting",
+        "reason": "Your cool complexion complements this vivid violet."
+      },
+      {
+        "name": "Pine Teal",
+        "hex": "#125F68",
+        "role": "Supporting",
+        "reason": "Your deep skin suits this saturated blue-green."
+      },
+      {
+        "name": "Burgundy",
+        "hex": "#71334F",
+        "role": "Supporting",
+        "reason": "Your cool undertone harmonises with this deep berry red."
+      },
+      {
+        "name": "Sapphire Teal",
+        "hex": "#236B91",
+        "role": "Supporting",
+        "reason": "Your complexion gains richness from this cool jewel shade."
+      },
+      {
+        "name": "Neon Magenta",
+        "hex": "#E00083",
+        "role": "Accent",
+        "reason": "Your deep, cool skin carries this brilliant pink."
+      },
+      {
+        "name": "Cobalt",
+        "hex": "#174CCB",
+        "role": "Accent",
+        "reason": "Your complexion stands out against this intense cool blue."
+      }
+    ],
+    "9": [
+      {
+        "name": "Near Black",
+        "hex": "#191D2A",
+        "role": "Core",
+        "reason": "Your deep, cool complexion complements this dramatic neutral."
+      },
+      {
+        "name": "Dark Navy",
+        "hex": "#172849",
+        "role": "Core",
+        "reason": "Your skin harmonises with this intensely cool navy."
+      },
+      {
+        "name": "Gunmetal",
+        "hex": "#505B6B",
+        "role": "Core",
+        "reason": "Your blue undertone suits this substantial metallic grey."
+      },
+      {
+        "name": "Icy White",
+        "hex": "#F5F7FA",
+        "role": "Core",
+        "reason": "Your deep complexion gains maximum contrast from this white."
+      },
+      {
+        "name": "Royal Amethyst",
+        "hex": "#633A94",
+        "role": "Supporting",
+        "reason": "Your cool skin complements this saturated purple jewel tone."
+      },
+      {
+        "name": "Peacock Blue",
+        "hex": "#176A91",
+        "role": "Supporting",
+        "reason": "Your complexion shines beside this intense cool blue."
+      },
+      {
+        "name": "Deep Raspberry",
+        "hex": "#A32961",
+        "role": "Supporting",
+        "reason": "Your cool undertone suits this rich, blue-based berry."
+      },
+      {
+        "name": "Emerald",
+        "hex": "#176B55",
+        "role": "Supporting",
+        "reason": "Your deep skin carries this saturated cool green."
+      },
+      {
+        "name": "Shocking Pink",
+        "hex": "#E5007D",
+        "role": "Accent",
+        "reason": "Your complexion stands out against this electric cool pink."
+      },
+      {
+        "name": "Electric Sapphire",
+        "hex": "#1744D8",
+        "role": "Accent",
+        "reason": "Your deep, cool skin complements this brilliant blue."
+      }
+    ],
+    "10": [
+      {
+        "name": "Black",
+        "hex": "#10131E",
+        "role": "Core",
+        "reason": "Your deepest, cool complexion carries this dramatic black."
+      },
+      {
+        "name": "Midnight Blue",
+        "hex": "#111F3D",
+        "role": "Core",
+        "reason": "Your cool undertone harmonises with this intensely deep blue."
+      },
+      {
+        "name": "Dark Graphite",
+        "hex": "#303946",
+        "role": "Core",
+        "reason": "Your deep skin complements this strong cool neutral."
+      },
+      {
+        "name": "Glacial White",
+        "hex": "#F8FAFC",
+        "role": "Core",
+        "reason": "Your complexion creates striking contrast against this icy white."
+      },
+      {
+        "name": "Imperial Purple",
+        "hex": "#60339A",
+        "role": "Supporting",
+        "reason": "Your deep, cool skin suits this saturated royal violet."
+      },
+      {
+        "name": "Blue Emerald",
+        "hex": "#075E58",
+        "role": "Supporting",
+        "reason": "Your blue undertone complements this jewel-like green."
+      },
+      {
+        "name": "Deep Wine",
+        "hex": "#682D50",
+        "role": "Supporting",
+        "reason": "Your complexion harmonises with this rich cool burgundy."
+      },
+      {
+        "name": "Vivid Peacock",
+        "hex": "#126C91",
+        "role": "Supporting",
+        "reason": "Your deep skin carries this saturated blue-green beautifully."
+      },
+      {
+        "name": "Laser Magenta",
+        "hex": "#F0008B",
+        "role": "Accent",
+        "reason": "Your cool undertone shines against this intense magenta."
+      },
+      {
+        "name": "Electric Royal Blue",
+        "hex": "#1645E8",
+        "role": "Accent",
+        "reason": "Your deepest complexion commands this brilliant cool blue."
+      }
+    ]
+  }
+}

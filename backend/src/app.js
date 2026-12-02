@@ -19,6 +19,7 @@ import { createOpenAI } from './lib/openai.js';
 import { createLimiter } from './lib/queue.js';
 import { createSessionStore } from './lib/sessions.js';
 import { createSidecar, maybeSpawnSidecar } from './lib/sidecar.js';
+import { createEtoe } from './lib/etoe.js';
 import { createStorage } from './lib/storage.js';
 import { backendRoot } from './config.js';
 import { createUsageLog, DEFAULT_PRICES } from './lib/usage.js';
@@ -27,8 +28,11 @@ import jobRoutes from './routes/jobs.js';
 import mirrorRoutes from './routes/mirror.js';
 import privacyRoutes from './routes/privacy.js';
 import productPhotoRoutes from './routes/product-photos.js';
+import wardrobeRoutes from './routes/wardrobe.js';
+import { loadWardrobe } from './lib/wardrobe.js';
 import contextRoutes from './routes/context.js';
 import nfcRoutes from './routes/nfc.js';
+import { createVisitArchive } from './lib/visit-archive.js';
 import { createProductPhotos } from './lib/productPhotos.js';
 import reviewRoutes from './routes/review.js';
 import styleMeRoutes from './routes/style-me.js';
@@ -61,9 +65,13 @@ export function allowedHostNames(config) {
   if (!ANY_ADDRESS.includes(config.host)) {
     names.add(hostName(config.host));
   }
-  if (config.publicBaseUrl) {
+  // Kyra tags: kyra.style forwarded to this backend (nfc/README.md) arrives with that host name.
+  for (const base of [config.publicBaseUrl, config.nfc?.enabled ? config.nfc.publicBaseUrl : '']) {
+    if (!base) {
+      continue;
+    }
     try {
-      names.add(hostName(new URL(config.publicBaseUrl).host));
+      names.add(hostName(new URL(base).host));
     } catch {
       // an invalid PUBLIC_BASE_URL adds nothing
     }
@@ -81,9 +89,10 @@ function loggerOptions(logger, config) {
   return { ...base, serializers: { req: requestSerializer, ...(base.serializers || {}) }, ...(stream ? { stream } : {}) };
 }
 
-export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch, alertFetch, weatherFetch, spawnSidecar = true } = {}) {
+export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch, etoeFetch, alertFetch, weatherFetch, supabaseFetch, spawnSidecar = true } = {}) {
   const https = config.tls ? { cert: readFileSync(config.tls.certFile), key: readFileSync(config.tls.keyFile) } : null;
-  const app = Fastify({ logger: loggerOptions(logger, config), bodyLimit: 10 * 1024 * 1024, ...(https ? { https } : {}) });
+  // maxParamLength: a Kyra tag's /c/<session id> has a 109-character id (the default limit is 100).
+  const app = Fastify({ logger: loggerOptions(logger, config), bodyLimit: 10 * 1024 * 1024, routerOptions: { maxParamLength: 256 }, ...(https ? { https } : {}) });
   const alerts = createAlerts({ webhookUrl: config.alertWebhookUrl, cooldownMs: config.alertCooldownMs, name: config.alertName, fetchImpl: alertFetch, log: app.log });
 
   const storage = createStorage({ artifactsDir: config.artifactsDir, retentionHours: config.retentionHours });
@@ -119,6 +128,7 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
   });
 
   const sidecar = createSidecar({ url: config.sidecarUrl, token: config.sidecarToken, fetchImpl: sidecarFetch, log: app.log });
+  const etoe = createEtoe({ url: config.etoeUrl, enabled: config.etoeEnabled, timeoutMs: config.etoeTimeoutMs, fetchImpl: etoeFetch, log: app.log });
   const metrics = createMetrics({ file: config.runtimeDir ? path.join(config.runtimeDir, 'metrics.json') : null });
   metrics.count('process_starts');
   const limiter = createLimiter(config.renderConcurrency);
@@ -134,7 +144,11 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
     keepHours: insecureLooks ? 0 : config.keepHours,
     publicBaseUrl: lookBaseUrl
   });
-  const mirror = createMirror({ config, openai, sidecar, events, metrics, limiter, looks, budget, insights, alerts, log: app.log });
+  const wardrobe = config.wardrobeOutfits ? await loadWardrobe(config.wardrobeDatasetDir, app.log) : null;
+  // Visits saved in Supabase when they end (off without SUPABASE_URL and SUPABASE_SECRET_KEY).
+  const archive = createVisitArchive({ config, metrics, log: app.log, fetchImpl: supabaseFetch });
+  archive.check();
+  const mirror = createMirror({ config, openai, sidecar, etoe, events, metrics, limiter, looks, budget, insights, alerts, wardrobe, archive, log: app.log });
   const productPhotos = createProductPhotos({ dir: config.productPhotoDir, openai, events, log: app.log, quality: config.productPhotoQuality, enabled: config.productPhotos });
 
   // Session routes are limited per visitor session, everything else per client address. A kiosk sends
@@ -154,7 +168,7 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
     if (!request.url.startsWith('/api/') || request.method === 'OPTIONS') {
       return;
     }
-    // The Kyra Tag writer (Raspberry Pi) has its own device token, checked by routes/nfc.js.
+    // The Kyra tag reader (nfc/README.md) has its own token, checked by routes/nfc.js.
     if (request.url.startsWith('/api/v2/nfc/device/')) {
       return;
     }
@@ -211,10 +225,12 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
 
   app.get('/health', async () => {
     const sidecarHealth = await sidecar.health().catch(() => null);
+    const etoeHealth = etoe.enabled ? await etoe.health().catch((error) => ({ error: error.message })) : null;
     return {
       message: 'KYRA backend is running via Fastify',
       openaiConfigured: openai.isConfigured,
       sidecar: sidecarHealth ? { camera: sidecarHealth.camera, cameraError: sidecarHealth.cameraError || '' } : 'unavailable',
+      kyraEtoe: !etoe.enabled ? 'off' : etoeHealth?.error ? `unreachable (${etoe.url})` : { url: etoe.url, ...etoeHealth },
       persistence: storage.enabled ? `on, ${config.retentionHours}h retention` : 'off',
       budget: budget.summary(),
       activeJobs: jobs.size(),
@@ -245,7 +261,7 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
   });
 
   const rateLimit = config.rateLimitMax > 0 ? { max: config.rateLimitMax, timeWindow: config.rateLimitWindowMs, keyGenerator: rateLimitKey } : false;
-  const deps = { config, openai, storage, jobs, sessions, catalogue, rateLimit, mirror, sidecar, events, metrics, budget, limiter, looks, insights, usageLog, productPhotos };
+  const deps = { config, openai, storage, jobs, sessions, catalogue, rateLimit, mirror, sidecar, events, metrics, budget, limiter, looks, insights, usageLog, productPhotos, wardrobe, archive };
   await app.register(reviewRoutes, deps);
   await app.register(suggestionRoutes, deps);
   await app.register(handheldRoutes, deps);
@@ -254,10 +270,8 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
   await app.register(mirrorRoutes, deps);
   await app.register(privacyRoutes, deps);
   await app.register(productPhotoRoutes, deps);
+  await app.register(wardrobeRoutes, deps);
   await app.register(nfcRoutes, deps);
-  if (config.nfc.enabled && !config.nfc.deviceToken) {
-    app.log.warn('NFC_TAGS is on but NFC_DEVICE_TOKEN is empty: the tag writer can\'t connect');
-  }
   await app.register(contextRoutes, { ...deps, ...(weatherFetch ? { fetchWeather: weatherFetch } : {}) });
 
   const sweepDisk = () => {
@@ -340,6 +354,11 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
   app.decorate('alerts', alerts);
 
   app.addHook('onClose', async () => {
+    // Visits still waiting for Supabase get a last chance (they are only in memory).
+    const left = await archive.flush(10_000);
+    if (left) {
+      app.log.error({ left }, 'Stopped with visits not yet saved to Supabase');
+    }
     metrics.save();
     clearInterval(memoryTimer);
     clearInterval(diskTimer);

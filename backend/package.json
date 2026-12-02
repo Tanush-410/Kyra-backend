@@ -16,7 +16,8 @@
     "links": "node scripts/links.mjs",
     "camera-check": "node scripts/camera-check.mjs",
     "rehearse": "node scripts/rehearse.mjs",
-    "doctor": "bash ../setup.sh --check"
+    "doctor": "bash ../setup.sh --check",
+    "check-reference": "node scripts/check-reference.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

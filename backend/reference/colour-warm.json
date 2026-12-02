@@ -1,0 +1,625 @@
+{
+  "undertone": "warm",
+  "levels": {
+    "1": [
+      {
+        "name": "Soft Camel",
+        "hex": "#D8B88C",
+        "role": "Core",
+        "reason": "Your light golden undertone glows against this gentle warm neutral."
+      },
+      {
+        "name": "Warm Ivory",
+        "hex": "#F2E5C9",
+        "role": "Core",
+        "reason": "Your golden undertone harmonises beautifully with this creamy neutral."
+      },
+      {
+        "name": "Oat Beige",
+        "hex": "#DCCBAE",
+        "role": "Core",
+        "reason": "Your light complexion gains subtle warmth without excessive contrast."
+      },
+      {
+        "name": "Soft Sage",
+        "hex": "#B8B99A",
+        "role": "Core",
+        "reason": "Your warm undertone complements this delicate yellow-based green."
+      },
+      {
+        "name": "Peach Beige",
+        "hex": "#E8C2A5",
+        "role": "Supporting",
+        "reason": "Your peachy warmth is enhanced by this soft complementary shade."
+      },
+      {
+        "name": "Light Terracotta",
+        "hex": "#D89B7E",
+        "role": "Supporting",
+        "reason": "Your golden complexion pairs naturally with this muted earthy warmth."
+      },
+      {
+        "name": "Butter Yellow",
+        "hex": "#E9D39B",
+        "role": "Supporting",
+        "reason": "Your warm undertone resonates with this gentle golden shade."
+      },
+      {
+        "name": "Dusty Olive",
+        "hex": "#B5AE82",
+        "role": "Supporting",
+        "reason": "Your light skin benefits from this soft, earthy contrast."
+      },
+      {
+        "name": "Soft Coral",
+        "hex": "#E69A83",
+        "role": "Accent",
+        "reason": "Your peachy undertone shines through this gentle warm vibrancy."
+      },
+      {
+        "name": "Apricot",
+        "hex": "#EBA875",
+        "role": "Accent",
+        "reason": "Your golden warmth is highlighted by this fresh orange-based shade."
+      }
+    ],
+    "2": [
+      {
+        "name": "Honey Beige",
+        "hex": "#D0AE7E",
+        "role": "Core",
+        "reason": "Your warm golden undertone blends naturally with this honeyed neutral."
+      },
+      {
+        "name": "Cream",
+        "hex": "#EEDDC0",
+        "role": "Core",
+        "reason": "Your complexion gains soft definition from this warm creamy shade."
+      },
+      {
+        "name": "Warm Taupe",
+        "hex": "#BBA58A",
+        "role": "Core",
+        "reason": "Your golden undertone complements this balanced earthy neutral."
+      },
+      {
+        "name": "Light Khaki",
+        "hex": "#B9B08A",
+        "role": "Core",
+        "reason": "Your warm colouring harmonises with this muted yellow-based neutral."
+      },
+      {
+        "name": "Peach",
+        "hex": "#E6AD91",
+        "role": "Supporting",
+        "reason": "Your peachy undertone is naturally reinforced by this shade."
+      },
+      {
+        "name": "Muted Coral",
+        "hex": "#D98D76",
+        "role": "Supporting",
+        "reason": "Your warm complexion gains gentle definition from this earthy coral."
+      },
+      {
+        "name": "Golden Wheat",
+        "hex": "#D8BB79",
+        "role": "Supporting",
+        "reason": "Your golden undertone resonates with this softly saturated yellow."
+      },
+      {
+        "name": "Eucalyptus",
+        "hex": "#A5AE8B",
+        "role": "Supporting",
+        "reason": "Your warm colouring balances this gentle yellow-green beautifully."
+      },
+      {
+        "name": "Salmon",
+        "hex": "#DE886F",
+        "role": "Accent",
+        "reason": "Your peachy warmth stands out against this lively orange-pink."
+      },
+      {
+        "name": "Warm Turquoise",
+        "hex": "#69A99B",
+        "role": "Accent",
+        "reason": "Your golden undertone contrasts beautifully with this softened green-blue."
+      }
+    ],
+    "3": [
+      {
+        "name": "Golden Camel",
+        "hex": "#C99C69",
+        "role": "Core",
+        "reason": "Your warm complexion is complemented by this richer golden neutral."
+      },
+      {
+        "name": "Buttercream",
+        "hex": "#E8D4AE",
+        "role": "Core",
+        "reason": "Your yellow-based undertone blends seamlessly with this creamy shade."
+      },
+      {
+        "name": "Mushroom Beige",
+        "hex": "#B9A184",
+        "role": "Core",
+        "reason": "Your warm colouring benefits from this softly defined neutral."
+      },
+      {
+        "name": "Olive Beige",
+        "hex": "#AFA47A",
+        "role": "Core",
+        "reason": "Your golden undertone harmonises with this earthy muted green."
+      },
+      {
+        "name": "Dusty Peach",
+        "hex": "#DDA38B",
+        "role": "Supporting",
+        "reason": "Your peachy warmth is enhanced by this gentle earthy shade."
+      },
+      {
+        "name": "Clay Rose",
+        "hex": "#C98770",
+        "role": "Supporting",
+        "reason": "Your warm undertone complements this muted terracotta-pink."
+      },
+      {
+        "name": "Soft Mustard",
+        "hex": "#C6A34F",
+        "role": "Supporting",
+        "reason": "Your golden colouring naturally supports this subdued yellow."
+      },
+      {
+        "name": "Moss Green",
+        "hex": "#92966C",
+        "role": "Supporting",
+        "reason": "Your warm complexion pairs beautifully with this earthy green."
+      },
+      {
+        "name": "Burnt Coral",
+        "hex": "#D87559",
+        "role": "Accent",
+        "reason": "Your golden warmth is amplified by this saturated orange-red."
+      },
+      {
+        "name": "Peacock Teal",
+        "hex": "#438E83",
+        "role": "Accent",
+        "reason": "Your warm undertone creates flattering contrast with this rich teal."
+      }
+    ],
+    "4": [
+      {
+        "name": "Caramel",
+        "hex": "#BD8955",
+        "role": "Core",
+        "reason": "Your golden undertone harmonises with this medium-depth caramel."
+      },
+      {
+        "name": "Antique Cream",
+        "hex": "#E4D0A8",
+        "role": "Core",
+        "reason": "Your warm complexion gains gentle contrast from this creamy neutral."
+      },
+      {
+        "name": "Warm Mocha",
+        "hex": "#A98266",
+        "role": "Core",
+        "reason": "Your golden colouring is complemented by this earthy brown."
+      },
+      {
+        "name": "Muted Olive",
+        "hex": "#93905F",
+        "role": "Core",
+        "reason": "Your warm undertone naturally supports this deeper yellow-green."
+      },
+      {
+        "name": "Terracotta Rose",
+        "hex": "#CA8067",
+        "role": "Supporting",
+        "reason": "Your peachy warmth is enhanced by this earthy reddish shade."
+      },
+      {
+        "name": "Golden Mustard",
+        "hex": "#B99443",
+        "role": "Supporting",
+        "reason": "Your golden undertone resonates with this rich yellow."
+      },
+      {
+        "name": "Sage Green",
+        "hex": "#929A78",
+        "role": "Supporting",
+        "reason": "Your warm colouring pairs naturally with this muted green."
+      },
+      {
+        "name": "Warm Teal",
+        "hex": "#43877B",
+        "role": "Supporting",
+        "reason": "Your golden undertone balances this medium-depth green-blue."
+      },
+      {
+        "name": "Rust Orange",
+        "hex": "#C96543",
+        "role": "Accent",
+        "reason": "Your warm complexion comes alive against this vivid earthy orange."
+      },
+      {
+        "name": "Marigold",
+        "hex": "#D49B27",
+        "role": "Accent",
+        "reason": "Your golden undertone is intensified by this saturated yellow."
+      }
+    ],
+    "5": [
+      {
+        "name": "Toffee",
+        "hex": "#AD7848",
+        "role": "Core",
+        "reason": "Your golden undertone complements this naturally rich brown."
+      },
+      {
+        "name": "Warm Sand",
+        "hex": "#D3B78E",
+        "role": "Core",
+        "reason": "Your medium-depth complexion gains soft definition from this warm neutral."
+      },
+      {
+        "name": "Cocoa Brown",
+        "hex": "#916A50",
+        "role": "Core",
+        "reason": "Your warm colouring harmonises with this balanced earthy brown."
+      },
+      {
+        "name": "Olive Drab",
+        "hex": "#85834F",
+        "role": "Core",
+        "reason": "Your golden undertone pairs naturally with this muted olive."
+      },
+      {
+        "name": "Copper Rose",
+        "hex": "#BD7961",
+        "role": "Supporting",
+        "reason": "Your peachy undertone is enhanced by this coppery warmth."
+      },
+      {
+        "name": "Ochre",
+        "hex": "#B68A35",
+        "role": "Supporting",
+        "reason": "Your golden complexion complements this earthy yellow."
+      },
+      {
+        "name": "Fern Green",
+        "hex": "#71865B",
+        "role": "Supporting",
+        "reason": "Your warm undertone is balanced by this natural green."
+      },
+      {
+        "name": "Deep Teal",
+        "hex": "#347B70",
+        "role": "Supporting",
+        "reason": "Your golden warmth contrasts attractively with this saturated teal."
+      },
+      {
+        "name": "Burnt Sienna",
+        "hex": "#B85C3D",
+        "role": "Accent",
+        "reason": "Your warm colouring is highlighted by this vivid reddish brown."
+      },
+      {
+        "name": "Golden Amber",
+        "hex": "#C88A19",
+        "role": "Accent",
+        "reason": "Your golden undertone glows against this saturated amber."
+      }
+    ],
+    "6": [
+      {
+        "name": "Bronze Brown",
+        "hex": "#95663F",
+        "role": "Core",
+        "reason": "Your golden undertone harmonises with this rich bronze neutral."
+      },
+      {
+        "name": "Golden Tan",
+        "hex": "#C39A68",
+        "role": "Core",
+        "reason": "Your medium-deep complexion is complemented by this warm tan."
+      },
+      {
+        "name": "Espresso",
+        "hex": "#64432F",
+        "role": "Core",
+        "reason": "Your warm colouring supports this deep, softly contrasting brown."
+      },
+      {
+        "name": "Deep Khaki",
+        "hex": "#77734A",
+        "role": "Core",
+        "reason": "Your golden undertone pairs beautifully with this earthy neutral."
+      },
+      {
+        "name": "Burnished Copper",
+        "hex": "#B56C45",
+        "role": "Supporting",
+        "reason": "Your warm undertone is amplified by this copper-based shade."
+      },
+      {
+        "name": "Mustard Gold",
+        "hex": "#A9822D",
+        "role": "Supporting",
+        "reason": "Your golden colouring resonates with this deeper yellow."
+      },
+      {
+        "name": "Laurel Green",
+        "hex": "#63794E",
+        "role": "Supporting",
+        "reason": "Your warm complexion balances this rich yellow-based green."
+      },
+      {
+        "name": "Petrol Teal",
+        "hex": "#286E66",
+        "role": "Supporting",
+        "reason": "Your golden undertone creates depth against this rich teal."
+      },
+      {
+        "name": "Persimmon",
+        "hex": "#C75030",
+        "role": "Accent",
+        "reason": "Your warm colouring stands out against this vibrant orange-red."
+      },
+      {
+        "name": "Saffron",
+        "hex": "#D18C12",
+        "role": "Accent",
+        "reason": "Your golden undertone is intensified by this vivid yellow-orange."
+      }
+    ],
+    "7": [
+      {
+        "name": "Chestnut",
+        "hex": "#875638",
+        "role": "Core",
+        "reason": "Your rich golden undertone complements this deep warm brown."
+      },
+      {
+        "name": "Bronzed Beige",
+        "hex": "#B48A5C",
+        "role": "Core",
+        "reason": "Your deeper complexion gains flattering definition from this golden neutral."
+      },
+      {
+        "name": "Dark Chocolate",
+        "hex": "#503727",
+        "role": "Core",
+        "reason": "Your warm undertone is enhanced by this deep earthy brown."
+      },
+      {
+        "name": "Forest Olive",
+        "hex": "#62633B",
+        "role": "Core",
+        "reason": "Your golden colouring harmonises with this deep yellow-green."
+      },
+      {
+        "name": "Cinnamon",
+        "hex": "#A65F40",
+        "role": "Supporting",
+        "reason": "Your warm undertone is complemented by this rich reddish brown."
+      },
+      {
+        "name": "Dark Mustard",
+        "hex": "#98732B",
+        "role": "Supporting",
+        "reason": "Your golden complexion resonates with this saturated earthy yellow."
+      },
+      {
+        "name": "Olive Green",
+        "hex": "#566B43",
+        "role": "Supporting",
+        "reason": "Your warm colouring pairs naturally with this deeper green."
+      },
+      {
+        "name": "Jade Teal",
+        "hex": "#24685E",
+        "role": "Supporting",
+        "reason": "Your golden undertone contrasts beautifully with this rich green-blue."
+      },
+      {
+        "name": "Vermilion",
+        "hex": "#C43F25",
+        "role": "Accent",
+        "reason": "Your warm complexion is complemented by this vivid orange-red."
+      },
+      {
+        "name": "Tangerine",
+        "hex": "#D96B18",
+        "role": "Accent",
+        "reason": "Your golden undertone glows against this saturated orange."
+      }
+    ],
+    "8": [
+      {
+        "name": "Dark Caramel",
+        "hex": "#986039",
+        "role": "Core",
+        "reason": "Your deep golden undertone harmonises with this rich caramel."
+      },
+      {
+        "name": "Bronze",
+        "hex": "#A77A4D",
+        "role": "Core",
+        "reason": "Your complexion is complemented by this warm metallic-inspired neutral."
+      },
+      {
+        "name": "Bittersweet Brown",
+        "hex": "#493124",
+        "role": "Core",
+        "reason": "Your warm colouring supports this deep, high-contrast brown."
+      },
+      {
+        "name": "Deep Moss",
+        "hex": "#555B35",
+        "role": "Core",
+        "reason": "Your golden undertone pairs naturally with this saturated earthy green."
+      },
+      {
+        "name": "Burnt Copper",
+        "hex": "#A85231",
+        "role": "Supporting",
+        "reason": "Your warm complexion is enhanced by this rich copper shade."
+      },
+      {
+        "name": "Antique Gold",
+        "hex": "#967021",
+        "role": "Supporting",
+        "reason": "Your golden undertone resonates with this deep yellow."
+      },
+      {
+        "name": "Pine Green",
+        "hex": "#365D43",
+        "role": "Supporting",
+        "reason": "Your warm colouring creates harmonious contrast with this deep green."
+      },
+      {
+        "name": "Ocean Teal",
+        "hex": "#155F57",
+        "role": "Supporting",
+        "reason": "Your golden undertone balances this intense green-based teal."
+      },
+      {
+        "name": "Flame Orange",
+        "hex": "#D94A20",
+        "role": "Accent",
+        "reason": "Your rich golden warmth is highlighted by this vibrant orange."
+      },
+      {
+        "name": "Poppy Red",
+        "hex": "#C63825",
+        "role": "Accent",
+        "reason": "Your warm undertone complements this saturated orange-based red."
+      }
+    ],
+    "9": [
+      {
+        "name": "Mahogany Brown",
+        "hex": "#79452E",
+        "role": "Core",
+        "reason": "Your deep warm undertone harmonises with this rich reddish brown."
+      },
+      {
+        "name": "Bronze Tan",
+        "hex": "#A77948",
+        "role": "Core",
+        "reason": "Your golden complexion is enhanced by this medium-depth earthy neutral."
+      },
+      {
+        "name": "Dark Espresso",
+        "hex": "#38251C",
+        "role": "Core",
+        "reason": "Your warm colouring carries this deep brown with beautiful contrast."
+      },
+      {
+        "name": "Deep Olive",
+        "hex": "#4B522C",
+        "role": "Core",
+        "reason": "Your golden undertone complements this saturated olive green."
+      },
+      {
+        "name": "Rust Brown",
+        "hex": "#994B30",
+        "role": "Supporting",
+        "reason": "Your warm complexion is enriched by this earthy red-brown."
+      },
+      {
+        "name": "Deep Ochre",
+        "hex": "#89621E",
+        "role": "Supporting",
+        "reason": "Your golden undertone harmonises with this concentrated yellow-brown."
+      },
+      {
+        "name": "Bottle Green",
+        "hex": "#28513A",
+        "role": "Supporting",
+        "reason": "Your warm colouring contrasts beautifully with this deep green."
+      },
+      {
+        "name": "Emerald Teal",
+        "hex": "#14564E",
+        "role": "Supporting",
+        "reason": "Your golden undertone complements this jewel-like green-blue."
+      },
+      {
+        "name": "Firebrick Orange",
+        "hex": "#BF381D",
+        "role": "Accent",
+        "reason": "Your deep golden warmth stands out against this vivid orange-red."
+      },
+      {
+        "name": "Bright Marigold",
+        "hex": "#D68B08",
+        "role": "Accent",
+        "reason": "Your warm complexion glows against this intense golden yellow."
+      }
+    ],
+    "10": [
+      {
+        "name": "Dark Walnut",
+        "hex": "#68412B",
+        "role": "Core",
+        "reason": "Your deepest golden undertone harmonises with this rich warm brown."
+      },
+      {
+        "name": "Golden Bronze",
+        "hex": "#986B3E",
+        "role": "Core",
+        "reason": "Your warm complexion is complemented by this saturated bronze neutral."
+      },
+      {
+        "name": "Black Coffee",
+        "hex": "#302019",
+        "role": "Core",
+        "reason": "Your rich warm colouring supports this dramatic earthy neutral."
+      },
+      {
+        "name": "Deep Army Olive",
+        "hex": "#414728",
+        "role": "Core",
+        "reason": "Your golden undertone pairs naturally with this deep olive."
+      },
+      {
+        "name": "Burnt Umber",
+        "hex": "#87432B",
+        "role": "Supporting",
+        "reason": "Your warm undertone is enhanced by this concentrated reddish brown."
+      },
+      {
+        "name": "Dark Saffron",
+        "hex": "#805B17",
+        "role": "Supporting",
+        "reason": "Your golden colouring resonates with this deep saturated yellow."
+      },
+      {
+        "name": "Jungle Green",
+        "hex": "#204B35",
+        "role": "Supporting",
+        "reason": "Your deep warm complexion creates striking contrast with this green."
+      },
+      {
+        "name": "Deep Peacock",
+        "hex": "#104F48",
+        "role": "Supporting",
+        "reason": "Your golden undertone balances this intense jewel-toned teal."
+      },
+      {
+        "name": "Vermilion Red",
+        "hex": "#D4381C",
+        "role": "Accent",
+        "reason": "Your rich golden warmth is intensified by this vivid orange-red."
+      },
+      {
+        "name": "Electric Tangerine",
+        "hex": "#E66A0A",
+        "role": "Accent",
+        "reason": "Your deep warm colouring carries this vibrant saturated orange beautifully."
+      }
+    ]
+  }
+}

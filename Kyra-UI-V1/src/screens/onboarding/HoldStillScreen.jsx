@@ -22,6 +22,7 @@ export const RESULT = SKIN_TONE_PATH;
 const nextAfterPhoto = (session) => (session?.mode === "rate" ? RATE_PATH : RESULT);
 
 const asset = (name) => `${import.meta.env.BASE_URL}assets/brand/${name}`;
+const RETRY_AFTER_MS = 4000; // browser camera: how long a rejected photo's reason shows before scanning again
 
 /**
  * One state of the hold-still screen. Figma ("Anaysis" in "For dev"): the warnings "Too Far"
@@ -184,12 +185,20 @@ function BrowserHoldStill() {
     if (stage === "done" && uploaded) navigate(intentRef.current?.category === "rate" ? RATE_PATH : RESULT, { replace: true });
   }, [stage, uploaded, navigate]);
 
+  // A rejected photo (the backend's "retake": not head to toe, too dark, ...) shows why for a moment, then
+  // the body scan starts again, so the visitor is never stuck on the message.
+  useEffect(() => {
+    if (!uploadError) return undefined;
+    const timer = setTimeout(() => setUploadError(""), RETRY_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [uploadError]);
+
   if (!consented) return <Navigate to={`${CONSENT}${intentQuery(raw)}`} state={{ id: raw.category, text: raw.q }} replace />;
   // "All set!" stays until the photo has reached the backend.
   if (stage !== "live") return <HoldStillView view={{ kind: stage === "flash" ? "flash" : "allset" }} />;
 
   let view;
-  if (uploadError) view = { kind: "guide", copy: { title: "Something went wrong", body: uploadError } };
+  if (uploadError) view = { kind: "guide", copy: { title: "Let’s try that again", body: uploadError } };
   else if (state === "countdown" && count != null) view = { kind: "count", count };
   else if (state === "hold" || state === "countdown" || state === "captured") view = { kind: "hold" };
   else if (state === "error") view = { kind: "guide", copy: { title: "Camera check unavailable", body: error } };

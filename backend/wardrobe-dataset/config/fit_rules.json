@@ -1,0 +1,242 @@
+{
+  "_about": "Fit analysis: which fits to recommend from what the Kyra mirror measures. Uses the mirror's own vocabulary: build (slim / medium / broad, from the sidecar), height impression (petite / average / tall) and the Fit Analysis goals (backend palette.js fitGuidance, kiosk lib/fitLevers.js). 'good' fits are recommended, 'avoid' fits are not; all_unless_avoided means every fit except those avoided. The reason is shown to visitors.",
+  "vocabulary": {
+    "top": [
+      "slim",
+      "regular",
+      "relaxed",
+      "oversized",
+      "tailored",
+      "cropped",
+      "fitted"
+    ],
+    "bottom": [
+      "skinny",
+      "slim",
+      "straight",
+      "regular",
+      "tapered",
+      "relaxed",
+      "wide-leg",
+      "baggy",
+      "high-rise",
+      "flared"
+    ],
+    "dress": [
+      "bodycon",
+      "fitted",
+      "a-line",
+      "shift",
+      "wrap",
+      "maxi",
+      "relaxed",
+      "fit-and-flare"
+    ],
+    "skirt": [
+      "pencil",
+      "a-line",
+      "pleated",
+      "maxi",
+      "mini",
+      "wrap"
+    ],
+    "outerwear": [
+      "slim",
+      "regular",
+      "relaxed",
+      "oversized",
+      "tailored",
+      "cropped"
+    ],
+    "ethnic": [
+      "slim",
+      "regular",
+      "relaxed",
+      "tailored",
+      "a-line",
+      "wide-leg",
+      "draped"
+    ],
+    "jumpsuit": [
+      "fitted",
+      "relaxed",
+      "wide-leg",
+      "tailored",
+      "flared"
+    ]
+  },
+  "build": {
+    "slim": {
+      "good": [
+        "regular",
+        "relaxed",
+        "straight",
+        "tailored",
+        "wide-leg",
+        "a-line",
+        "pleated",
+        "wrap",
+        "cropped",
+        "high-rise",
+        "shift",
+        "maxi",
+        "draped",
+        "oversized",
+        "fit-and-flare",
+        "flared"
+      ],
+      "avoid": [
+        "skinny",
+        "bodycon"
+      ],
+      "reason": "Layers, structure and some volume add dimension to a slim frame; very tight cuts make it look narrower."
+    },
+    "medium": {
+      "all_unless_avoided": true,
+      "avoid": [],
+      "reason": "A balanced frame suits most fits; pick by occasion and comfort."
+    },
+    "broad": {
+      "good": [
+        "regular",
+        "straight",
+        "tailored",
+        "relaxed",
+        "a-line",
+        "wrap",
+        "shift",
+        "wide-leg",
+        "high-rise",
+        "maxi",
+        "draped",
+        "tapered",
+        "fit-and-flare",
+        "flared"
+      ],
+      "avoid": [
+        "skinny",
+        "slim",
+        "bodycon",
+        "cropped",
+        "pencil",
+        "oversized",
+        "baggy"
+      ],
+      "reason": "Structured fits that skim rather than cling (open collars, vertical lines) balance a broad frame; very tight or very boxy cuts add bulk."
+    }
+  },
+  "height": {
+    "petite": {
+      "good": [
+        "slim",
+        "regular",
+        "tailored",
+        "cropped",
+        "high-rise",
+        "straight",
+        "a-line",
+        "mini",
+        "fitted",
+        "wrap",
+        "tapered",
+        "shift",
+        "pencil",
+        "fit-and-flare"
+      ],
+      "avoid": [
+        "oversized",
+        "baggy",
+        "maxi"
+      ],
+      "reason": "Cropped and high-rise cuts lengthen the leg line; long, oversized lengths swamp a petite frame."
+    },
+    "average": {
+      "all_unless_avoided": true,
+      "avoid": [],
+      "reason": "Most lengths and fits work at average height."
+    },
+    "tall": {
+      "good": [
+        "relaxed",
+        "oversized",
+        "wide-leg",
+        "straight",
+        "maxi",
+        "baggy",
+        "regular",
+        "tailored",
+        "pleated",
+        "a-line",
+        "draped",
+        "shift",
+        "wrap",
+        "flared",
+        "fit-and-flare"
+      ],
+      "avoid": [
+        "cropped",
+        "mini"
+      ],
+      "reason": "Longer lengths, wide legs and layering suit a tall frame; cropped lengths can look too short."
+    }
+  },
+  "goals": {
+    "longer": {
+      "good": [
+        "high-rise",
+        "wide-leg",
+        "straight",
+        "cropped",
+        "fitted",
+        "wrap",
+        "maxi",
+        "tailored",
+        "slim",
+        "pencil",
+        "flared"
+      ],
+      "reason": "Look longer: high-rise and full-length straight or wide legs, cropped tops, unbroken vertical lines."
+    },
+    "balance": {
+      "good": [
+        "a-line",
+        "wide-leg",
+        "straight",
+        "wrap",
+        "regular",
+        "pleated",
+        "relaxed",
+        "fit-and-flare",
+        "flared"
+      ],
+      "reason": "Balance width: A-line and wide-leg bottoms, V-necks and wraps even out the shoulders and hips."
+    },
+    "add": {
+      "good": [
+        "relaxed",
+        "oversized",
+        "wide-leg",
+        "baggy",
+        "pleated",
+        "a-line",
+        "cropped",
+        "fit-and-flare"
+      ],
+      "reason": "Add volume: relaxed, oversized and wide cuts, layers and texture."
+    },
+    "reduce": {
+      "good": [
+        "tailored",
+        "straight",
+        "slim",
+        "fitted",
+        "wrap",
+        "shift",
+        "regular",
+        "pencil",
+        "tapered"
+      ],
+      "reason": "Reduce volume: tailored and straight cuts that skim the body, a defined waist, tonal colours."
+    }
+  }
+}

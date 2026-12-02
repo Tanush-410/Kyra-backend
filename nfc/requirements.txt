@@ -1,0 +1,2 @@
+# Only for NFC_INTERFACE=uart (I2C needs nothing beyond Python itself)
+pyserial>=3.4

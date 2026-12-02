@@ -1,158 +1,205 @@
-// Kyra Tags: short session links and tag-programming jobs (lib/nfc-links.js, lib/nfc-jobs.js, routes/nfc.js).
+// Kyra tags (nfc/README.md): session ids, the 130-character URL, arming on "I'm done", the reader's API,
+// the page, and opening it on the idle mirror.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { isLinkToken, LINK_ALPHABET, newLinkToken } from '../src/lib/nfc-links.js';
+import { createTagSessions, idLengthFor, isSessionId, newSessionId } from '../src/lib/nfc-sessions.js';
 import { tempDir } from './helpers.js';
-import { bundleFor, fakeSidecar, generatedImage, mirrorApp, waitFor, waitForRender } from './mirror-helpers.js';
+import { bundleFor, fakeSidecar, generatedImage, listenWithEvents, mirrorApp, waitFor } from './mirror-helpers.js';
 
-const DESIGN = { options: [1, 2, 3].map((n) => ({ title: `Look ${n}`, summary: 'x', reasoning: 'y', items: [{ category: 'top', name: 'Tee', colorName: 'Cream', hex: '#EFE3C6', fit: 'regular', material: 'cotton' }] })) };
+const BASE = 'https://kyra.style';
+const DEVICE = 'reader-token-for-tests';
+const DESIGN = {
+  options: [1, 2, 3].map((n) => ({
+    title: `Look ${n}`,
+    summary: `Look ${n}.`,
+    reasoning: 'Suits a warm undertone.',
+    items: [
+      { category: 'top', name: 'Crew tee', colorName: 'Cream', hex: '#EFE3C6', fit: 'regular', material: 'cotton' },
+      { category: 'bottom', name: 'Chinos', colorName: 'Navy', hex: '#1F2A44', fit: 'straight', material: 'cotton' }
+    ]
+  }))
+};
 const openai = {
   fetchImpl: async (url) =>
-    String(url).includes('/images/')
+    String(url).endsWith('/images/edits')
       ? new Response(JSON.stringify({ data: [{ b64_json: await generatedImage() }] }), { status: 200 })
       : new Response(JSON.stringify({ output_text: JSON.stringify(DESIGN) }), { status: 200 })
 };
-const DEVICE = 'pi-device-secret-token';
 
-async function finishedVisit(env = {}) {
-  const runtime = tempDir();
-  const { app, config } = await mirrorApp({
-    openai,
-    sidecar: fakeSidecar({ bundle: () => bundleFor() }),
-    env: { RUNTIME_DIR: runtime, NFC_TAGS: 'true', NFC_DEVICE_TOKEN: DEVICE, NFC_PUBLIC_BASE_URL: 'https://kyra.style', API_TOKEN: 'kiosk', OPERATOR_TOKEN: 'staff', ...env }
-  });
-  const kiosk = { authorization: 'Bearer kiosk' };
-  const device = { authorization: `Bearer ${DEVICE}` };
-  const created = await app.inject({ method: 'POST', url: '/api/v2/sessions', headers: kiosk, payload: { style: 'casual', consent: true, imageDataUrl: `data:image/png;base64,${await generatedImage()}` } });
-  const sessionId = created.json().sessionId;
-  await waitForRender(app, sessionId).catch(() => null);
-  await waitFor(async () => (await app.inject({ url: `/api/v2/sessions/${sessionId}`, headers: kiosk })).json().profile);
-  return { app, config, runtime, sessionId, kiosk, device };
+test('session ids: 109 characters for a 130-character kyra.style URL, A-Z a-z 0-9, all different', () => {
+  const length = idLengthFor(BASE, 130);
+  assert.equal(length, 109);
+  assert.equal(`${BASE}/c/`.length + length, 130);
+  const ids = new Set();
+  for (let i = 0; i < 2000; i += 1) {
+    const id = newSessionId(length);
+    assert.ok(isSessionId(id, length), id);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 2000);
+  const all = [...ids].join('');
+  for (const kind of [/[A-Z]/, /[a-z]/, /[0-9]/]) assert.match(all, kind);
+  assert.throws(() => idLengthFor(BASE, 40), /needs 22 or more/);
+});
+
+test('ids are never repeated: a clash with any id ever issued (even before a restart) is skipped', () => {
+  const dir = tempDir();
+  const made = ['A'.repeat(30), 'B'.repeat(30), 'A'.repeat(30), 'C'.repeat(30)];
+  let clock = 1000;
+  const first = createTagSessions({ dir, idLength: 30, armMs: 60_000, now: () => clock, makeId: () => made.shift() });
+  first.arm({ sessionId: 's1', resultsToken: 'r1', expiresAt: new Date(clock + 3_600_000).toISOString() });
+  assert.equal(first.claim().id, 'A'.repeat(30));
+  // A restart: the registry on disk still knows A…, so the next visit gets B…, never A… again.
+  const again = createTagSessions({ dir, idLength: 30, armMs: 60_000, now: () => clock, makeId: () => made.shift() });
+  again.arm({ sessionId: 's2', resultsToken: 'r2', expiresAt: new Date(clock + 3_600_000).toISOString() });
+  assert.equal(again.claim().id, 'B'.repeat(30));
+  again.arm({ sessionId: 's3', resultsToken: 'r3', expiresAt: new Date(clock + 3_600_000).toISOString() });
+  assert.equal(again.claim().id, 'C'.repeat(30), 'A… came up again and was skipped');
+  assert.deepEqual(readFileSync(path.join(dir, 'issued-ids.txt'), 'utf8').trim().split('\n'), ['A', 'B', 'C'].map((c) => c.repeat(30)));
+});
+
+test('arming: one id per visit, gone after its time, after a newer visit starts, or once written', () => {
+  let clock = 10_000;
+  const tags = createTagSessions({ dir: tempDir(), idLength: 109, armMs: 60_000, now: () => clock });
+  const expiresAt = new Date(clock + 3_600_000).toISOString();
+  assert.equal(tags.claim(), null, 'nothing armed: a blank tag is left alone');
+  tags.arm({ sessionId: 's1', resultsToken: 'r1', expiresAt });
+  const { id } = tags.claim(clock - 1);
+  assert.equal(tags.claim(clock - 1).id, id, 'a retry (the tag was lifted too soon) gets the same id');
+  tags.arm({ sessionId: 's1', resultsToken: 'r1', expiresAt });
+  assert.equal(tags.claim().id, id, 'I\'m done twice: still the same id');
+  assert.equal(tags.claim(clock + 1), null, 'a newer visit started: not this visitor\'s tag');
+
+  tags.arm({ sessionId: 's2', resultsToken: 'r2', expiresAt });
+  const second = tags.claim().id;
+  assert.notEqual(second, id);
+  assert.ok(tags.written(second, '04A1B2C3'));
+  assert.equal(tags.claim(), null, 'written: the next blank tag isn\'t this visit\'s');
+
+  tags.arm({ sessionId: 's3', resultsToken: 'r3', expiresAt });
+  clock += 61_000;
+  assert.equal(tags.claim(), null, 'NFC_ARM_SECONDS passed');
+  assert.equal(tags.resolve(second).status, 'ok');
+  assert.equal(tags.resolve('x'.repeat(109)).status, 'unknown');
+});
+
+async function visit(env, t) {
+  const sidecar = fakeSidecar({ bundle: () => bundleFor() });
+  const { app } = await mirrorApp({ openai, sidecar, env: { KEEP_HOURS: '24', NFC_TAGS: 'true', NFC_DEVICE_TOKEN: DEVICE, ...env } });
+  const { base, seen } = await listenWithEvents(app, t);
+  await waitFor(() => sidecar.connected());
+  const { sessionId } = await (await fetch(`${base}/api/v2/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ style: 'office', consent: true }) })).json();
+  sidecar.emit({ type: 'capture', sessionId, captureId: 'cap123' });
+  await waitFor(() => seen.find((e) => e.type === 'session.profile'));
+  const device = (route, body) =>
+    fetch(`${base}/api/v2/nfc/device/${route}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { authorization: `Bearer ${DEVICE}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  return { base, seen, sessionId, device };
 }
 
-test('link tokens: random, unique, the configured length, no look-alike characters', () => {
-  const tokens = new Set(Array.from({ length: 20000 }, () => newLinkToken(10)));
-  assert.equal(tokens.size, 20000, 'no repeats in 20,000');
-  for (const token of [...tokens].slice(0, 200)) {
-    assert.equal(token.length, 10);
-    assert.ok(isLinkToken(token));
-    assert.doesNotMatch(token, /[0O1lI]/);
+test('a visit: I\'m done arms the reader, a blank tag gets the 130-character URL, a re-tap opens the page on the idle mirror', async (t) => {
+  const { base, seen, sessionId, device } = await visit({}, t);
+  assert.equal((await device('claim', {})).status, 204, 'before "I\'m done" there is nothing to write');
+
+  const armed = await (await fetch(`${base}/api/v2/sessions/${sessionId}/nfc/arm`, { method: 'POST' })).json();
+  assert.equal(armed.armed, true);
+  assert.equal(armed.readerOnline, true, 'the reader called just before');
+  const waiting = await waitFor(() => seen.find((e) => e.type === 'nfc.log' && /Place the NFC tag on the reader/.test(e.message)));
+  assert.equal(waiting.level, 'info');
+  const status = await (await fetch(`${base}/api/v2/nfc/status`)).json();
+  assert.deepEqual([status.armed, status.urlLength, status.idLength], [true, 130, 109]);
+
+  const claimed = await (await device('claim', { tagUid: '04A1B2C3D4E5F6' })).json();
+  assert.equal(claimed.url.length, 130);
+  assert.equal(claimed.url, `https://kyra.style/c/${claimed.id}`);
+  assert.match(claimed.id, /^[A-Za-z0-9]{109}$/);
+  // A failed try first: the Bye screen's log says so (nothing is written), the visit stays armed.
+  await device('report', { event: 'failed', code: 'reader', tagUid: '04A1B2C3D4E5F6' });
+  const failed = await waitFor(() => seen.find((e) => e.type === 'nfc.log' && e.stage === 'failed'));
+  assert.equal(failed.level, 'error');
+  assert.match(failed.message, /^Error: tag 04A1… not written: .*Nothing was left on the tag/);
+  assert.equal((await device('claim', { tagUid: '04A1B2C3D4E5F6' })).status, 200, 'still armed: try again');
+  assert.equal((await device('written', { id: claimed.id, tagUid: '04A1B2C3D4E5F6' })).status, 200);
+  const ok = await waitFor(() => seen.find((e) => e.type === 'nfc.log' && e.stage === 'written'));
+  assert.equal(ok.level, 'ok');
+  assert.equal(ok.url, claimed.url);
+  assert.equal((await device('claim', {})).status, 204, 'one tag per visit');
+
+  // The page, as a phone opening https://kyra.style/c/<id> through the forwarded address gets it.
+  const page = await fetch(`${base}/c/${claimed.id}`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Your Kyra tag works/, 'a placeholder for now');
+  assert.doesNotMatch(html, /palette|undertone/i, 'nothing about the visitor behind the pointer');
+  assert.doesNotMatch(html, /Back to the mirror/);
+  const onMirror = await (await fetch(`${base}/c/${claimed.id}?kiosk=1`)).text();
+  assert.match(onMirror, /Back to the mirror/);
+  assert.match(onMirror, /http-equiv="refresh" content="60;url=\/Kyra-UI-V1\/"/);
+  assert.equal((await fetch(`${base}/c/${'Z'.repeat(109)}`)).status, 404);
+  assert.equal((await fetch(`${base}/c/short`)).status, 404);
+
+  // Tapped again during the visit: busy (the visitor isn't interrupted). After it: the idle mirror opens it.
+  assert.equal((await (await device('scan', { url: claimed.url })).json()).status, 'busy');
+  await fetch(`${base}/api/v2/sessions/${sessionId}`, { method: 'DELETE' });
+  assert.equal((await (await device('scan', { url: claimed.url })).json()).status, 'opened');
+  const opened = await waitFor(() => seen.find((e) => e.type === 'nfc.open'));
+  assert.equal(opened.path, `/c/${claimed.id}`);
+  assert.equal((await (await device('scan', { url: 'https://kyra.style.evil.com/c/abc' })).json()).status, 'unknown');
+  assert.equal((await (await device('scan', { url: `https://other.site/c/${claimed.id}` })).json()).status, 'unknown');
+});
+
+test('the reader\'s API needs the reader token, not the kiosk\'s; tags off: nothing armed', async (t) => {
+  const { base, sessionId } = await visit({}, t);
+  assert.equal((await fetch(`${base}/api/v2/nfc/device/claim`, { method: 'POST' })).status, 401);
+  assert.equal((await fetch(`${base}/api/v2/nfc/device/ping`, { headers: { authorization: 'Bearer nope' } })).status, 401);
+  assert.equal((await fetch(`${base}/c/${'a'.repeat(109)}`)).status, 404);
+  assert.equal((await fetch(`${base}/api/v2/sessions/not-a-visit/nfc/arm`, { method: 'POST' })).status, 404);
+  assert.ok(sessionId);
+
+  const off = await visit({ NFC_TAGS: 'false' }, t);
+  assert.deepEqual(await (await fetch(`${off.base}/api/v2/sessions/${off.sessionId}/nfc/arm`, { method: 'POST' })).json(), { armed: false, reason: 'nfc_disabled' });
+  assert.equal((await fetch(`${off.base}/api/v2/nfc/device/ping`, { headers: { authorization: `Bearer ${DEVICE}` } })).status, 404);
+});
+
+test('end to end: the real reader service (simulated PN532) writes the tag, and a re-tap opens the page', async (t) => {
+  const { spawnSync, spawn } = await import('node:child_process');
+  const { writeFileSync } = await import('node:fs');
+  if (spawnSync('python3', ['--version']).status !== 0) {
+    t.skip('python3 not installed');
+    return;
   }
-  assert.equal(newLinkToken(4).length, 8, 'never shorter than 8');
-  assert.equal(newLinkToken(99).length, 32);
-  // Every character of the alphabet turns up: no byte range is skipped (no bias towards a few characters).
-  const counts = new Map();
-  for (const t of tokens) for (const c of t) counts.set(c, (counts.get(c) || 0) + 1);
-  assert.equal(counts.size, LINK_ALPHABET.length);
-  assert.ok(!isLinkToken('../etc/passwd') && !isLinkToken('short') && !isLinkToken('has space here'));
-});
+  const { base, seen, sessionId } = await visit({}, t);
+  await fetch(`${base}/api/v2/sessions/${sessionId}/nfc/arm`, { method: 'POST' });
+  const control = path.join(tempDir(), 'kyra-tag');
+  writeFileSync(control, 'none\n');
+  const service = spawn('python3', [path.resolve('..', 'nfc', 'main.py')], {
+    env: { ...process.env, NFC_READER: 'mock', NFC_MOCK_CONTROL: control, KYRA_BACKEND_URL: base, NFC_DEVICE_TOKEN: DEVICE },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  let log = '';
+  service.stderr.on('data', (chunk) => {
+    log += chunk;
+  });
+  t.after(() => service.kill());
+  const status = async () => (await fetch(`${base}/api/v2/nfc/status`)).json();
+  await waitFor(async () => (await status()).readerOnline, { timeoutMs: 8000 });
 
-test('a finished visit gets one short link that opens its Canvas; bad, expired and revoked links say so', async () => {
-  const { app, runtime, sessionId, kiosk } = await finishedVisit();
-  const first = (await app.inject({ method: 'POST', url: `/api/v2/sessions/${sessionId}/link`, headers: kiosk })).json();
-  assert.match(first.url, /^https:\/\/kyra\.style\/s\/[A-Za-z2-9]{10}$/);
-  assert.ok(first.url.length <= 40, 'short: 31 bytes on the tag as an NDEF URI record; the smallest NTAG213 holds 144');
-  const again = (await app.inject({ method: 'POST', url: `/api/v2/sessions/${sessionId}/link`, headers: kiosk })).json();
-  assert.equal(again.token, first.token, 'one link per visit');
-  assert.match(first.qrDataUrl, /^data:image\/png;base64,/, 'a QR code of the link, for a visitor who says no to a tag');
+  writeFileSync(control, 'blank\n'); // a blank tag on the reader
+  await waitFor(() => /written and checked \(130-character URL\)/.test(log), { timeoutMs: 8000 });
+  assert.equal((await status()).armed, false, 'written: the reader is free');
+  writeFileSync(control, 'none\n'); // lifted
+  await fetch(`${base}/api/v2/sessions/${sessionId}`, { method: 'DELETE' });
+  await new Promise((resolve) => setTimeout(resolve, 600)); // the reader sees it lifted
 
-  const canvas = await app.inject(`/s/${first.token}`);
-  assert.equal(canvas.statusCode, 200);
-  assert.match(canvas.body, /Your colouring/);
-  assert.match(canvas.headers['cache-control'], /no-store/);
-
-  assert.equal((await app.inject('/s/AAAAAAAAAA')).statusCode, 404, 'unknown');
-  assert.equal((await app.inject('/s/..%2F..%2Fsecrets')).statusCode, 404, 'not a token');
-
-  // Expired: the link's date has passed.
-  const file = path.join(runtime, 'nfc', 'links', `${first.token}.json`);
-  const link = JSON.parse(readFileSync(file, 'utf8'));
-  writeFileSync(file, JSON.stringify({ ...link, expiresAt: new Date(Date.now() - 1000).toISOString() }));
-  const expired = await app.inject(`/s/${first.token}`);
-  assert.equal(expired.statusCode, 410);
-  assert.match(expired.body, /expired/);
-  writeFileSync(file, JSON.stringify(link));
-
-  // Revoked by staff (a lost tag); the kiosk token can't.
-  assert.equal((await app.inject({ method: 'DELETE', url: `/api/v2/nfc/links/${first.token}`, headers: kiosk })).statusCode, 401);
-  assert.equal((await app.inject({ method: 'DELETE', url: `/api/v2/nfc/links/${first.token}`, headers: { authorization: 'Bearer staff' } })).statusCode, 200);
-  assert.equal((await app.inject(`/s/${first.token}`)).statusCode, 410);
-  await app.close();
-});
-
-test('issuing a tag: the writer claims the job, reports each step, and success needs the read-back', async () => {
-  const { app, runtime, sessionId, kiosk, device } = await finishedVisit();
-  assert.deepEqual((await app.inject({ url: '/api/v2/nfc/status', headers: kiosk })).json(), { enabled: true, deviceOnline: false });
-
-  const issued = await app.inject({ method: 'POST', url: `/api/v2/sessions/${sessionId}/nfc/issue`, headers: kiosk });
-  assert.equal(issued.statusCode, 202);
-  const { jobId, status, url } = issued.json();
-  assert.equal(status, 'queued');
-  assert.equal((await app.inject({ method: 'POST', url: `/api/v2/sessions/${sessionId}/nfc/issue`, headers: kiosk })).json().jobId, jobId, 'one job per visit at a time');
-
-  // The device API needs the device token: not the kiosk's, not none.
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1', headers: kiosk })).statusCode, 401);
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1' })).statusCode, 401);
-  const claimed = (await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1', headers: device })).json();
-  assert.deepEqual(claimed, { jobId, url, status: 'waiting_for_tag' });
-  assert.equal((await app.inject({ url: '/api/v2/nfc/status', headers: kiosk })).json().deviceOnline, true);
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1', headers: device })).json().jobId, jobId, 'a restarted device gets its job back');
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi2', headers: device })).statusCode, 204, 'another device gets nothing');
-
-  const report = (s, extra = {}, id = 'pi1') => app.inject({ method: 'POST', url: `/api/v2/nfc/device/jobs/${jobId}/status`, headers: device, payload: { deviceId: id, status: s, ...extra } });
-  assert.equal((await report('succeeded')).statusCode, 409, 'success without writing and verifying is refused');
-  assert.equal((await report('writing', {}, 'pi2')).statusCode, 409, 'only the device that claimed it');
-  assert.equal((await report('writing')).json().status, 'writing');
-  assert.equal((await report('writing')).statusCode, 200, 'a repeated report (network retry) is fine');
-  assert.equal((await report('verifying')).json().status, 'verifying');
-  assert.equal((await report('succeeded', { tagUid: '04A2B3C4D5E6F7' })).json().status, 'succeeded');
-
-  const final = (await app.inject({ url: `/api/v2/nfc/jobs/${jobId}`, headers: kiosk })).json();
-  assert.equal(final.status, 'succeeded');
-  assert.equal(final.deviceId, undefined, 'the kiosk sees no device details');
-  const tags = readFileSync(path.join(runtime, 'nfc', 'tags.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-  assert.equal(tags.length, 1);
-  assert.equal(tags[0].tagUid, '04A2B3C4D5E6F7');
-
-  // The tagged visit's Canvas is kept longer than the usual 24 hours.
-  const linkFile = readdirSync(path.join(runtime, 'nfc', 'links'))[0];
-  const kept = JSON.parse(readFileSync(path.join(runtime, 'nfc', 'links', linkFile), 'utf8'));
-  assert.ok(Date.parse(kept.expiresAt) - Date.now() > 20 * 86_400_000, 'about 30 days');
-  // The phone opens the URL on the tag: the right Canvas.
-  assert.equal((await app.inject(new URL(url).pathname)).statusCode, 200);
-  // Reading mode: the Pi can check a scanned tag's link.
-  assert.equal((await app.inject({ url: `/api/v2/nfc/device/links/${kept.token}`, headers: device })).json().status, 'ok');
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/links/AAAAAAAAAA', headers: device })).json().status, 'unknown');
-  await app.close();
-});
-
-test('a failed write, a cancel and a timeout end the job; a new tag can be asked for', async () => {
-  const { app, sessionId, kiosk, device } = await finishedVisit({ NFC_JOB_TIMEOUT_S: '30' });
-  const issue = async () => (await app.inject({ method: 'POST', url: `/api/v2/sessions/${sessionId}/nfc/issue`, headers: kiosk })).json();
-  const first = await issue();
-  await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1', headers: device });
-  const failed = await app.inject({ method: 'POST', url: `/api/v2/nfc/device/jobs/${first.jobId}/status`, headers: device, payload: { deviceId: 'pi1', status: 'failed', error: 'verify_mismatch' } });
-  assert.deepEqual([failed.json().status, failed.json().error], ['failed', 'verify_mismatch']);
-
-  const second = await issue();
-  assert.notEqual(second.jobId, first.jobId, 'try again: a new job');
-  assert.equal((await app.inject({ method: 'POST', url: `/api/v2/nfc/jobs/${second.jobId}/cancel`, headers: kiosk })).json().status, 'cancelled');
-  assert.equal((await app.inject({ url: '/api/v2/nfc/device/next?deviceId=pi1', headers: device })).statusCode, 204, 'a cancelled job is not handed out');
-  await app.close();
-
-  const disabled = await finishedVisit({ NFC_TAGS: 'false' });
-  assert.equal((await disabled.app.inject({ method: 'POST', url: `/api/v2/sessions/${disabled.sessionId}/nfc/issue`, headers: disabled.kiosk })).statusCode, 409);
-  assert.deepEqual((await disabled.app.inject({ url: '/api/v2/nfc/status', headers: disabled.kiosk })).json(), { enabled: false, deviceOnline: false });
-  await disabled.app.close();
-});
-
-test('jobs time out when no tag is written in time', async () => {
-  const { createTagJobs } = await import('../src/lib/nfc-jobs.js');
-  const jobs = createTagJobs({ dir: tempDir(), timeoutMs: 1 });
-  const job = jobs.create({ sessionId: 's', linkToken: 't', url: 'https://kyra.style/s/t' });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.deepEqual([jobs.get(job.id).status, jobs.get(job.id).error], ['failed', 'timed_out']);
-  assert.ok(existsSync);
+  writeFileSync(control, 'last\n'); // the same tag, tapped again on the idle mirror
+  const opened = await waitFor(() => seen.find((e) => e.type === 'nfc.open'), { timeoutMs: 8000 }).catch((error) => {
+    throw new Error(`${error.message}; reader log:\n${log}`);
+  });
+  assert.match(opened.path, /^\/c\/[A-Za-z0-9]{109}$/);
+  assert.equal((await fetch(`${base}${opened.path}?kiosk=1`)).status, 200);
 });

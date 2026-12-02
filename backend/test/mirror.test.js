@@ -6,6 +6,9 @@ import { buildPalette, fitGuidance } from '../src/lib/palette.js';
 import { VISITOR_MESSAGES } from '../src/lib/mirror.js';
 import { createLimiter } from '../src/lib/queue.js';
 import { bundleFor, fakeSidecar, generatedImage, mirrorApp, waitFor, waitForRender } from './mirror-helpers.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { tempDir } from './helpers.js';
 
 const DESIGN = {
   options: [
@@ -51,7 +54,7 @@ function mirrorOpenAI({ design = DESIGN, failDesign = false, stream = false, str
   const fetchImpl = async (url, init) => {
     if (String(url).endsWith('/images/edits')) {
       const form = init.body;
-      calls.push({ kind: 'image', prompt: form.get('prompt'), hasMask: Boolean(form.get('mask')), stream: form.get('stream') });
+      calls.push({ kind: 'image', prompt: form.get('prompt'), hasMask: Boolean(form.get('mask')), stream: form.get('stream'), images: form.getAll('image[]').map((f) => f.name) });
       const base64 = images ? await images(calls.filter((c) => c.kind === 'image').length) : await generatedImage();
       if (stream && form.get('stream') === 'true') {
         const partial = await generatedImage({ body: '#333333' });
@@ -150,7 +153,8 @@ test('fallback options are complete outfits from the palette', () => {
   const palette = buildPalette({ skinUndertone: 'cool', skinDepth: 'light' });
   const options = fallbackOptions({ style: 'wedding guest', gender: 'female', palette, preferences: { avoidColors: [] } });
   assert.equal(options.length, 3);
-  assert.ok(options.every((o) => o.items.some((item) => item.category === 'onepiece')));
+  // A top, bottom, shoes and accessory each, so the visitor can mix pieces across the three.
+  assert.ok(options.every((o) => ['top', 'bottom', 'shoes', 'accessory'].every((c) => o.items.filter((item) => item.category === c).length === 1)));
   assert.ok(options.flatMap((o) => o.items).every((item) => palette.allowed.some((c) => c.hex === item.hex)));
 });
 
@@ -190,7 +194,8 @@ test('upload session: measured profile → palette → one structured design cal
   assert.equal(textCalls[0].payload.text.format.type, 'json_schema');
   assert.equal(textCalls[0].payload.input[0].content.length, 1, 'design call sends no image');
   assert.match(textCalls[0].text, /Terracotta #C8664A/);
-  assert.ok(textCalls[0].text.length < 900, `design prompt stays short (${textCalls[0].text.length} chars)`);
+  // 1000: the style spread line (relaxed, smart, statement) added ~15 tokens.
+  assert.ok(textCalls[0].text.length < 1000, `design prompt stays short (${textCalls[0].text.length} chars)`);
 
   const image = openai.callsOf('image')[0];
   assert.equal(image.hasMask, false, 'unmasked by default');
@@ -308,6 +313,187 @@ test('redesign: feedback and earlier options go into one new design call; other 
   await app.close();
 });
 
+const piece = (category, name, colorName, hex) => ({ category, name, colorName, hex, fit: 'regular', material: 'cotton' });
+const MIX_DESIGN = {
+  options: [1, 2, 3].map((n) => ({
+    title: `Look ${n}`,
+    summary: `Outfit ${n}.`,
+    reasoning: 'Palette colours.',
+    items: [
+      piece('top', ['Crew tee', 'Knit polo', 'Linen shirt'][n - 1], 'Cream', '#EFE3C6'),
+      piece('bottom', ['Pleated trousers', 'Chinos', 'Straight jeans'][n - 1], 'Chocolate', '#5A3A24'),
+      piece('shoes', ['Suede loafers', 'Leather sneakers', 'Desert boots'][n - 1], 'Chocolate', '#5A3A24'),
+      piece('accessory', ['Leather watch', 'Woven belt', 'Canvas cap'][n - 1], 'Olive', '#6B7036')
+    ]
+  }))
+};
+
+test('mix: picked pieces from different outfits become one look; only the picked pieces change', async () => {
+  const openai = mirrorOpenAI({ design: MIX_DESIGN });
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }) });
+  const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
+  await waitForRender(app, id);
+  assert.match(openai.callsOf('text')[0].text, /one each of top, bottom, shoes, accessory/);
+  const mix = (picks) => app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 1, picks } });
+
+  // Just a top: a new one-look round that keeps the visitor's own clothes otherwise.
+  const topOnly = await mix({ top: 2 });
+  assert.equal(topOnly.statusCode, 202, topOnly.body);
+  assert.deepEqual(topOnly.json(), { round: 2, option: 1 });
+  await waitForRender(app, id, '2.1');
+  const prompt = openai.callsOf('image').at(-1).prompt;
+  assert.match(prompt, /Keep this person's own outfit/);
+  assert.match(prompt, /top: Knit polo/);
+  assert.doesNotMatch(prompt, /bottom:|shoes:|accessory:/);
+
+  // All four from different outfits: dressed in them; the same picks again reuse that look.
+  const full = await mix({ top: 1, bottom: 3, shoes: 2, accessory: 3 });
+  assert.deepEqual(full.json(), { round: 3, option: 1 });
+  await waitForRender(app, id, '3.1');
+  const dressed = openai.callsOf('image').at(-1).prompt;
+  assert.match(dressed, /^Dress this person in:/);
+  assert.match(dressed, /top: Crew tee[\s\S]*bottom: Straight jeans[\s\S]*shoes: Leather sneakers[\s\S]*accessory: Canvas cap/);
+  const images = openai.callsOf('image').length;
+  assert.deepEqual((await mix({ top: 1, bottom: 3, shoes: 2, accessory: 3 })).json(), { round: 3, option: 1 });
+  // Every piece of outfit 1 is outfit 1's own look.
+  assert.deepEqual((await mix({ top: 1, bottom: 1, shoes: 1, accessory: 1 })).json(), { round: 1, option: 1 });
+  assert.equal(openai.callsOf('image').length, images, 'no new pictures for looks already made');
+
+  assert.equal((await mix({})).statusCode, 400);
+  assert.equal((await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 9, picks: { top: 1 } } })).statusCode, 404);
+  await app.close();
+});
+
+test('mix with skipTryOn: the look is made and shown with no picture and no try-on counted', async () => {
+  const openai = mirrorOpenAI({ design: MIX_DESIGN });
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }) });
+  const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
+  await waitForRender(app, id);
+  const images = openai.callsOf('image').length;
+  const mix = (picks, skipTryOn) => app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 1, picks, skipTryOn } });
+
+  const skipped = await mix({ top: 2, shoes: 3 }, true);
+  assert.equal(skipped.statusCode, 202, skipped.body);
+  assert.deepEqual(skipped.json(), { round: 2, option: 1, tryOn: false });
+  // A whole outfit, and the same picks again: shown, still no picture.
+  assert.deepEqual((await mix({ top: 3, bottom: 3, shoes: 3, accessory: 3 }, true)).json(), { round: 1, option: 3, tryOn: false });
+  assert.deepEqual((await mix({ top: 2, shoes: 3 }, true)).json(), { round: 2, option: 1, tryOn: false });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(openai.callsOf('image').length, images, 'skipping the try-on makes no picture');
+  const snapshot = (await app.inject({ method: 'GET', url: `/api/v2/sessions/${id}` })).json();
+  assert.equal(snapshot.activeKey, '2.1', 'the skipped look is the one on screen');
+  assert.equal(snapshot.rounds.length, 2, 'the mix is kept with the visit');
+
+  // Trying the same picks on later does make its picture.
+  assert.deepEqual((await mix({ top: 2, shoes: 3 })).json(), { round: 2, option: 1 });
+  await waitForRender(app, id, '2.1');
+  assert.equal(openai.callsOf('image').length, images + 1);
+  await app.close();
+});
+
+const ANALYSIS = {
+  palette: [
+    { name: 'Rust', hex: '#A8471E', role: 'Accent', reason: 'Warm rust lights up your golden undertone.' },
+    { name: 'Camel', hex: '#C19A6B', role: 'Core', reason: 'Soft camel blends with your warm skin.' },
+    { name: 'Olive', hex: '#6B7036', role: 'Core', reason: 'Earthy olive echoes your warmth.' },
+    { name: 'Teal', hex: '#1E7A73', role: 'Supporting', reason: 'A cool contrast warm skin carries well.' },
+    { name: 'Navy', hex: '#1F2A44', role: 'Supporting', reason: 'Deep and calm next to warm tones.' }
+  ],
+  guides: {
+    shoulders: { title: 'Balanced shoulders', piece: 'Wrap top', tip: 'A wrap top in Teal follows your shoulder line.' },
+    bust: { title: 'Clean neckline', piece: 'V-neck blouse', tip: 'A V-neck in Camel opens the neckline.' },
+    waist: { title: 'Defined waist', piece: 'Belted trousers', tip: 'Belted trousers in Olive mark your waist.' },
+    hips: { title: 'Smooth hip line', piece: 'Straight jeans', tip: 'Straight jeans in Navy skim the hip.' },
+    legs: { title: 'Longer legs', piece: 'High-rise trousers', tip: 'High-rise trousers in Camel lengthen the leg.' }
+  },
+  levers: [
+    { category: 'Bottoms', title: 'High-rise trousers', colour: 'Camel', tip: 'Raise the waistline.' },
+    { category: 'Footwear', title: 'Pointed flats', colour: 'Navy', tip: 'Extend the leg line.' },
+    { category: 'Bottoms', title: 'Duplicate category', colour: 'Rust', tip: 'Dropped: one per category.' },
+    { category: 'Accessories', title: 'Long pendant', colour: 'Rust', tip: 'Draws the eye down.' }
+  ]
+};
+
+test('colour and fit analysis: one AI call gives the palette (with reasons), body-part guides and levers; outfits use that palette', async () => {
+  const openai = mirrorOpenAI({ design: MIX_DESIGN });
+  const fetchImpl = openai.fetchImpl;
+  const analysisCalls = [];
+  openai.fetchImpl = async (url, init) => {
+    const text = String(url).endsWith('/responses') ? JSON.parse(init.body).input[0].content[0].text : '';
+    if (text.startsWith('Colour and fit analysis')) {
+      analysisCalls.push(text);
+      return new Response(JSON.stringify({ output_text: JSON.stringify(ANALYSIS) }), { status: 200 });
+    }
+    return fetchImpl(url, init);
+  };
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { COLOUR_ANALYSIS: 'true' } });
+  const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
+  await waitForRender(app, id);
+  assert.equal(analysisCalls.length, 1, 'one call for colour and fit');
+  assert.match(analysisCalls[0], /warm undertone, medium skin/);
+  const snap = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  assert.deepEqual(snap.palette.map((c) => `${c.role}:${c.name}`), ['Core:Camel', 'Core:Olive', 'Supporting:Teal', 'Supporting:Navy', 'Accent:Rust']);
+  assert.match(snap.palette[0].reason, /camel/i);
+  assert.equal(snap.analysis.guides.waist.mapping, 'WAIST → HIPS');
+  assert.equal(snap.analysis.guides.legs.piece, 'High-rise trousers');
+  assert.deepEqual(snap.analysis.levers.map((l) => `${l.category}:${l.color?.name}`), ['Bottoms:Camel', 'Footwear:Navy', 'Accessories:Rust']);
+  // The outfits are designed in the AI's palette.
+  assert.match(openai.callsOf('text').find((c) => c.text.includes('distinct outfits')).text, /Rust #A8471E/);
+  await app.close();
+});
+
+test('colour and fit analysis failing: the rule palette, and no analysis', async () => {
+  const openai = mirrorOpenAI();
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { COLOUR_ANALYSIS: 'true' } });
+  const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
+  await waitForRender(app, id);
+  const snap = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  assert.equal(snap.analysis, null, 'the fake answered with outfits, not an analysis');
+  assert.equal(snap.palette[0].name, 'Terracotta', 'rules: warm, medium');
+  await app.close();
+});
+
+// A small reference: warm level 5 only (others missing), and a female fit file.
+function writeReference() {
+  const dir = tempDir();
+  mkdirSync(dir, { recursive: true });
+  const c = (name, hex, role) => ({ name, hex, role, reason: `${name} suits your warm, medium skin.` });
+  const warm5 = [c('Camel', '#C19A6B', 'Core'), c('Espresso', '#4B3621', 'Core'), c('Cream', '#F3E5C8', 'Core'), c('Olive', '#6B7036', 'Supporting'),
+    c('Teal', '#1E7A73', 'Supporting'), c('Mustard', '#C9A227', 'Supporting'), c('Rust', '#A8471E', 'Accent'), c('Coral', '#F0806A', 'Accent'),
+    c('Navy', '#1F2A44', 'Core'), c('Sage', '#9CAF88', 'Supporting')];
+  writeFileSync(path.join(dir, 'colour-warm.json'), JSON.stringify({ undertone: 'warm', levels: { 5: warm5 } }));
+  writeFileSync(path.join(dir, 'colour-cool.json'), '```json\n{ not json');
+  writeFileSync(path.join(dir, 'fit-female.json'), JSON.stringify({ gender: 'female', parts: { waist: { defined: { title: 'Mark it', piece: 'Wrap dress', tip: 'Your {waist} cm waist in {core}.' } } }, levers: { lengthen: [{ category: 'Bottoms', title: 'High-rise trousers', tip: 'Raise the line.', colour_role: 'Core' }] } }));
+  return dir;
+}
+
+test('colour and fit reference: the palette comes from undertone x MST with no AI call; pictures only on request; try-ons capped', async () => {
+  const openai = mirrorOpenAI({ design: MIX_DESIGN });
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { REFERENCE_DIR: writeReference(), RENDER_ON_CAPTURE: 'false', TRYON_MAX_PER_VISIT: '2' } });
+  const id = (await startUpload(app, { imageDataUrl: await photo(), gender: 'female' })).json().sessionId;
+  await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0]?.options.length === 3);
+  const snap = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  // Warm undertone, depth medium -> MST 5: the two best Core, two Supporting, one Accent first.
+  assert.deepEqual(snap.palette.slice(0, 5).map((c) => `${c.role}:${c.name}`), ['Core:Camel', 'Core:Espresso', 'Supporting:Olive', 'Supporting:Teal', 'Accent:Rust']);
+  assert.equal(snap.palette.length, 10, 'all ten go to the outfit design');
+  assert.match(snap.palette[0].reason, /warm, medium/);
+  assert.equal(snap.analysis.source, 'reference');
+  assert.equal(snap.analysis.fitReference.parts.waist.defined.piece, 'Wrap dress');
+  assert.equal(openai.callsOf('text').length, 1, 'one call: the outfit design');
+  assert.match(openai.callsOf('text')[0].text, /Espresso #4B3621/);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(openai.callsOf('image').length, 0, 'no picture until the visitor asks');
+
+  const mix = (picks) => app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 1, picks } });
+  assert.equal((await mix({ top: 1 })).statusCode, 202);
+  assert.equal((await mix({ top: 2 })).statusCode, 202);
+  const third = await mix({ top: 3 });
+  assert.equal(third.statusCode, 429);
+  assert.match(third.json().error, /2 try-ons/);
+  assert.equal((await mix({ top: 1 })).statusCode, 202, 'a look already made is shown again');
+  await app.close();
+});
+
 test('keep: only a requested look is saved, behind an unguessable link with a QR code', async () => {
   const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }) });
   const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
@@ -405,4 +591,153 @@ test('events accept ?token= when API_TOKEN is set; metrics report step timings',
   assert.ok(metrics.steps.render_total.count >= 1);
   assert.equal((await app.inject({ method: 'DELETE', url: `/api/v2/sessions/${id}`, headers: auth })).statusCode, 200);
   await app.close();
+});
+
+// ---- Kyra-EtoE (Jetson measurement service) -------------------------------------------------------
+import { depthFromMst, normalizeEtoe } from '../src/lib/etoe.js';
+
+const ETOE_ANSWER = {
+  height_cm: 172.4,
+  height_source: 'calibrated_scale',
+  height_reliable: true,
+  skin_tone: { mst_category: 8, confidence: 0.58, ita_degrees: -57.1 },
+  fit: { input_height_cm: 172.4, measurements: { chest_circumference: 96.23, waist_circumference: { value: 81.04, unit: 'cm' }, bad: 'n/a' } },
+  warnings: []
+};
+
+function fakeEtoe({ answer = ETOE_ANSWER, down = false, status = 200 } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const { pathname } = new URL(url);
+    calls.push({ pathname, method: init.method || 'GET', body: init.body });
+    if (down) {
+      throw new TypeError('fetch failed');
+    }
+    if (pathname === '/health') {
+      return new Response(JSON.stringify({ status: 'ok', fit_worker: 'ready' }), { status: 200 });
+    }
+    return new Response(JSON.stringify(status === 200 ? answer : { detail: 'No person detected.' }), { status });
+  };
+  return { fetchImpl, calls };
+}
+
+test('Kyra-EtoE: MST categories map to the palette depth words, and its answer is normalised', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(depthFromMst), ['fair', 'fair', 'light', 'light', 'medium', 'medium', 'tan', 'tan', 'deep', 'deep']);
+  assert.equal(depthFromMst(0), null);
+  assert.equal(depthFromMst('x'), null);
+  const normal = normalizeEtoe(ETOE_ANSWER);
+  assert.equal(normal.heightCm, 172.4);
+  assert.equal(normal.heightReliable, true);
+  assert.deepEqual(normal.mst, { category: 8, confidence: 0.58, itaDegrees: -57.1, depth: 'tan' });
+  assert.deepEqual(normal.fit.measurements, { chest_circumference: 96.2, waist_circumference: 81 });
+  assert.equal(normalizeEtoe(null), null);
+  assert.equal(normalizeEtoe({ height_cm: null, skin_tone: null, fit: null }).fit, null);
+});
+
+test('Kyra-EtoE on: an upload is measured there too; its height, MST depth and body measurements reach the profile', async () => {
+  const etoe = fakeEtoe();
+  const sidecar = fakeSidecar({ bundle: () => bundleFor({ heightCm: 150 }) });
+  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar, etoeFetch: etoe.fetchImpl, env: { ETOE_ENABLED: 'true' } });
+
+  const created = await startUpload(app, { imageDataUrl: await photo() });
+  assert.equal(created.statusCode, 201, created.body);
+  const { session } = await waitForRender(app, created.json().sessionId);
+
+  const analyze = etoe.calls.find((c) => c.pathname === '/analyze');
+  assert.ok(analyze, 'the photo was sent to Kyra-EtoE');
+  assert.equal(analyze.method, 'POST');
+  assert.ok(analyze.body instanceof FormData && analyze.body.get('image') instanceof Blob, 'as a multipart upload in the "image" field');
+  assert.equal(session.profile.heightCm, 172.4, 'A4-calibrated height wins over the sidecar reading');
+  assert.equal(session.profile.heightSource, 'kyra-etoe');
+  assert.equal(session.profile.skinDepth, 'tan', 'MST 8 sets the skin depth');
+  assert.equal(session.profile.skinUndertone, 'warm', 'the undertone stays the sidecar\'s');
+  assert.equal(session.profile.kyraEtoe.mst.category, 8);
+  assert.deepEqual(session.profile.kyraEtoe.fit.measurements, { chest_circumference: 96.2, waist_circumference: 81 });
+
+  const health = (await app.inject({ url: '/health' })).json();
+  assert.equal(health.kyraEtoe.fit_worker, 'ready');
+  await app.close();
+});
+
+test('Kyra-EtoE down or refusing: the visit carries on with the sidecar readings', async () => {
+  for (const etoe of [fakeEtoe({ down: true }), fakeEtoe({ status: 422 })]) {
+    const sidecar = fakeSidecar({ bundle: () => bundleFor({ heightCm: 150 }) });
+    const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar, etoeFetch: etoe.fetchImpl, env: { ETOE_ENABLED: 'true' } });
+    const created = await startUpload(app, { imageDataUrl: await photo() });
+    assert.equal(created.statusCode, 201, created.body);
+    const { session, render } = await waitForRender(app, created.json().sessionId);
+    assert.equal(render.status, 'done');
+    assert.equal(session.profile.heightCm, 150);
+    assert.equal(session.profile.heightSource, 'calibrated-camera');
+    assert.equal(session.profile.skinDepth, 'medium');
+    assert.equal(session.profile.kyraEtoe, null);
+    await app.close();
+  }
+});
+
+test('Kyra-EtoE off (the default): it is never called', async () => {
+  const etoe = fakeEtoe();
+  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }), etoeFetch: etoe.fetchImpl });
+  const created = await startUpload(app, { imageDataUrl: await photo() });
+  await waitForRender(app, created.json().sessionId);
+  assert.equal(etoe.calls.length, 0);
+  assert.equal((await app.inject({ url: '/health' })).json().kyraEtoe, 'off');
+  await app.close();
+});
+
+const WARDROBE_DIR = new URL('../wardrobe-dataset', import.meta.url).pathname;
+
+test('wardrobe: outfits come from the dataset with pictures, no design call; try-on gets the pieces; new outfits are new', async () => {
+  const openai = mirrorOpenAI();
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: WARDROBE_DIR, RENDER_ON_CAPTURE: 'false' } });
+  const id = (await startUpload(app, { imageDataUrl: await photo(), gender: 'female' })).json().sessionId;
+  await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0]?.options.length === 3);
+  const snap = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  const options = snap.rounds[0].options;
+  assert.equal(openai.callsOf('text').length, 0, 'no design call');
+  for (const option of options) {
+    assert.deepEqual(option.items.map((i) => i.category), ['top', 'bottom', 'shoes', 'accessory']);
+    assert.ok(option.items.every((i) => /^F_[A-Z]+_\d{3}$/.test(i.wardrobeId) && i.image === `/wardrobe/${i.wardrobeId}.webp`), 'women\'s pieces with their image');
+  }
+  const ids = options.flatMap((o) => o.items.map((i) => i.wardrobeId));
+  assert.equal(new Set(ids).size, ids.length, 'no piece twice');
+
+  const picture = await app.inject(options[0].items[0].image);
+  assert.equal(picture.statusCode, 200);
+  assert.equal(picture.headers['content-type'], 'image/webp');
+  assert.equal((await app.inject(`/wardrobe/thumbs/${options[0].items[0].wardrobeId}.webp`)).statusCode, 200);
+  assert.equal((await app.inject('/wardrobe/..%2Fcatalogue.json')).statusCode, 404);
+  assert.equal((await app.inject('/wardrobe/F_WARM_999.webp')).statusCode, 404);
+
+  const photos = (await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/product-photos`, payload: { round: 1, option: 1 } })).json();
+  assert.deepEqual(photos.photos.map((p) => p.url), options[0].items.map((i) => i.image), 'the kiosk gets the pictures, nothing is made');
+
+  assert.equal((await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/render`, payload: { round: 1, option: 1 } })).statusCode, 202);
+  await waitForRender(app, id, '1.1');
+  const [tryOn] = openai.callsOf('image');
+  assert.deepEqual(tryOn.images, ['visitor.jpg', ...options[0].items.map((i) => `${i.wardrobeId}.webp`)]);
+  assert.match(tryOn.prompt, /image 2 is the top, image 3 is the bottom, image 4 is the shoes, image 5 is the accessory/);
+
+  const next = await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/redesign`, payload: {} });
+  assert.ok(next.statusCode < 300, next.body);
+  await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[1]?.options.length === 3);
+  const again = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[1].options.flatMap((o) => o.items.map((i) => i.wardrobeId));
+  assert.ok(again.every((i) => !ids.includes(i)), 'new outfits are new pieces');
+  assert.equal(openai.callsOf('text').length, 0);
+  await app.close();
+});
+
+test('wardrobe: without a gender (or without the dataset) the AI designs, as before', async () => {
+  const openai = mirrorOpenAI({ design: MIX_DESIGN });
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: WARDROBE_DIR } });
+  const id = (await startUpload(app, { imageDataUrl: await photo() })).json().sessionId;
+  await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0]?.options.length === 3);
+  assert.equal(openai.callsOf('text').length, 1);
+  await app.close();
+  const missing = mirrorOpenAI({ design: MIX_DESIGN });
+  const other = await mirrorApp({ openai: missing, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: tempDir() } });
+  const id2 = (await startUpload(other.app, { imageDataUrl: await photo(), gender: 'male' })).json().sessionId;
+  await waitFor(async () => (await other.app.inject(`/api/v2/sessions/${id2}`)).json().rounds[0]?.options.length === 3);
+  assert.equal(missing.callsOf('text').length, 1);
+  await other.app.close();
 });

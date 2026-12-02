@@ -12,12 +12,11 @@ test("a pinch on empty screen goes back one screen in onboarding, home screens i
   assert.equal(back(["/", "/welcome", "/welcome/how-can-i-help"]), "/welcome");
 });
 
-test("nothing before the start screen, and no going back from Bye or the Kyra Tag screen", () => {
+test("nothing before the start screen, and no going back from Bye", () => {
   assert.equal(back(["/"]), null);
   assert.equal(back(["/welcome", "/"]), null);
   assert.equal(back([FIT, "/bye"]), null);
-  assert.equal(back([FIT, "/kyra-tag"], { sessionActive: true }), null);
-  assert.equal(back(["/kyra-tag", "/account"]), null, "nor back into them");
+  assert.equal(back(["/bye", "/account"]), null, "nor back into it");
 });
 
 test("after the photo, back stays among the results and the shop, never into consent or hold still", () => {

@@ -8,22 +8,47 @@ import sharp from 'sharp';
 const port = Number(process.argv[2]) || 4010;
 const imageDelayMs = Number(process.argv[3]) || 4000;
 
+// Every outfit is a top, bottom, shoes and accessory, each different, like the real designer's, so the
+// kiosk's mix and match has three choices of each.
 const DESIGN = {
   options: [
-    ['Teal tailored', '#2A7F7A', 'Teal single-breasted blazer'],
-    ['Navy classic', '#22304F', 'Navy wool overshirt'],
-    ['Plum evening', '#7A4A6E', 'Plum knit polo']
-  ].map(([title, hex, name]) => ({
+    ['Teal tailored', '#2A7F7A', 'Teal knit polo', ['Straight trousers', 'Off-white', '#F2EFE8'], ['Leather loafers', 'Navy', '#22304F'], ['Leather strap watch', 'Taupe', '#8F8273']],
+    ['Navy classic', '#22304F', 'Navy oxford shirt', ['Pleated chinos', 'Taupe', '#8F8273'], ['White leather sneakers', 'Off-white', '#F2EFE8'], ['Woven leather belt', 'Navy', '#22304F']],
+    ['Plum evening', '#7A4A6E', 'Plum silk shirt', ['Tailored trousers', 'Charcoal', '#33383F'], ['Suede chelsea boots', 'Taupe', '#8F8273'], ['Silver chain bracelet', 'Grey', '#8C8C8C']]
+  ].map(([title, hex, name, bottom, shoes, accessory]) => ({
     title,
-    summary: `${name} with off-white trousers (mock design).`,
+    summary: `${name} with ${bottom[0].toLowerCase()} (mock design).`,
     reasoning: 'Mock response: colours come from the visitor palette.',
     items: [
-      { category: 'top', name, colorName: title.split(' ')[0], hex, fit: 'regular', material: 'wool' },
-      { category: 'bottom', name: 'Straight trousers', colorName: 'Off-white', hex: '#F2EFE8', fit: 'straight', material: 'cotton' },
-      { category: 'shoes', name: 'Leather loafers', colorName: 'Navy', hex: '#22304F', fit: '', material: 'leather' }
+      { category: 'top', name, colorName: title.split(' ')[0], hex, fit: 'regular', material: 'cotton' },
+      { category: 'bottom', name: bottom[0], colorName: bottom[1], hex: bottom[2], fit: 'straight', material: 'cotton' },
+      { category: 'shoes', name: shoes[0], colorName: shoes[1], hex: shoes[2], fit: '', material: 'leather' },
+      { category: 'accessory', name: accessory[0], colorName: accessory[1], hex: accessory[2], fit: '', material: 'leather' }
     ]
   }))
 };
+
+// Colour and fit analysis (lib/analysis.js): a palette for the undertone named in the prompt, so rehearsals
+// show different colours for warm, cool and neutral visitors, plus guides and levers.
+const PALETTES = {
+  warm: [['Camel', '#C19A6B'], ['Olive', '#6B7036'], ['Terracotta', '#C8664A'], ['Mustard', '#C9A227'], ['Rust', '#A8471E']],
+  cool: [['Navy', '#1B2A4A'], ['Cool grey', '#8E97A3'], ['Sapphire', '#1F4E9E'], ['Plum', '#5E2B5C'], ['Raspberry', '#B0285C']],
+  neutral: [['Taupe', '#8F8273'], ['Dusty blue', '#6A88A8'], ['Teal', '#2A7F7A'], ['Soft plum', '#7A4A6E'], ['Rose', '#C27A86']],
+  olive: [['Deep olive', '#7A8051'], ['Warm navy', '#3A4C6A'], ['Forest green', '#467758'], ['Rich plum', '#8D5873'], ['Burnt copper', '#AB5D32']]
+};
+function analysisFor(text) {
+  const tone = /olive /.test(text) ? 'olive' : /cool undertone/.test(text) ? 'cool' : /warm undertone/.test(text) ? 'warm' : 'neutral';
+  const roles = ['Core', 'Core', 'Supporting', 'Supporting', 'Accent'];
+  const palette = PALETTES[tone].map(([name, hex], i) => ({ name, hex, role: roles[i], reason: `Mock: ${name.toLowerCase()} suits a ${tone} undertone.` }));
+  const [c1, c2, s1, , a] = palette.map((c) => c.name);
+  const guide = (piece, colour) => ({ title: `Mock ${piece.toLowerCase()}`, piece, tip: `A ${piece.toLowerCase()} in ${colour} suits this part (mock answer).` });
+  const lever = (category, title, colour) => ({ category, title, colour, tip: `Mock tip: ${title.toLowerCase()} in ${colour}.` });
+  return {
+    palette,
+    guides: { shoulders: guide('Wrap top', s1), bust: guide('V-neck blouse', c1), waist: guide('Belted trousers', c2), hips: guide('Straight jeans', c1), legs: guide('High-rise trousers', c1) },
+    levers: [lever('Bottoms', 'High-rise trousers', c1), lever('Tops', 'V-neck top', s1), lever('Accessories', 'Long pendant', a)]
+  };
+}
 
 // Rate and changes: a fixed rating with three changes (shoes, hair, jewellery).
 const RATING = {
@@ -51,7 +76,7 @@ http
 
     if (req.url.endsWith('/responses')) {
       const text = JSON.parse(raw.toString()).input?.[0]?.content?.[0]?.text || '';
-      const output = text.includes('Rate only the outfit') ? RATING : text.includes('Design') ? DESIGN : { usable: true, personCount: 1, singleProminentPerson: true, fullBodyVisible: true, faceVisible: true, samePerson: true, score: 0.9 };
+      const output = text.startsWith('Colour and fit analysis') ? analysisFor(text) : text.includes('Rate only the outfit') ? RATING : text.includes('Design') ? DESIGN : { usable: true, personCount: 1, singleProminentPerson: true, fullBodyVisible: true, faceVisible: true, samePerson: true, score: 0.9 };
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return send(res, 200, { output_text: JSON.stringify(output) });
     }

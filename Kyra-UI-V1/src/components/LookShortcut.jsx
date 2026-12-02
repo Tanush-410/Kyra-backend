@@ -4,6 +4,10 @@ import "./LookShortcut.css";
 /** What the look rendering in the background is doing, in a few words. */
 export function lookStatus(session) {
   const render = activeRender(session);
+  // Pictures are made only when the visitor presses Virtual try-on: until then, the looks are ready as
+  // soon as the outfits are designed.
+  const designed = Object.values(session?.rounds || {}).some((options) => options?.length);
+  if (!render) return designed ? { ready: true, text: "Your looks are ready" } : { ready: false, text: "Kyra is designing your looks…" };
   if (session?.degraded) return { ready: true, text: "Your looks are ready" };
   if (render?.status === "done") return { ready: true, text: "Your look is ready" };
   if (render?.status === "failed") return { ready: true, text: "Your looks are ready" };

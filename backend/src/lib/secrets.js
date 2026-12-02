@@ -23,12 +23,14 @@ export function ensureTokens(config, { file = path.join(config.runtimeDir, 'secr
   };
   const apiToken = resolve('apiToken', config.apiToken);
   const operatorToken = resolve('operatorToken', config.operatorToken);
+  // Kyra tags (nfc/README.md): the tag reader's token, made only when tags are on.
+  const nfc = config.nfc?.enabled ? { ...config.nfc, deviceToken: resolve('nfcDeviceToken', config.nfc.deviceToken) } : config.nfc;
   if (generated.length) {
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`, { mode: 0o600 });
     chmodSync(file, 0o600);
   }
-  return { config: { ...config, apiToken, operatorToken }, generated, file };
+  return { config: { ...config, apiToken, operatorToken, ...(nfc ? { nfc } : {}) }, generated, file };
 }
 
 function safeRead(file) {

@@ -1,0 +1,66 @@
+{
+  "_about": "Undertone palettes from the brief. role: accent (colour pieces), neutral (basics, shoes, accessories), denim (jeans, denim jackets). compatible_palettes is computed from these: a garment is compatible with a palette that holds a colour within max_delta_e (CIEDE2000) of it.",
+  "max_delta_e": 16,
+  "palettes": {
+    "warm": {
+      "description": "Earthy browns, camel, terracotta, olive, warm reds, mustard and warm creams.",
+      "colours": [
+        { "name": "Camel", "hex": "#C19A6B", "role": "accent" },
+        { "name": "Terracotta", "hex": "#C8664A", "role": "accent" },
+        { "name": "Olive", "hex": "#6B7036", "role": "accent" },
+        { "name": "Mustard", "hex": "#C9A227", "role": "accent" },
+        { "name": "Warm red", "hex": "#B33A2B", "role": "accent" },
+        { "name": "Rust", "hex": "#A8471E", "role": "accent" },
+        { "name": "Burnt orange", "hex": "#C25A1C", "role": "accent" },
+        { "name": "Moss green", "hex": "#6E7B3A", "role": "accent" },
+        { "name": "Chocolate brown", "hex": "#5A3A24", "role": "neutral" },
+        { "name": "Cognac", "hex": "#9A5B2E", "role": "neutral" },
+        { "name": "Warm cream", "hex": "#EFE3C6", "role": "neutral" },
+        { "name": "Ivory", "hex": "#F3E9D2", "role": "neutral" },
+        { "name": "Khaki", "hex": "#B5A07A", "role": "neutral" },
+        { "name": "Vintage mid-wash denim", "hex": "#6D7F99", "role": "denim" },
+        { "name": "Warm dark denim", "hex": "#3E4A5E", "role": "denim" }
+      ]
+    },
+    "cool": {
+      "description": "Navy, charcoal, cobalt, cool blues, burgundy, emerald, cool pinks and icy neutrals.",
+      "colours": [
+        { "name": "Cobalt", "hex": "#1F4E9E", "role": "accent" },
+        { "name": "Cool blue", "hex": "#5B8DC9", "role": "accent" },
+        { "name": "Burgundy", "hex": "#6D1F33", "role": "accent" },
+        { "name": "Emerald", "hex": "#1B7F5B", "role": "accent" },
+        { "name": "Cool pink", "hex": "#E8B4C4", "role": "accent" },
+        { "name": "Raspberry", "hex": "#B0285C", "role": "accent" },
+        { "name": "Plum", "hex": "#5E2B5C", "role": "accent" },
+        { "name": "Lavender", "hex": "#B8A6D9", "role": "accent" },
+        { "name": "Navy", "hex": "#1F2A4A", "role": "neutral" },
+        { "name": "Charcoal", "hex": "#36393F", "role": "neutral" },
+        { "name": "Icy grey", "hex": "#D9DDE2", "role": "neutral" },
+        { "name": "Ice blue", "hex": "#CFE3F2", "role": "neutral" },
+        { "name": "Pure white", "hex": "#FAFAFA", "role": "neutral" },
+        { "name": "Indigo denim", "hex": "#2E3F66", "role": "denim" },
+        { "name": "Light cool denim", "hex": "#8FA9C8", "role": "denim" }
+      ]
+    },
+    "neutral": {
+      "description": "Balanced beige, taupe, muted greens, balanced greys, soft whites and versatile intermediate colours.",
+      "colours": [
+        { "name": "Sage", "hex": "#9CAF88", "role": "accent" },
+        { "name": "Muted green", "hex": "#7D8B6A", "role": "accent" },
+        { "name": "Dusty rose", "hex": "#C9A0A0", "role": "accent" },
+        { "name": "Soft teal", "hex": "#5F8F8A", "role": "accent" },
+        { "name": "Mauve", "hex": "#A07C8C", "role": "accent" },
+        { "name": "Slate blue", "hex": "#6A7F93", "role": "accent" },
+        { "name": "Soft navy", "hex": "#2F3B52", "role": "accent" },
+        { "name": "Beige", "hex": "#D8C3A5", "role": "neutral" },
+        { "name": "Taupe", "hex": "#8B7D6B", "role": "neutral" },
+        { "name": "Stone", "hex": "#B9B2A5", "role": "neutral" },
+        { "name": "Mid grey", "hex": "#8C8C8C", "role": "neutral" },
+        { "name": "Graphite", "hex": "#4A4A4A", "role": "neutral" },
+        { "name": "Soft white", "hex": "#F4F1EA", "role": "neutral" },
+        { "name": "Mid-wash denim", "hex": "#5D7A99", "role": "denim" },
+        { "name": "Washed black denim", "hex": "#3B3D42", "role": "denim" }
+      ]
+    }
+  }
+}

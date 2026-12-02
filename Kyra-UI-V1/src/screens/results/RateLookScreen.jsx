@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { kyraApi } from "../../api/kyraClient.js";
 import CameraFeed from "../../components/CameraFeed.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
@@ -10,7 +9,7 @@ import { useCartTool } from "../../hooks/useCartTool.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { useToast } from "../../hooks/useToast.js";
-import { KYRA_TAG_PATH } from "../../lib/nfcRoutes.js";
+import { useFinishVisit } from "../../hooks/useFinishVisit.js";
 import { keyOf } from "../../state/sessionReducer.js";
 import "./RateLookScreen.css";
 
@@ -187,9 +186,9 @@ export function RateView({ now, weather, rating, seen, open, onOpen, onClose, ph
 }
 
 export default function RateLookScreen() {
-  const navigate = useNavigate();
   const session = useResultsSession();
   const { keep } = useKyraSession();
+  const finishVisit = useFinishVisit();
   const { toast, showToast } = useToast();
   const [now, setNow] = useState(() => new Date());
   const [weather, setWeather] = useState(null);
@@ -242,7 +241,7 @@ export default function RateLookScreen() {
         final={final}
         render={render}
         onFinal={next}
-        onDone={() => navigate(KYRA_TAG_PATH, { replace: true })} // a Kyra Tag first, then Bye
+        onDone={finishVisit} // the visit is complete (a Kyra tag can be written for it), then Bye
         onKeep={takeHome}
         error={session.status === "error" && !rating ? session.error : ""}
       />

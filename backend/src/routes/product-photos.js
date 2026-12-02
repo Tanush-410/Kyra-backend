@@ -29,13 +29,16 @@ export default async function productPhotoRoutes(app, { productPhotos, mirror, b
       return reply.code(404).send({ error: 'No such option.' });
     }
     const allowNew = !snapshot.degraded && budget.fractionUsed() < 1;
-    const photos = productPhotos.ensure(option.items, snapshot.gender, { allowNew }).map((photo, index) => ({
-      index,
-      key: photo.key,
-      ready: photo.ready,
-      url: photo.ready && photo.key ? `/product-photos/${photo.key}.png` : null
-    }));
-    return { enabled: productPhotos.enabled && allowNew, photos };
+    // Wardrobe pieces (lib/wardrobe.js) already have their picture: nothing is made for them.
+    const made = productPhotos.ensure(option.items.filter((item) => !item.image), snapshot.gender, { allowNew });
+    const photos = option.items.map((item, index) => {
+      if (item.image) {
+        return { index, key: null, ready: true, url: item.image };
+      }
+      const photo = made.shift();
+      return { index, key: photo.key, ready: photo.ready, url: photo.ready && photo.key ? `/product-photos/${photo.key}.png` : null };
+    });
+    return { enabled: (productPhotos.enabled && allowNew) || option.items.some((item) => item.image), photos };
   });
 
   app.get('/product-photos/:file', async (request, reply) => {

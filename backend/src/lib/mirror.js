@@ -2,10 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { BudgetExceededError } from './budget.js';
 import { blackBackground, pasteOriginalHead } from './compose.js';
 import { checkImageQuality } from './image-analysis.js';
+import { matchesAvoided } from './colors.js';
 import { OpenAIError } from './openai.js';
 import { SidecarError } from './sidecar.js';
 import { bufferToDataUrl, dataUrlToBuffer, HEX_COLOR, promptText } from './normalize.js';
-import { designOptions, enforceDesign, fallbackOptions } from './outfit-design.js';
+import { designOptions, enforceDesign, fallbackOptions, PIECES } from './outfit-design.js';
+import { analyseColourAndFit } from './analysis.js';
+import { fitReferenceFor, loadReference, referencePalette } from './reference.js';
+import { wardrobeFile, wardrobeOptions } from './wardrobe.js';
+import { readFileSync } from 'node:fs';
 import { buildPalette, fitGuidance, learnedHints, optionScore } from './palette.js';
 import { changesAsOption, normalizeRating, RATE_SCHEMA, ratePrompt } from './rate-look.js';
 
@@ -43,8 +48,11 @@ export const VISITOR_MESSAGES = {
   generic: 'Something went wrong. Please try again.'
 };
 
-export function createMirror({ config, openai, sidecar, events, metrics, limiter, looks, budget, insights, alerts = null, log }) {
+export function createMirror({ config, openai, sidecar, etoe = null, events, metrics, limiter, looks, budget, insights, alerts = null, wardrobe = null, archive = null, log }) {
   const sessions = new Map();
+  let lastStartedAt = 0; // when the latest visit started (Kyra tags: a newer visit takes over the reader)
+  // The colour and fit reference (backend/reference), read once at start-up: restart to pick up edits.
+  const reference = loadReference(config.referenceDir, log);
   let variantCounter = 0;
   let visitorPresent = true;
   // Running averages of real tokens per call kind, seeded from real calls on 6 Nov 2026, for budget checks.
@@ -54,6 +62,22 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
   };
   // Would adding this call keep the look under the per-look token budget? (0 = no budget)
   const fitsLookBudget = (lookTokens, kind) => !(config.lookTokenBudget > 0) || lookTokens + (tokenEstimates[kind] ?? 0) <= config.lookTokenBudget;
+
+  // Pictures cost money, so they are made only when the visitor asks (Virtual try-on), unless
+  // RENDER_ON_CAPTURE=true (the old way: the first outfit is drawn as soon as it is designed). A look the
+  // visitor asked for (mix and match) or a rating is always drawn.
+  function autoRender(session, roundNumber) {
+    const source = session.rounds[roundNumber - 1]?.source;
+    if (session.rounds[roundNumber - 1]?.noTryOn) {
+      return; // "Skip try-on": the look is shown as a list of pieces, no picture is made
+    }
+    if (config.renderOnCapture || source === 'mix' || source === 'rate') {
+      render(session, roundNumber, 1);
+    }
+  }
+  // Try-on pictures this visit has made or is making (a reused picture is not counted again).
+  const tryOnsUsed = (session) => [...session.renders.values()].filter((e) => !e.prefetch && e.status !== 'failed').length;
+  const tryOnLimitReached = (session) => config.tryOnMaxPerVisit > 0 && tryOnsUsed(session) >= config.tryOnMaxPerVisit;
 
   // A/B test of the final image quality: visitors alternate between the configured qualities.
   function assignVariant() {
@@ -111,6 +135,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       hints: null
     };
     sessions.set(session.sessionId, session);
+    lastStartedAt = Date.now();
     metrics.count('sessions');
 
     if (imageDataUrl) {
@@ -141,6 +166,19 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       sessions.delete(session.sessionId);
       throw new MirrorError(quality.reason, 422, 'retake');
     }
+    // The photo as taken after 3-2-1, uncropped: what the visit's saved record keeps (lib/visit-archive.js),
+    // so it can be measured again later. In memory only, like the rest of the visit.
+    session.photoDataUrl = imageDataUrl;
+
+    // Kyra-EtoE measures the same photo alongside the sidecar (A4-calibrated height, Monk Skin Tone, HMR
+    // body measurements). It never fails the visit: without it, the sidecar's readings are used.
+    const etoeRun = etoe?.enabled
+      ? etoe.analyze(decoded.buffer, decoded.mime).catch((error) => {
+          metrics.count('etoe_failures');
+          log.warn({ error: error.message }, 'Kyra-EtoE could not measure the upload; using the sidecar readings');
+          return null;
+        })
+      : Promise.resolve(null);
 
     let bundle;
     try {
@@ -156,7 +194,18 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       sessions.delete(session.sessionId);
       throw new MirrorError(bundle.guidance.message, 422, 'retake');
     }
-    processCapture(session, bundle).catch((error) => fail(session, error));
+    // The visit starts now; the profile (and the designs) wait for Kyra-EtoE's measurements, if any.
+    etoeRun
+      .then((measured) => {
+        if (!sessions.has(session.sessionId)) {
+          return null; // the visitor left while the photo was being measured
+        }
+        if (measured) {
+          bundle.profile = { ...(bundle.profile || {}), kyraEtoe: measured };
+        }
+        return processCapture(session, bundle);
+      })
+      .catch((error) => fail(session, error));
   }
 
   async function onCapture(sessionId, captureId) {
@@ -181,18 +230,31 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
   function profileFrom(session, measured) {
     const skin = measured?.skin;
     const usableSkin = skin && skin.confidence !== 'low' ? skin : null;
-    const heightCm = session.heightCm || measured?.height?.cm || null;
+    // Kyra-EtoE (uploads on the Jetson): its A4-calibrated height wins over the sidecar's, if plausible,
+    // and its Monk Skin Tone category sets the skin depth. The undertone stays the sidecar's.
+    const kyraEtoe = measured?.kyraEtoe || null;
+    const etoeHeight = kyraEtoe?.heightCm >= 90 && kyraEtoe?.heightCm <= 230 ? kyraEtoe.heightCm : null;
+    const heightCm = session.heightCm || etoeHeight || measured?.height?.cm || null;
+    const heightSource = session.heightCm
+      ? 'visitor'
+      : etoeHeight
+        ? 'kyra-etoe'
+        : measured?.height?.cm
+          ? 'calibrated-camera'
+          : 'none';
     return {
       // An unsure reading (or none) falls back to neutral, the palette that suits the widest range, and says so.
       skinUndertone: usableSkin?.skinUndertone || 'neutral',
       skinUndertoneSource: usableSkin ? 'measured' : 'fallback',
       olive: Boolean(usableSkin?.warmCool?.olive),
-      skinDepth: usableSkin?.skinDepth || null,
+      skinDepth: kyraEtoe?.mst?.depth || usableSkin?.skinDepth || null,
       skinMeasurement: skin || null,
       heightCm,
-      heightSource: session.heightCm ? 'visitor' : measured?.height?.cm ? 'calibrated-camera' : 'none',
+      heightSource,
       heightImpression: heightImpression(heightCm),
-      build: measured?.frame?.build || null
+      build: measured?.frame?.build || null,
+      // Shown on the Skin Tone (MST) and Fit Analysis (body measurements) screens.
+      kyraEtoe
     };
   }
 
@@ -212,10 +274,71 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       profile,
       scores,
       hints: learnedHints(scores),
-      palette: buildPalette(profile, session.preferences.avoidColors, scores),
+      palette: paletteFor(session, profile, scores),
       fitLines: fitGuidance(profile)
     };
   }
+
+  // The visit's palette: the AI's (colour and fit analysis, for this profile) when there is one, else the
+  // rules (palette.js). Either way the neutrals come from the rules, and avoided colours are left out.
+  // The visit's palette, best source first: the colour reference (free; undertone x MST), the AI's colour
+  // analysis (COLOUR_ANALYSIS=true), the built-in rules (palette.js).
+  function paletteFor(session, profile, scores) {
+    const rules = buildPalette(profile, session.preferences.avoidColors, scores);
+    const fromReference = referencePalette(reference, profile, session.preferences.avoidColors);
+    if (fromReference) {
+      const colours = fromReference.colours;
+      const neutrals = rules.neutrals.filter((n) => !colours.some((c) => c.hex === n.hex));
+      return {
+        basis: { ...rules.basis, undertone: fromReference.undertone, mst: fromReference.level, source: 'reference' },
+        palette: colours,
+        neutrals,
+        allowed: [...colours, ...neutrals]
+      };
+    }
+    const analysis = session.analysis?.key === profileKey(profile) ? session.analysis : null;
+    const chosen = analysis?.palette.filter((c) => !matchesAvoided(c, session.preferences.avoidColors)) || [];
+    if (chosen.length < 3) {
+      return rules;
+    }
+    const neutrals = rules.neutrals.filter((n) => !chosen.some((c) => c.hex === n.hex));
+    return { basis: { ...rules.basis, source: 'ai' }, palette: chosen, neutrals, allowed: [...chosen, ...neutrals] };
+  }
+
+  // One AI call for the Skin Tone and Fit Analysis screens (lib/analysis.js), before the outfits are
+  // designed so they use the same colours. Failing or off: null, and the rules are used.
+  async function analyse(session, profile) {
+    if (!config.colourAnalysis || session.mode === 'rate') {
+      return;
+    }
+    const started = Date.now();
+    const analysis = await analyseColourAndFit({
+      openai,
+      profile,
+      gender: session.gender,
+      style: session.style,
+      avoidColors: session.preferences.avoidColors,
+      timeoutMs: config.analysisTimeoutMs,
+      onUsage: (call) => learnTokens('analysis', call.totalTokens),
+      log
+    });
+    metrics.time('colour_fit_analysis', Date.now() - started);
+    metrics.count(analysis ? 'analyses' : 'analysis_fallbacks');
+    session.analysis = analysis ? { ...analysis, key: profileKey(profile) } : null;
+  }
+
+  // What the kiosk shows from the analysis (the palette itself goes out as the palette).
+  // The AI's guides and levers (when COLOUR_ANALYSIS=true), and the fit reference for the visitor's gender,
+  // which the kiosk fills in with their measurements and colours.
+  const analysisView = (session) => {
+    const a = session.analysis;
+    const ai = a && a.key === profileKey(session.profile) ? { guides: a.guides, levers: a.levers } : null;
+    const fitReference = fitReferenceFor(reference, session.gender);
+    if (!ai && !fitReference) {
+      return null;
+    }
+    return { source: ai ? 'ai' : 'reference', ...(ai || {}), ...(fitReference ? { fitReference } : {}) };
+  };
 
   const sessionContext = (session) => ({ profile: session.profile, scores: session.scores, hints: session.hints, palette: session.palette, fitLines: session.fitLines });
 
@@ -226,7 +349,8 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       palette: session.palette.palette,
       neutrals: session.palette.neutrals,
       paletteBasis: session.palette.basis,
-      fitGuidance: session.fitLines
+      fitGuidance: session.fitLines,
+      analysis: analysisView(session)
     });
   }
 
@@ -235,7 +359,12 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     session.captureAt = started;
     session.capture = bundle;
     setStatus(session, session.mode === 'rate' ? 'rating' : 'designing', session.mode === 'rate' ? 'Rating your look…' : 'Designing your looks…');
-    applyContext(session, designContext(session, profileFrom(session, bundle.profile)));
+    const profile = profileFrom(session, bundle.profile);
+    await analyse(session, profile);
+    if (!sessions.has(session.sessionId)) {
+      return; // the visitor left while the colours were analysed
+    }
+    applyContext(session, designContext(session, profile));
     if (session.mode === 'rate') {
       await rateLook(session);
       return;
@@ -244,7 +373,8 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     // Outfits designed from the early profile are reused when the capture confirms the same profile.
     const early = session.speculative;
     session.speculative = null;
-    if (early && early.key === skinKey(session.profile)) {
+    // (Designed in the rules' palette: when the AI chose the colours, they are recoloured below.)
+    if (early && early.key === skinKey(session.profile) && session.palette.basis.source !== 'ai') {
       metrics.count('early_design_hits');
       if (early.fullKey !== profileKey(session.profile)) {
         metrics.count('early_design_fit_drift'); // same palette, slightly different height/build reading
@@ -252,10 +382,19 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       const round = goLive(session, early.round);
       await early.done;
       metrics.time('capture_to_options', Date.now() - started);
-      render(session, round.round, 1); // no-op if going live already started it
+      autoRender(session, round.round); // no-op if going live already started it
       return;
     }
-    if (early) {
+    if (early && early.round.source === 'wardrobe') {
+      // Wardrobe outfits are real garments: never recoloured. Picking again for the confirmed profile is free.
+      await early.done;
+      for (const option of early.round.options) {
+        for (const item of option.items) {
+          session.wardrobeShown?.delete(item.wardrobeId);
+        }
+      }
+      early.round.discarded = true;
+    } else if (early) {
       // The skin reading changed the palette. A second design call would take this look over the token
       // rule, so the early outfits keep their garments and are recoloured into the right palette, in code.
       metrics.count('early_design_recoloured');
@@ -267,13 +406,13 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       round.recoloured = true;
       goLive(session, round);
       metrics.time('capture_to_options', Date.now() - started);
-      render(session, round.round, 1);
+      autoRender(session, round.round);
       return;
     }
 
     await designRound(session, '');
     metrics.time('capture_to_options', Date.now() - started);
-    render(session, session.rounds.length, 1); // no-op if streaming already started it
+    autoRender(session, session.rounds.length); // no-op if streaming already started it
   }
 
   // The sidecar sends the profile while the visitor is still getting into position. The skin reading is
@@ -343,7 +482,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     }
     if (round.options[0] && session.capture) {
       metrics.time('capture_to_first_option', Date.now() - (session.captureAt || round.startedAt));
-      render(session, round.round, 1);
+      autoRender(session, round.round);
     }
     if (round.done) {
       finishRound(session, round);
@@ -364,6 +503,35 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
   async function runDesign(session, round) {
     const { context } = round;
     let options;
+    const addOption = (option) => {
+      round.options.push(option);
+      if (!round.live) {
+        return;
+      }
+      publish(session, 'session.option', { round: round.round, option });
+      if (option.option === 1 && session.capture) {
+        metrics.time('capture_to_first_option', Date.now() - (session.captureAt || round.startedAt));
+        autoRender(session, round.round);
+      }
+    };
+
+    // The wardrobe dataset first (lib/wardrobe.js): real garments with images, no design call. The AI designs
+    // only without a wardrobe, for a visitor whose gender isn't known, or when too few pieces match.
+    const fromWardrobe = wardrobeOptions({
+      wardrobe,
+      profile: context.profile,
+      gender: session.gender,
+      palette: context.palette?.palette || [],
+      shown: (session.wardrobeShown ||= new Set()),
+      avoid: session.preferences?.avoidColors || []
+    });
+    if (fromWardrobe.length) {
+      round.source = 'wardrobe';
+      fromWardrobe.forEach(addOption);
+      metrics.count('wardrobe_rounds');
+      return finishDesign(session, round, fromWardrobe);
+    }
+
     try {
       options = await designOptions({
         openai,
@@ -376,17 +544,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
             round.designTokens = (round.designTokens || 0) + call.totalTokens;
           }
         },
-        onOption: (option) => {
-          round.options.push(option);
-          if (!round.live) {
-            return;
-          }
-          publish(session, 'session.option', { round: round.round, option });
-          if (option.option === 1 && session.capture) {
-            metrics.time('capture_to_first_option', Date.now() - (session.captureAt || round.startedAt));
-            render(session, round.round, 1);
-          }
-        },
+        onOption: addOption,
         request: {
           style: round.style,
           gender: session.gender,
@@ -411,7 +569,11 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       metrics.count('design_fallbacks');
     }
     metrics.time('design', Date.now() - round.startedAt);
+    return finishDesign(session, round, options);
+  }
 
+  function finishDesign(session, round, options) {
+    const { context } = round;
     round.options = options;
     // Option 1 may already be rendering; the rest follow in order of predicted appeal.
     round.order = [1, ...options.slice(1).sort((a, b) => optionScore(b, context.scores) - optionScore(a, context.scores)).map((o) => o.option)];
@@ -505,7 +667,116 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     goLive(session, round); // renders the look with the changes in the background
   }
 
-  function renderPrompt(option, withFaceReference) {
+  // Mix and match (Suggestions): the visitor picks pieces from a round's three outfits, e.g. the top of
+  // outfit 2 and the shoes of outfit 3. picks: { top?, bottom?, shoes?, accessory? } -> option number.
+  // Picking only some pieces changes only those: the rest of what the visitor wears stays (keepOwn), like
+  // Rate and changes. The picks become a one-look round, so the usual render path draws it.
+  // Returns { round, option } of the look to show. skipTryOn: the look is made and shown as a list of
+  // pieces, with no picture (no OpenAI call and no try-on counted); trying the same picks on later renders it.
+  function mix(sessionId, { round: roundNumber, picks, skipTryOn = false }) {
+    const session = get(sessionId);
+    if (!session.capture) {
+      throw new MirrorError('No capture yet for this session.', 409);
+    }
+    const round = session.rounds[roundNumber - 1];
+    if (!round) {
+      throw new MirrorError('No such set of outfits.', 404);
+    }
+    const chosen = [];
+    for (const category of PIECES) {
+      const optionNumber = picks?.[category];
+      if (optionNumber == null) {
+        continue;
+      }
+      const item = round.options[optionNumber - 1]?.items.find((i) => i.category === category);
+      if (!item) {
+        throw new MirrorError(`Outfit ${optionNumber} has no ${category}.`, 400);
+      }
+      chosen.push({ category, option: optionNumber, item });
+    }
+    if (!chosen.length) {
+      throw new MirrorError('Pick at least one piece to try on.', 400);
+    }
+
+    // Every piece of one outfit: that outfit's own look (already rendering or done in the background).
+    const sources = [...new Set(chosen.map((c) => c.option))];
+    const whole = round.options[sources[0] - 1];
+    // "Skip try-on": the look on screen, no picture.
+    const showOnly = (lookRound, lookOption) => {
+      session.activeKey = `${lookRound}.${lookOption}`;
+      session.lastActivity = Date.now();
+      metrics.count('mix_without_tryon');
+      return { round: lookRound, option: lookOption, tryOn: false };
+    };
+    if (sources.length === 1 && whole.items.every((item) => chosen.some((c) => c.item === item))) {
+      if (skipTryOn) {
+        return showOnly(roundNumber, sources[0]);
+      }
+      render(session, roundNumber, sources[0]);
+      return { round: roundNumber, option: sources[0] };
+    }
+
+    // The same picks again: the look made for them.
+    const key = `${roundNumber}:${chosen.map((c) => `${c.category}${c.option}`).join(',')}`;
+    session.mixes ||= new Map();
+    if (session.mixes.has(key)) {
+      const again = session.mixes.get(key);
+      if (skipTryOn) {
+        return showOnly(again, 1);
+      }
+      render(session, again, 1);
+      return { round: again, option: 1 };
+    }
+
+    if (!skipTryOn && tryOnLimitReached(session)) {
+      throw new MirrorError(`That's ${config.tryOnMaxPerVisit} try-ons for this visit. Your looks so far are still here.`, 429, 'tryon_limit');
+    }
+    const all = PIECES.every((category) => chosen.some((c) => c.category === category));
+    const look = newRound(session, '', sessionContext(session));
+    look.source = 'mix';
+    look.options = [
+      {
+        option: 1,
+        title: 'Your mix',
+        summary: chosen.map((c) => c.item.name).join(', ').slice(0, 160),
+        reasoning: chosen.map((c) => `${c.category} from outfit ${c.option}`).join(', '),
+        mix: { round: roundNumber, picks: Object.fromEntries(chosen.map((c) => [c.category, c.option])) },
+        ...(all ? {} : { keepOwn: true }),
+        items: chosen.map((c) => ({ ...c.item }))
+      }
+    ];
+    look.order = [1];
+    look.done = true;
+    look.noTryOn = skipTryOn;
+    goLive(session, look); // renders it (unless skipTryOn)
+    look.noTryOn = false; // the same picks tried on later get their picture
+    session.mixes.set(key, look.round);
+    metrics.count('mix_looks');
+    return skipTryOn ? showOnly(look.round, 1) : { round: look.round, option: 1 };
+  }
+
+  // The wardrobe pieces' thumbnails, sent with the visitor's photo so the try-on matches what was shown.
+  function garmentImages(option) {
+    if (!config.tryOnGarmentImages || !wardrobe) {
+      return [];
+    }
+    return option.items
+      .map((item) => {
+        const file = item.wardrobeId ? wardrobeFile(wardrobe, item.wardrobeId, 'thumb') : null;
+        return file ? { category: item.category, dataUrl: `data:image/webp;base64,${readFileSync(file).toString('base64')}`, filename: `${item.wardrobeId}.webp` } : null;
+      })
+      .filter(Boolean);
+  }
+
+  function garmentLine(garments, first) {
+    if (!garments.length) {
+      return '';
+    }
+    const which = garments.map((g, i) => `image ${first + i} is the ${promptText(g.category, 20)}`).join(', ');
+    return `Product photos: ${which}. Copy each piece's exact colour, cut, length and details.`;
+  }
+
+  function renderPrompt(option, withFaceReference, garments = []) {
     // Item text was written by the design model from visitor input: cleaned before the image model sees it.
     const lines = option.items.map((item) => {
       const [name, colour, fit, material] = [item.name, item.colorName, item.fit, item.material].map((text) => promptText(text, 80));
@@ -518,6 +789,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
         'Keep this person\'s own outfit exactly as it is. Apply only these changes:',
         ...lines,
         withFaceReference ? 'Image 2 is a close-up of the same face: keep that identity exactly.' : '',
+        garmentLine(garments, withFaceReference ? 3 : 2),
         `Keep pose, framing, body shape, face${hair ? '' : ', hair'} and skin tone exactly. Realistic and natural; no logos or text; plain black background.`
       ]
         .filter(Boolean)
@@ -527,6 +799,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       config.renderMask ? 'Edit only the transparent mask area. Dress this person in:' : 'Dress this person in:',
       ...lines,
       withFaceReference ? 'Image 2 is a close-up of the same face: keep that identity exactly.' : '',
+      garmentLine(garments, withFaceReference ? 3 : 2),
       'Keep pose, framing, body shape, face, hair and skin tone exactly. Realistic fit and folds; no logos or text; plain black background.'
     ]
       .filter(Boolean)
@@ -556,6 +829,9 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     if (session.degraded?.reason === 'budget') {
       publish(session, 'session.degraded', session.degraded);
       return { status: 'skipped' };
+    }
+    if (!prefetch && tryOnLimitReached(session)) {
+      throw new MirrorError(`That's ${config.tryOnMaxPerVisit} try-ons for this visit. Your looks so far are still here.`, 429, 'tryon_limit');
     }
 
     const entry = { key, round: roundNumber, option: optionNumber, status: 'queued', faceCheck: null, imageDataUrl: null, prefetch };
@@ -612,7 +888,8 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     // default the model gets no face image. RENDER_FACE_REFERENCE=true sends it (~190 tokens) for soft faces.
     const softFace = (render.upscale ?? 1) >= 1.4 || (render.faceSourcePx ?? Infinity) < 60;
     const faceReference = config.renderFaceReference && softFace && render.faceRefDataUrl ? render.faceRefDataUrl : null;
-    const prompt = renderPrompt(option, Boolean(faceReference));
+    const garments = garmentImages(option);
+    const prompt = renderPrompt(option, Boolean(faceReference), garments);
     const renderStarted = Date.now();
     const tag = { round: entry.round, option: entry.option };
     const visible = () => !entry.prefetch;
@@ -643,7 +920,11 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
 
     const request = {
       prompt,
-      images: [{ dataUrl: render.imageDataUrl, filename: 'visitor.jpg' }, ...(faceReference ? [{ dataUrl: faceReference, filename: 'face.jpg' }] : [])],
+      images: [
+        { dataUrl: render.imageDataUrl, filename: 'visitor.jpg' },
+        ...(faceReference ? [{ dataUrl: faceReference, filename: 'face.jpg' }] : []),
+        ...garments.map(({ dataUrl, filename }) => ({ dataUrl, filename }))
+      ],
       mask: config.renderMask && !option.keepOwn ? render.editMaskDataUrl : null
     };
     const finalQuality = session.variant?.finalQuality || config.finalQuality;
@@ -850,7 +1131,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     setStatus(session, 'designing', 'Designing looks for your corrected profile…');
     session.captureAt = Date.now();
     const round = await designRound(session, '');
-    render(session, round.round, 1);
+    autoRender(session, round.round);
     return snapshot(session);
   }
 
@@ -942,7 +1223,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     setStatus(session, 'designing', 'Designing new looks…');
     session.captureAt = Date.now();
     const round = await designRound(session, feedback || '');
-    render(session, round.round, 1);
+    autoRender(session, round.round);
     return snapshot(session);
   }
 
@@ -1040,6 +1321,12 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     }
     publish(session, 'session.ended', { reason });
     log.info({ sessionId: session.sessionId, reason, seconds: Math.round((Date.now() - session.createdAt) / 1000) }, 'Session ended');
+    // Saved in Supabase however it ended, with whatever it reached (from its photo on: lib/visit-archive.js).
+    try {
+      archive?.save(session, { reason, analysis: session.profile ? analysisView(session) : null });
+    } catch (error) {
+      log.error({ sessionId: session.sessionId, error: error.message }, 'Visit not queued for Supabase');
+    }
   }
 
   function fail(session, error) {
@@ -1131,6 +1418,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       palette: session.palette?.palette || null,
       neutrals: session.palette?.neutrals || null,
       fitGuidance: session.fitLines,
+      analysis: session.profile ? analysisView(session) : null,
       rounds: session.rounds.map(({ round, style, feedback, source, options, order }) => ({ round, style, feedback, source, options, order })),
       renders: [...session.renders.values()].map(({ key, round, option, status, faceCheck, imageDataUrl, error, prefetch, tokens }) => ({ key, round, option, status, faceCheck, imageDataUrl, error, prefetch, tokens })),
       activeKey: session.activeKey,
@@ -1184,6 +1472,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
       return { key: entry.key, status: entry.status };
     },
     keep,
+    mix: (sessionId, body) => mix(sessionId, body),
     correctProfile,
     confirmProfile,
     showNext,
@@ -1191,6 +1480,11 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
     rate,
     onGesture,
     end: (sessionId, reason = 'ended_by_visitor') => end(get(sessionId), reason),
+    /** "I'm done": the visit is complete (its saved record says so). Throws MirrorError for an unknown visit. */
+    complete(sessionId) {
+      const session = get(sessionId);
+      session.completedAt = session.completedAt || Date.now();
+    },
     onSidecarEvent,
     sweep(now = Date.now()) {
       for (const session of [...sessions.values()]) {
@@ -1199,6 +1493,7 @@ export function createMirror({ config, openai, sidecar, events, metrics, limiter
         }
       }
     },
-    size: () => sessions.size
+    size: () => sessions.size,
+    lastStartedAt: () => lastStartedAt
   };
 }

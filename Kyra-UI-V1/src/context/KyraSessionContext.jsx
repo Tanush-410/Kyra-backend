@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { kyraApi, openEvents } from "../api/kyraClient.js";
+import { API_BASE } from "../config.js";
 import { moreLikeFeedback } from "../lib/editFeedback.js";
+import { kyraTagPageAddress } from "../lib/kyraTagPage.js";
+import { nfcConsoleText } from "../lib/nfcLog.js";
 import { activeOption, initialState, sessionReducer } from "../state/sessionReducer.js";
 
 const KyraSessionContext = createContext(null);
@@ -50,6 +53,11 @@ export function KyraSessionProvider({ children }) {
           // Anything missed while (re)connecting, or an image this stream didn't carry.
           const missingImage = event.type === "session.render.done" && event.sessionId === sessionId && !event.imageDataUrl;
           if (sessionId && (event.type === "hello" || missingImage)) backfill(sessionId);
+          // Kyra tags: the reader's steps go to the browser console only (lib/nfcLog.js), never on the mirror.
+          if (event.type === "nfc.log") console.log(nfcConsoleText(event.level, event.message, event.at));
+          // A written Kyra tag tapped on the reader while no visit is on: show its page (lib/kyraTagPage.js).
+          const tagPage = kyraTagPageAddress(event, Boolean(sessionId), API_BASE);
+          if (tagPage) window.location.assign(tagPage);
         },
         onError: async ({ closed }) => {
           if (disposed) return;
@@ -140,6 +148,14 @@ export function KyraSessionProvider({ children }) {
         act(async (s) => {
           dispatch({ type: "session/activeSet", round, option });
           return kyraApi.render(s.id, round, option);
+        }),
+      /** Puts the picked pieces of a round's outfits on the visitor (Suggestions' mix and match).
+       *  skipTryOn: the look is shown as a list of pieces, with no picture (no OpenAI call). */
+      tryMix: (round, picks, { skipTryOn = false } = {}) =>
+        act(async (s) => {
+          const look = await kyraApi.mix(s.id, round, picks, { skipTryOn });
+          if (look?.round) dispatch({ type: "session/activeSet", round: look.round, option: look.option, noTryOn: skipTryOn });
+          return look;
         }),
       /** New looks from the visitor's words: a new round of options, and its first look rendered. */
       redesign: (feedback) => oneRedesign((s) => kyraApi.redesign(s.id, { feedback })),

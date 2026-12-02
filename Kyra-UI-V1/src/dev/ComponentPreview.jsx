@@ -9,14 +9,15 @@ import { ConsentView } from "../screens/onboarding/ConsentScreen.jsx";
 import { HoldStillView } from "../screens/onboarding/HoldStillScreen.jsx";
 import { FitAnalysisView } from "../screens/results/FitAnalysisScreen.jsx";
 import { SkinToneView } from "../screens/results/SkinToneScreen.jsx";
-import { SuggestionsView } from "../screens/results/SuggestionsScreen.jsx";
+import { MixView } from "../screens/results/SuggestionsScreen.jsx";
 import { TryOnView } from "../screens/results/TryOnScreen.jsx";
 import { EditView } from "../screens/results/EditLookScreen.jsx";
 import EndScreen from "../components/EndScreen.jsx";
 import { AccountView } from "../screens/shop/AccountScreen.jsx";
 import LookShortcut from "../components/LookShortcut.jsx";
-import { fitNotes } from "../lib/fitLevers.js";
-import { KyraTagView } from "../screens/nfc/KyraTagScreen.jsx";
+import { paletteRoles } from "../lib/colourRoles.js";
+import { fitValues } from "../lib/fitAnalysis.js";
+import { pieceRows } from "../lib/mixPicker.js";
 import { RateView } from "../screens/results/RateLookScreen.jsx";
 import { useRef } from "react";
 import ShopHeader from "../components/ShopHeader.jsx";
@@ -24,6 +25,7 @@ import { useKyraSession } from "../context/KyraSessionContext.jsx";
 import { usePinchDrop } from "../hooks/useHandSwipe.js";
 import { addLookToCart } from "../lib/lookCart.js";
 import { cartSubtotal } from "../state/sessionReducer.js";
+import { backendUrl } from "../api/kyraClient.js";
 
 const noop = () => {};
 
@@ -31,12 +33,11 @@ const noop = () => {};
  * Development only (npm run dev): the shared pieces on a blank screen, for screenshot checks against
  * Figma. Not in the production build. Open /dev/<name>: header, toast, error, dialog, menu, loader;
  * whole screens: consent, consent-noqr, consent-error, too-far, out-of-frame, too-close, camera-loading,
- * hold, count, flash, allset, skin-tone, skin-analysing, fit, fit-guide, fit-outline, suggestions,
- * suggestions-2, suggestions-hint, suggestions-busy, tryon, tryon-loading, tryon-failed, tryon-text,
+ * hold, count, flash, allset, skin-tone, skin-tone-mst, skin-analysing, fit, fit-measured, fit-noscan, fit-outline, fit-ai, skin-tone-ai, suggestions,
+ * suggestions-2, suggestions-none, suggestions-busy, tryon, tryon-loading, tryon-failed, tryon-text,
  * edit-piece, edit-piece-male, edit-intent, edit-voice, edit-working, edit-busy, great, perfect, bye,
- * still-here, rate, rate-open (a change open: tap or pinch outside it to close); Kyra Tags: tag-ask, tag-waiting, tag-writing, tag-done, tag-failed, tag-link.
+ * still-here, rate, rate-open (a change open: tap or pinch outside it to close).
  */
-const QR_SAMPLE = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><path d="M1 1h3v3H1zM6 1h3v3H6zM1 6h3v3H1zM6 6h1v1H6zM8 8h1v1H8z"/></svg>');
 
 const SAMPLE_RATING = {
   score: 6.5,
@@ -66,7 +67,7 @@ function TryOnDragPreview() {
   });
   return (
     <>
-      <TryOnView view={{ kind: "ready", option: SAMPLE_OPTIONS[0], render: { imageDataUrl: `${import.meta.env.BASE_URL}assets/brand/fit-silhouette.png` } }} actions={TRYON_ACTIONS} header={<ShopHeader onExit={noop} />} lookRef={lookRef} draggable />
+      <TryOnView view={{ kind: "ready", option: SAMPLE_OPTIONS[0], render: { imageDataUrl: `${import.meta.env.BASE_URL}assets/brand/final_silhoutte.png` } }} actions={TRYON_ACTIONS} header={<ShopHeader onExit={noop} />} lookRef={lookRef} draggable />
       <output id="drag-result" data-last={last} data-cart={state.shop.cart.length} data-total={cartSubtotal(state.shop)} data-prices={state.shop.cart.map((i) => i.price).join(",")} />
     </>
   );
@@ -76,12 +77,6 @@ const PREVIEWS = {
   "tryon-drag": () => <TryOnDragPreview />,
   "rate-open": () => <RateOpenPreview />,
   rate: () => <RateView now={new Date(2026, 10, 13, 15, 20)} weather={{ temperatureC: 14, kind: "cloudy" }} rating={SAMPLE_RATING} seen={new Set()} open={null} onOpen={noop} onClose={noop} photoFor={() => null} final={false} onFinal={noop} onDone={noop} onKeep={noop} />,
-  "tag-ask": () => <KyraTagView stage="ask" />,
-  "tag-waiting": () => <KyraTagView stage="job" status="waiting_for_tag" />,
-  "tag-writing": () => <KyraTagView stage="job" status="writing" />,
-  "tag-done": () => <KyraTagView stage="job" status="succeeded" />,
-  "tag-failed": () => <KyraTagView stage="job" status="failed" error="tag_not_blank" />,
-  "tag-link": () => <KyraTagView stage="link" link={{ url: "https://kyra.style/s/Ab3dE5gH7k", qrDataUrl: QR_SAMPLE }} />,
   header: () => <AppHeader onBin={noop} onCart={noop} onFilter={noop} />,
   toast: () => (
     <>
@@ -137,16 +132,74 @@ const SAMPLE_QR = { url: "https://example.invalid/privacy", qrDataUrl: `${import
 const FIGMA_COLOURS = [["Olive", "#6D6A4C"], ["Camel", "#A28268"], ["Deep Teal", "#445D62"], ["Plum", "#7C536C"], ["Terracotta", "#B25F49"]].map(([name, hex]) => ({ name, hex }));
 const SAMPLE_VIEW = { undertone: "neutral", sure: true, olive: false, skinHex: "#CAB8A6", palette: FIGMA_COLOURS, metals: ["silver", "rose gold"], statement: "" };
 const SAMPLE_SESSION = { rounds: { 1: [{ option: 1, title: "Look 1", items: [] }] }, currentRound: 1, active: { round: 1, option: 1 }, renders: { "1.1": { status: "rendering" } } };
-const SAMPLE_FIT = fitNotes({ build: "medium", heightImpression: "average", heightCm: 168 }, ["Slim build: layers."]);
+// A visitor measured by Kyra-EtoE (the Jetson): HMR body measurements scaled to the A4-calibrated height.
+const SAMPLE_ETOE_PROFILE = {
+  kyraEtoe: {
+    heightCm: 168,
+    fit: { inputHeightCm: 168, measurements: { shoulder_width: 39.5, chest_circumference: 92.4, waist_circumference: 76.1, hip_circumference: 98.3, inseam: 76.8, neck_circumference: 34.2, thigh_circumference: 55.1, arm_length: 57.3 } },
+  },
+};
+const SAMPLE_FIT_VALUES = fitValues(SAMPLE_ETOE_PROFILE);
+// The AI's colour and fit analysis (backend lib/analysis.js), as the kiosk receives it.
+const SAMPLE_AI_PALETTE = [
+  { name: "Camel", hex: "#C19A6B", role: "Core", reason: "Soft camel blends with your warm, golden skin." },
+  { name: "Olive", hex: "#6B7036", role: "Core", reason: "Earthy olive echoes the warmth in your skin." },
+  { name: "Teal", hex: "#1E7A73", role: "Supporting", reason: "A cool contrast your warm skin carries well." },
+  { name: "Navy", hex: "#1F2A44", role: "Supporting", reason: "Deep, calm and easy next to warm tones." },
+  { name: "Rust", hex: "#A8471E", role: "Accent", reason: "Rust lights up your golden undertone." },
+];
+const SAMPLE_ANALYSIS = {
+  source: "ai",
+  guides: {
+    shoulders: { mapping: "SHOULDERS → WAIST", title: "Balanced shoulder line", piece: "Wrap top", tip: "Your 40 cm shoulders taper gently to the waist: a wrap top in Teal follows that line." },
+    bust: { mapping: "BUST → WAIST", title: "Open the neckline", piece: "V-neck blouse", tip: "A V-neck in Camel draws a clean vertical line above your waist." },
+    waist: { mapping: "WAIST → HIPS", title: "Mark your waist", piece: "Belted trousers", tip: "Belted high-rise trousers in Olive define your 76 cm waist." },
+    hips: { mapping: "HIPS → SHOULDERS", title: "Smooth the hip line", piece: "Straight-leg jeans", tip: "Straight-leg jeans in Navy skim your hips and balance your shoulders." },
+    legs: { mapping: "HEIGHT → INSEAM", title: "Lengthen your legs", piece: "High-rise trousers", tip: "At 168 cm with a 77 cm inseam, high-rise trousers in Camel lengthen the leg." },
+  },
+  levers: [
+    { category: "Tops", title: "Structured shirt", color: { name: "Teal", hex: "#1E7A73" }, short_tip: "Adds definition above the waist." },
+    { category: "Bottoms", title: "Wide-leg trousers", color: { name: "Camel", hex: "#C19A6B" }, short_tip: "Balances your hips with your shoulders." },
+    { category: "Accessories", title: "Long pendant", color: { name: "Rust", hex: "#A8471E" }, short_tip: "Draws the eye down the centre." },
+  ],
+};
+const SAMPLE_ROLES = paletteRoles(FIGMA_COLOURS);
 const shortcut = (primary) => <LookShortcut session={SAMPLE_SESSION} primary={primary} label={primary ? "See my looks" : undefined} onOpen={noop} />;
 
 // Three outfits shaped like the backend's options (outfit-design.js).
 const item = (category, name, colorName, hex, fit, material) => ({ category, name, colorName, hex, fit, material });
 const SAMPLE_OPTIONS = [
-  { option: 1, title: "Terracotta casual", summary: "", items: [item("top", "Relaxed cotton shirt", "Terracotta", "#C8643B", "relaxed", "cotton"), item("bottom", "High-rise straight jeans", "Camel", "#C19A6B", "straight", "denim"), item("outerwear", "Light knit cardigan", "Chocolate", "#5B3A29", "regular", "knit"), item("shoes", "Clean leather sneakers", "Camel", "#C19A6B", "", "leather")] },
-  { option: 2, title: "Olive weekend", summary: "", items: [item("top", "Crew tee", "Olive", "#708238", "regular", "cotton"), item("bottom", "Wide-leg trousers", "Cream", "#EFE3C6", "wide", "linen"), item("shoes", "Loafers", "Brown", "#6B4423", "", "suede")] },
-  { option: 3, title: "Teal evening", summary: "", items: [item("onepiece", "Wrap dress", "Teal", "#1F7A7A", "fitted", "silk"), item("shoes", "Block heels", "Gold", "#C9A227", "", "leather"), item("accessory", "Small clutch", "Rust", "#B7410E", "", "leather")] },
+  { option: 1, title: "Terracotta casual", summary: "", items: [item("top", "Relaxed cotton shirt", "Terracotta", "#C8643B", "relaxed", "cotton"), item("bottom", "High-rise straight jeans", "Camel", "#C19A6B", "straight", "denim"), item("shoes", "Clean leather sneakers", "Cream", "#EFE3C6", "", "leather"), item("accessory", "Woven crossbody bag", "Chocolate", "#5B3A29", "", "leather")] },
+  { option: 2, title: "Olive weekend", summary: "", items: [item("top", "Crew tee", "Olive", "#708238", "regular", "cotton"), item("bottom", "Wide-leg trousers", "Cream", "#EFE3C6", "wide", "linen"), item("shoes", "Loafers", "Brown", "#6B4423", "", "suede"), item("accessory", "Leather strap watch", "Camel", "#C19A6B", "", "leather")] },
+  { option: 3, title: "Teal evening", summary: "", items: [item("top", "Silk shell top", "Teal", "#1F7A7A", "fitted", "silk"), item("bottom", "Tailored midi skirt", "Navy", "#1F2A44", "a-line", "crepe"), item("shoes", "Block heels", "Gold", "#C9A227", "", "leather"), item("accessory", "Small clutch", "Rust", "#B7410E", "", "leather")] },
 ];
+const SAMPLE_ROWS = pieceRows(SAMPLE_OPTIONS);
+const MIX_PROPS = { rows: SAMPLE_ROWS, onPick: noop, onTryOn: noop, onMore: noop, header: <AppHeader onBin={noop} /> };
+
+// Outfits from the wardrobe dataset (backend lib/wardrobe.js): each piece shows its picture from the backend.
+const WARDROBE_OPTIONS = [{"option": 1, "title": "Easy everyday", "summary": "Cognac relaxed cardigan with denim mini skirt.", "items": [{"category": "top", "name": "Relaxed cardigan", "colorName": "Cognac", "hex": "#89421D", "wardrobeId": "F_WARM_036"}, {"category": "bottom", "name": "Denim mini skirt", "colorName": "Indigo denim", "hex": "#424458", "wardrobeId": "F_COOL_024"}, {"category": "shoes", "name": "Leather sneakers", "colorName": "Charcoal", "hex": "#474447", "wardrobeId": "F_COOL_048"}, {"category": "accessory", "name": "Crossbody bag", "colorName": "Chocolate brown", "hex": "#502F27", "wardrobeId": "F_WARM_084"}]}, {"option": 2, "title": "Smart edit", "summary": "Burnt orange satin shirt with moss green paperbag-waist trousers.", "items": [{"category": "top", "name": "Satin shirt", "colorName": "Burnt orange", "hex": "#AA2A04", "wardrobeId": "F_WARM_011"}, {"category": "bottom", "name": "Paperbag-waist trousers", "colorName": "Moss green", "hex": "#6F6A50", "wardrobeId": "F_WARM_070"}, {"category": "shoes", "name": "Ankle boots", "colorName": "Graphite", "hex": "#575352", "wardrobeId": "F_NEUTRAL_082"}, {"category": "accessory", "name": "Silk scarf", "colorName": "Rust", "hex": "#B51C0E", "wardrobeId": "F_WARM_085"}]}, {"option": 3, "title": "Bold statement", "summary": "Olive corset top with cognac cigarette trousers.", "items": [{"category": "top", "name": "Corset top", "colorName": "Olive", "hex": "#646843", "wardrobeId": "F_WARM_052"}, {"category": "bottom", "name": "Cigarette trousers", "colorName": "Cognac", "hex": "#8B4923", "wardrobeId": "F_WARM_014"}, {"category": "shoes", "name": "Leather sneakers", "colorName": "Cognac", "hex": "#B96645", "wardrobeId": "F_WARM_048"}, {"category": "accessory", "name": "Crossbody bag", "colorName": "Navy", "hex": "#3B3C4A", "wardrobeId": "F_COOL_084"}]}];
+const wardrobePhoto = (option, index) => {
+  const id = WARDROBE_OPTIONS.find((o) => o.option === option)?.items[index]?.wardrobeId;
+  return id ? backendUrl(`/wardrobe/${id}.webp`) : null;
+};
+
+/** The picker with working picks (tap a piece; tap it again to unpick). */
+function MixPreview() {
+  const [picks, setPicks] = useState({ top: 2 });
+  return <MixView {...MIX_PROPS} picks={picks} onPick={(c, o) => setPicks((p) => (p[c] === o ? Object.fromEntries(Object.entries(p).filter(([k]) => k !== c)) : { ...p, [c]: o }))} />;
+}
+
+/** Skin Tone Analysis with a working fan (tap a colour). */
+function SkinPreview({ mst = null, start = null, view = SAMPLE_VIEW }) {
+  const [selected, setSelected] = useState(start);
+  return <SkinToneView view={view} depth="medium"  mst={mst} shortcut={shortcut(false)} onKnowFit={noop} selected={selected} onSelect={setSelected} />;
+}
+
+/** Fit Analysis with working sections. */
+function FitPreview({ values = SAMPLE_FIT_VALUES, female = true, start = null, analysis = null }) {
+  const [selected, setSelected] = useState(start);
+  return <FitAnalysisView values={values} analysis={analysis} colours={analysis ? SAMPLE_AI_PALETTE : SAMPLE_ROLES} female={female} selected={selected} onSelect={setSelected} shortcut={shortcut(true)} />;
+}
 
 const TRYON_ACTIONS = { onMenu: noop, onRetry: noop, onAnother: noop, onSuggestions: noop };
 const EDIT_ACTIONS = { onPiece: noop, onIntent: noop, onListen: noop, onWords: noop, onBack: noop };
@@ -164,15 +217,18 @@ const SCREENS = {
   count: () => <HoldStillView view={{ kind: "count", count: 3 }} />,
   flash: () => <HoldStillView view={{ kind: "flash" }} />,
   allset: () => <HoldStillView view={{ kind: "allset" }} />,
-  "skin-tone": () => <SkinToneView view={SAMPLE_VIEW} depth="medium" shortcut={shortcut(false)} onKnowMore={noop} onKnowFit={noop} />,
+  "skin-tone": () => <SkinPreview />,
+  "skin-tone-mst": () => <SkinPreview mst={{ category: 6 }} start={2} />,
   "skin-analysing": () => <SkinToneView view={null} shortcut={shortcut(false)} />,
-  fit: () => <FitAnalysisView goal="longer" onGoal={noop} notes={SAMPLE_FIT} female shortcut={shortcut(true)} />,
-  "fit-guide": () => <FitAnalysisView goal="longer" onGoal={noop} notes={SAMPLE_FIT} female guide onGuideDone={noop} shortcut={shortcut(true)} />,
-  suggestions: () => <SuggestionsView options={SAMPLE_OPTIONS} index={0} onIndex={noop} onOpenMenu={noop} header={<AppHeader onBin={noop} />} />,
-  "suggestions-2": () => <SuggestionsView options={SAMPLE_OPTIONS} index={1} onIndex={noop} onOpenMenu={noop} header={<AppHeader onBin={noop} />} />,
-  "suggestions-hint": () => <SuggestionsView options={SAMPLE_OPTIONS} index={0} hint onIndex={noop} onOpenMenu={noop} header={<AppHeader onBin={noop} />} />,
-  "suggestions-busy": () => <SuggestionsView options={SAMPLE_OPTIONS} index={0} busy="Finding more like this…" onIndex={noop} onOpenMenu={noop} header={<AppHeader onBin={noop} />} />,
-  "tryon": () => <TryOnView view={{ kind: "ready", option: SAMPLE_OPTIONS[0], render: { imageDataUrl: `${import.meta.env.BASE_URL}assets/brand/fit-silhouette.png` } }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
+  fit: () => <FitPreview />,
+  "fit-measured": () => <FitPreview start="hips" />,
+  "fit-noscan": () => <FitPreview values={fitValues(null)} />,
+  suggestions: () => <MixPreview />,
+  "suggestions-2": () => <MixView {...MIX_PROPS} picks={{ top: 1, bottom: 3, shoes: 2, accessory: 1 }} set={{ at: 1, of: 2 }} />,
+  "suggestions-none": () => <MixView {...MIX_PROPS} picks={{}} />,
+  "suggestions-wardrobe": () => <MixView {...MIX_PROPS} rows={pieceRows(WARDROBE_OPTIONS)} picks={{ top: 1, bottom: 2 }} photoFor={wardrobePhoto} />,
+  "suggestions-busy": () => <MixView {...MIX_PROPS} picks={{}} busy="Designing new outfits…" />,
+  "tryon": () => <TryOnView view={{ kind: "ready", option: SAMPLE_OPTIONS[0], render: { imageDataUrl: `${import.meta.env.BASE_URL}assets/brand/final_silhoutte.png` } }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
   "tryon-loading": () => <TryOnView view={{ kind: "loading", caption: "Your look is next in line…" }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
   "tryon-failed": () => <TryOnView view={{ kind: "failed", option: SAMPLE_OPTIONS[1], message: "I couldn’t create this picture. Try another look." }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
   "tryon-text": () => <TryOnView view={{ kind: "text", option: SAMPLE_OPTIONS[2], message: "Pictures are unavailable right now, so here is your look in words." }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
@@ -189,7 +245,9 @@ const SCREENS = {
   bye: () => <EndScreen title="Bye" text="Have a nice day." />,
   "still-here-away": () => <EndScreen title="Still here?" text="We’ll delete your session in 30 seconds." note="I can’t see you. Step in front of the mirror to stay." actions={[{ label: "Still Here", onClick: noop }, { label: "Delete Session", onClick: noop }]} />,
   "still-here": () => <EndScreen title="Still here?" text="We’ll delete your session in 30 seconds." actions={[{ label: "Still Here", onClick: noop }, { label: "Delete Session", onClick: noop }]} />,
-  "fit-outline": () => <FitAnalysisView goal="balance" onGoal={noop} notes={SAMPLE_FIT} female={false} shortcut={shortcut(true)} />,
+  "fit-outline": () => <FitPreview female={false} start="shoulder_width" />,
+  "fit-ai": () => <FitPreview analysis={SAMPLE_ANALYSIS} start="waist" />,
+  "skin-tone-ai": () => <SkinPreview view={{ ...SAMPLE_VIEW, undertone: "warm", palette: SAMPLE_AI_PALETTE }} mst={{ category: 5 }} start={4} />,
 };
 
 export default function ComponentPreview() {
