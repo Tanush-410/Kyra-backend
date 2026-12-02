@@ -247,6 +247,25 @@ function toPiece(category, item) {
   };
 }
 
+/**
+ * One garment as an outfit piece, for trying on an alternative (mix with { wardrobeId }): null without a
+ * wardrobe, for an unknown id, or when the garment isn't that piece for this gender (a skirt as shoes).
+ */
+export function wardrobePiece({ wardrobe, gender, piece, id }) {
+  if (!wardrobe || !SOURCES[piece] || !WARDROBE_ID.test(String(id))) {
+    return null;
+  }
+  const item = wardrobe.get(String(id));
+  const allowed = gender === 'female' || gender === 'male' ? SOURCES[piece][gender] : [...new Set([...SOURCES[piece].female, ...SOURCES[piece].male])];
+  if (!item || !allowed.includes(item.category)) {
+    return null;
+  }
+  if (item.gender_category !== 'unisex' && (gender === 'female' || gender === 'male') && item.gender_category !== gender) {
+    return null;
+  }
+  return toPiece(piece, item);
+}
+
 export const WARDROBE_ID = /^[A-Z]_[A-Z]+_\d{3}$/;
 export const wardrobeUrl = (id, size = 'image') => `/wardrobe/${size === 'thumb' ? 'thumbs/' : ''}${id}.webp`;
 

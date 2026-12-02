@@ -9,7 +9,7 @@ import { ConsentView } from "../screens/onboarding/ConsentScreen.jsx";
 import { HoldStillView } from "../screens/onboarding/HoldStillScreen.jsx";
 import { FitAnalysisView } from "../screens/results/FitAnalysisScreen.jsx";
 import { SkinToneView } from "../screens/results/SkinToneScreen.jsx";
-import { MixView } from "../screens/results/SuggestionsScreen.jsx";
+import { SuggestionsView } from "../screens/results/SuggestionsScreen.jsx";
 import { TryOnView } from "../screens/results/TryOnScreen.jsx";
 import { EditView } from "../screens/results/EditLookScreen.jsx";
 import EndScreen from "../components/EndScreen.jsx";
@@ -17,7 +17,6 @@ import { AccountView } from "../screens/shop/AccountScreen.jsx";
 import LookShortcut from "../components/LookShortcut.jsx";
 import { paletteRoles } from "../lib/colourRoles.js";
 import { fitValues } from "../lib/fitAnalysis.js";
-import { pieceRows } from "../lib/mixPicker.js";
 import { RateView } from "../screens/results/RateLookScreen.jsx";
 import { useRef } from "react";
 import ShopHeader from "../components/ShopHeader.jsx";
@@ -175,8 +174,6 @@ const SAMPLE_OPTIONS = [
   { option: 2, title: "Olive weekend", summary: "", items: [item("top", "Crew tee", "Olive", "#708238", "regular", "cotton"), item("bottom", "Wide-leg trousers", "Cream", "#EFE3C6", "wide", "linen"), item("shoes", "Loafers", "Brown", "#6B4423", "", "suede"), item("accessory", "Leather strap watch", "Camel", "#C19A6B", "", "leather")] },
   { option: 3, title: "Teal evening", summary: "", items: [item("top", "Silk shell top", "Teal", "#1F7A7A", "fitted", "silk"), item("bottom", "Tailored midi skirt", "Navy", "#1F2A44", "a-line", "crepe"), item("shoes", "Block heels", "Gold", "#C9A227", "", "leather"), item("accessory", "Small clutch", "Rust", "#B7410E", "", "leather")] },
 ];
-const SAMPLE_ROWS = pieceRows(SAMPLE_OPTIONS);
-const MIX_PROPS = { rows: SAMPLE_ROWS, onPick: noop, onTryOn: noop, onMore: noop, header: <AppHeader onBin={noop} /> };
 
 // Outfits from the wardrobe dataset (backend lib/wardrobe.js): each piece shows its picture from the backend.
 const WARDROBE_OPTIONS = [{"option": 1, "title": "Easy everyday", "summary": "Cognac relaxed cardigan with denim mini skirt.", "items": [{"category": "top", "name": "Relaxed cardigan", "colorName": "Cognac", "hex": "#89421D", "wardrobeId": "F_WARM_036"}, {"category": "bottom", "name": "Denim mini skirt", "colorName": "Indigo denim", "hex": "#424458", "wardrobeId": "F_COOL_024"}, {"category": "shoes", "name": "Leather sneakers", "colorName": "Charcoal", "hex": "#474447", "wardrobeId": "F_COOL_048"}, {"category": "accessory", "name": "Crossbody bag", "colorName": "Chocolate brown", "hex": "#502F27", "wardrobeId": "F_WARM_084"}]}, {"option": 2, "title": "Smart edit", "summary": "Burnt orange satin shirt with moss green paperbag-waist trousers.", "items": [{"category": "top", "name": "Satin shirt", "colorName": "Burnt orange", "hex": "#AA2A04", "wardrobeId": "F_WARM_011"}, {"category": "bottom", "name": "Paperbag-waist trousers", "colorName": "Moss green", "hex": "#6F6A50", "wardrobeId": "F_WARM_070"}, {"category": "shoes", "name": "Ankle boots", "colorName": "Graphite", "hex": "#575352", "wardrobeId": "F_NEUTRAL_082"}, {"category": "accessory", "name": "Silk scarf", "colorName": "Rust", "hex": "#B51C0E", "wardrobeId": "F_WARM_085"}]}, {"option": 3, "title": "Bold statement", "summary": "Olive corset top with cognac cigarette trousers.", "items": [{"category": "top", "name": "Corset top", "colorName": "Olive", "hex": "#646843", "wardrobeId": "F_WARM_052"}, {"category": "bottom", "name": "Cigarette trousers", "colorName": "Cognac", "hex": "#8B4923", "wardrobeId": "F_WARM_014"}, {"category": "shoes", "name": "Leather sneakers", "colorName": "Cognac", "hex": "#B96645", "wardrobeId": "F_WARM_048"}, {"category": "accessory", "name": "Crossbody bag", "colorName": "Navy", "hex": "#3B3C4A", "wardrobeId": "F_COOL_084"}]}];
@@ -185,10 +182,46 @@ const wardrobePhoto = (option, index) => {
   return id ? backendUrl(`/wardrobe/${id}.webp`) : null;
 };
 
-/** The picker with working picks (tap a piece; tap it again to unpick). */
-function MixPreview() {
-  const [picks, setPicks] = useState({ top: 2 });
-  return <MixView {...MIX_PROPS} picks={picks} onPick={(c, o) => setPicks((p) => (p[c] === o ? Object.fromEntries(Object.entries(p).filter(([k]) => k !== c)) : { ...p, [c]: o }))} />;
+/**
+ * Suggestions with a working carousel and isolation: the arrows move between outfits; tap a piece to see it
+ * on its own, the arrows there go through its options (here: the same piece from the other outfits, with
+ * sample % Match), and the option shown takes the piece's place in the outfit.
+ */
+function SuggestionsPreview({ options = SAMPLE_OPTIONS, photo = () => null, start = 0, isolate = null, isolateAt = 0, busy = "" }) {
+  const [at, setAt] = useState(start);
+  const [iso, setIso] = useState(isolate);
+  const [isoAt, setIsoAt] = useState(isolateAt);
+  const outfit = options[at];
+  let items = outfit.items;
+  let isolation = null;
+  if (iso) {
+    const pairs = items.filter((i) => i.category !== iso).map(({ category, name, hex }) => ({ category, name, hex }));
+    const list = options.map((o, k) => {
+      const index = o.items.findIndex((i) => i.category === iso);
+      return { ...o.items[index], photoUrl: photo(o.option, index), pairs, match: [null, 88, 74][k], quote: ["", "Close to your camel. Made for warm undertones", "Works with your olive"][k], brand: "Placeholder brand", price: 2999 };
+    });
+    items = items.map((item, i) => (item.category === iso && isoAt > 0 ? { ...list[isoAt], swappedFrom: i } : item));
+    isolation = { category: iso, list, at: isoAt, onMove: (by) => setIsoAt((v) => Math.max(0, Math.min(list.length - 1, v + by))), onCart: noop, onClose: () => setIso(null), photoRef: null, loading: false, note: "Prices and brands are placeholders" };
+  }
+  return (
+    <SuggestionsView
+      total={options.length}
+      at={at}
+      onMove={(by) => setAt((v) => Math.max(0, Math.min(options.length - 1, v + by)))}
+      items={busy ? null : items}
+      photoFor={(i) => items[i]?.photoUrl ?? photo(outfit.option, i)}
+      onPiece={(category) => {
+        setIso(category);
+        setIsoAt(0);
+      }}
+      isolation={isolation}
+      onTryOn={noop}
+      onSkipTryOn={noop}
+      onMore={noop}
+      busy={busy}
+      header={<AppHeader onBin={noop} onCart={noop} onBack={iso ? () => setIso(null) : noop} />}
+    />
+  );
 }
 
 /** Skin Tone Analysis with a working fan (tap a colour). */
@@ -225,11 +258,11 @@ const SCREENS = {
   fit: () => <FitPreview />,
   "fit-measured": () => <FitPreview start="hips" />,
   "fit-noscan": () => <FitPreview values={fitValues(null)} />,
-  suggestions: () => <MixPreview />,
-  "suggestions-2": () => <MixView {...MIX_PROPS} picks={{ top: 1, bottom: 3, shoes: 2, accessory: 1 }} set={{ at: 1, of: 2 }} />,
-  "suggestions-none": () => <MixView {...MIX_PROPS} picks={{}} />,
-  "suggestions-wardrobe": () => <MixView {...MIX_PROPS} rows={pieceRows(WARDROBE_OPTIONS)} picks={{ top: 1, bottom: 2 }} photoFor={wardrobePhoto} />,
-  "suggestions-busy": () => <MixView {...MIX_PROPS} picks={{}} busy="Designing new outfits…" />,
+  suggestions: () => <SuggestionsPreview start={1} />,
+  "suggestions-wardrobe": () => <SuggestionsPreview options={WARDROBE_OPTIONS} photo={wardrobePhoto} />,
+  "suggestions-isolated": () => <SuggestionsPreview options={WARDROBE_OPTIONS} photo={wardrobePhoto} isolate="top" isolateAt={1} />,
+  "suggestions-isolated-tiles": () => <SuggestionsPreview isolate="shoes" />,
+  "suggestions-busy": () => <SuggestionsPreview busy="Designing new outfits…" />,
   "tryon": () => <TryOnView view={{ kind: "ready", option: SAMPLE_OPTIONS[0], render: { imageDataUrl: `${import.meta.env.BASE_URL}assets/brand/final_silhoutte.png` } }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
   "tryon-loading": () => <TryOnView view={{ kind: "loading", caption: "Your look is next in line…" }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,
   "tryon-failed": () => <TryOnView view={{ kind: "failed", option: SAMPLE_OPTIONS[1], message: "I couldn’t create this picture. Try another look." }} actions={TRYON_ACTIONS} header={<AppHeader onBin={noop} />} />,

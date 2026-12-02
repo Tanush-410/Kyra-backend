@@ -9,9 +9,10 @@ import { useKyraSession } from "../../context/KyraSessionContext.jsx";
 import { formatPrice } from "../../data/shopPlaceholders.js";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
 import { useToast } from "../../hooks/useToast.js";
-import { CART_PATH, CHECKOUT_PATH, EDIT_PATH, RESULTS_PATH, SHOP_PATH } from "../../lib/shopRoutes.js";
+import { BYE_PATH, CART_PATH, CHECKOUT_PATH, EDIT_PATH, SHOP_PATH } from "../../lib/shopRoutes.js";
 import { cartSubtotal } from "../../state/sessionReducer.js";
 import OptionCard from "../../components/OptionCard.jsx";
+import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import "./shop.css";
 import "./figma-shop.css";
 
@@ -215,17 +216,7 @@ export default function CartScreen() {
         </Dialog>
       )}
 
-      {exitOpen && (
-        <Dialog
-          title="Exit"
-          actions={[
-            { label: "Continue shopping", onClick: () => setExitOpen(false) },
-            { label: "Exit", onClick: () => navigate(RESULTS_PATH) },
-          ]}
-        >
-          Are you sure you want to exit?
-        </Dialog>
-      )}
+      {exitOpen && <PrivacyExitDialog onKeep={() => setExitOpen(false)} onDelete={() => navigate(BYE_PATH, { replace: true })} />}
     </div>
   );
 }

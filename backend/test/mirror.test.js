@@ -780,9 +780,17 @@ test('wardrobe: % Match counts only what is known about the visitor, and says wh
 });
 
 test('wardrobe: alternatives for one piece, best match first, with the outfit\'s other pieces to pair with', async () => {
-  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: WARDROBE_DIR, RENDER_ON_CAPTURE: 'false' } });
+  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: WARDROBE_DIR, RENDER_ON_CAPTURE: 'false', KYRA_CONTEXT_URL: 'https://context.example/claim?from=mirror' } });
   const id = (await startUpload(app, { imageDataUrl: await photo(), gender: 'female' })).json().sessionId;
   await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0]?.options.length === 3);
+
+  // The account screen's KYRA Context QR for this visit carries its claim code (the session token).
+  const token = (await app.inject(`/api/v2/sessions/${id}`)).json().sessionToken;
+  assert.match(token, /^[A-Za-z0-9]{15}$/);
+  const context = (await app.inject(`/api/v2/kyra-context?session=${id}`)).json();
+  assert.equal(context.url, `https://context.example/claim?from=mirror&visit=${token}`);
+  assert.equal(context.visit, token);
+  assert.match(context.qrDataUrl, /^data:image\/png;base64,/);
   const outfit = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0].options[0];
   const ask = (query) => app.inject(`/api/v2/sessions/${id}/alternatives?${query}`);
 
@@ -811,6 +819,25 @@ test('wardrobe: alternatives for one piece, best match first, with the outfit\'s
   assert.equal((await ask('round=1&option=1&piece=hat')).statusCode, 400);
   assert.equal((await ask('round=9&option=1&piece=top')).statusCode, 404);
   assert.equal((await app.inject('/api/v2/sessions/nope/alternatives?round=1&option=1&piece=top')).statusCode, 404);
+
+  // Trying an alternative on: outfit 1 with the swiped-to top (mix with { wardrobeId }).
+  const mix = (picks) => app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 1, picks, skipTryOn: true } });
+  const rest = Object.fromEntries(outfit.items.filter((i) => i.category !== 'top').map((i) => [i.category, 1]));
+  const swapped = await mix({ ...rest, top: { wardrobeId: alternatives[0].wardrobeId } });
+  assert.equal(swapped.statusCode, 202, swapped.body);
+  const look = swapped.json();
+  assert.equal(look.tryOn, false);
+  assert.notDeepEqual([look.round, look.option], [1, 1], 'a new look, not outfit 1 itself');
+  const made = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds.find((r) => r.round === look.round) || (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[look.round - 1];
+  const items = made.options[0].items;
+  assert.equal(items.find((i) => i.category === 'top').wardrobeId, alternatives[0].wardrobeId, 'the alternative is the top');
+  assert.equal(items.find((i) => i.category === 'bottom').wardrobeId, outfit.items.find((i) => i.category === 'bottom').wardrobeId, 'the rest is outfit 1');
+  assert.equal(made.options[0].keepOwn, undefined, 'all four pieces: dressed in them, nothing of their own kept');
+  assert.deepEqual((await mix({ ...rest, top: { wardrobeId: alternatives[0].wardrobeId } })).json(), look, 'the same swap again: the same look');
+  assert.equal((await mix({ top: { wardrobeId: 'F_COOL_999' } })).statusCode, 400, 'an unknown garment');
+  const shoe = (await ask('round=1&option=1&piece=shoes&limit=1')).json().alternatives[0].wardrobeId;
+  assert.equal((await mix({ top: { wardrobeId: shoe } })).statusCode, 400, 'shoes are not a top');
+  assert.equal((await mix({ top: { wardrobeId: '../etc' } })).statusCode, 400, 'only wardrobe ids');
   await app.close();
 
   // Without the wardrobe (the AI designs the outfits) there is nothing to offer.

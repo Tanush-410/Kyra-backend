@@ -9,7 +9,7 @@ import { bufferToDataUrl, dataUrlToBuffer, HEX_COLOR, promptText } from './norma
 import { designOptions, enforceDesign, fallbackOptions, PIECES } from './outfit-design.js';
 import { analyseColourAndFit } from './analysis.js';
 import { fitReferenceFor, loadReference, referencePalette } from './reference.js';
-import { wardrobeAlternatives, wardrobeFile, wardrobeOptions } from './wardrobe.js';
+import { wardrobeAlternatives, wardrobeFile, wardrobeOptions, wardrobePiece } from './wardrobe.js';
 import { readFileSync } from 'node:fs';
 import { buildPalette, fitGuidance, learnedHints, optionScore } from './palette.js';
 import { changesAsOption, normalizeRating, RATE_SCHEMA, ratePrompt } from './rate-look.js';
@@ -681,7 +681,8 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   }
 
   // Mix and match (Suggestions): the visitor picks pieces from a round's three outfits, e.g. the top of
-  // outfit 2 and the shoes of outfit 3. picks: { top?, bottom?, shoes?, accessory? } -> option number.
+  // outfit 2 and the shoes of outfit 3. picks: { top?, bottom?, shoes?, accessory? } -> option number, or
+  // { wardrobeId } for an alternative from the wardrobe (tap a piece, swipe through its alternatives).
   // Picking only some pieces changes only those: the rest of what the visitor wears stays (keepOwn), like
   // Rate and changes. The picks become a one-look round, so the usual render path draws it.
   // Returns { round, option } of the look to show. skipTryOn: the look is made and shown as a list of
@@ -720,15 +721,24 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     }
     const chosen = [];
     for (const category of PIECES) {
-      const optionNumber = picks?.[category];
-      if (optionNumber == null) {
+      const pick = picks?.[category];
+      if (pick == null) {
         continue;
       }
-      const item = round.options[optionNumber - 1]?.items.find((i) => i.category === category);
-      if (!item) {
-        throw new MirrorError(`Outfit ${optionNumber} has no ${category}.`, 400);
+      // An alternative from the wardrobe (Suggestions: tap a piece, swipe): { wardrobeId }.
+      if (typeof pick === 'object') {
+        const item = wardrobePiece({ wardrobe, gender: session.gender, piece: category, id: pick.wardrobeId });
+        if (!item) {
+          throw new MirrorError(`That ${category} isn't in this mirror's wardrobe.`, 400);
+        }
+        chosen.push({ category, option: null, wardrobeId: item.wardrobeId, item });
+        continue;
       }
-      chosen.push({ category, option: optionNumber, item });
+      const item = round.options[pick - 1]?.items.find((i) => i.category === category);
+      if (!item) {
+        throw new MirrorError(`Outfit ${pick} has no ${category}.`, 400);
+      }
+      chosen.push({ category, option: pick, item });
     }
     if (!chosen.length) {
       throw new MirrorError('Pick at least one piece to try on.', 400);
@@ -736,7 +746,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
 
     // Every piece of one outfit: that outfit's own look (already rendering or done in the background).
     const sources = [...new Set(chosen.map((c) => c.option))];
-    const whole = round.options[sources[0] - 1];
+    const whole = sources[0] == null ? null : round.options[sources[0] - 1];
     // "Skip try-on": the look on screen, no picture.
     const showOnly = (lookRound, lookOption) => {
       session.activeKey = `${lookRound}.${lookOption}`;
@@ -744,7 +754,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       metrics.count('mix_without_tryon');
       return { round: lookRound, option: lookOption, tryOn: false };
     };
-    if (sources.length === 1 && whole.items.every((item) => chosen.some((c) => c.item === item))) {
+    if (sources.length === 1 && whole && whole.items.every((item) => chosen.some((c) => c.item === item))) {
       if (skipTryOn) {
         return showOnly(roundNumber, sources[0]);
       }
@@ -753,7 +763,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     }
 
     // The same picks again: the look made for them.
-    const key = `${roundNumber}:${chosen.map((c) => `${c.category}${c.option}`).join(',')}`;
+    const key = `${roundNumber}:${chosen.map((c) => `${c.category}${c.wardrobeId || c.option}`).join(',')}`;
     session.mixes ||= new Map();
     if (session.mixes.has(key)) {
       const again = session.mixes.get(key);
@@ -775,8 +785,8 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
         option: 1,
         title: 'Your mix',
         summary: chosen.map((c) => c.item.name).join(', ').slice(0, 160),
-        reasoning: chosen.map((c) => `${c.category} from outfit ${c.option}`).join(', '),
-        mix: { round: roundNumber, picks: Object.fromEntries(chosen.map((c) => [c.category, c.option])) },
+        reasoning: chosen.map((c) => (c.wardrobeId ? `${c.category}: an alternative` : `${c.category} from outfit ${c.option}`)).join(', '),
+        mix: { round: roundNumber, picks: Object.fromEntries(chosen.map((c) => [c.category, c.wardrobeId ? { wardrobeId: c.wardrobeId } : c.option])) },
         ...(all ? {} : { keepOwn: true }),
         items: chosen.map((c) => ({ ...c.item }))
       }

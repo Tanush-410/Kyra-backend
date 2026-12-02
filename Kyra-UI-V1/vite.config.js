@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": { target: backend, changeOrigin: true },
         "/looks": { target: backend, changeOrigin: true },
+        // Pictures: the wardrobe garments and the AI product photos
+        "/wardrobe": { target: backend, changeOrigin: true },
+        "/product-photos": { target: backend, changeOrigin: true },
       },
     },
   };

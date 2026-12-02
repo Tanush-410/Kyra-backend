@@ -70,11 +70,19 @@ Open it once with the token, `http://localhost:5173/Kyra-UI-V1/#token=<apiToken>
    (the design's woman's figure for female visitors, its outlines only otherwise), a first-time guide, the
    outlines explaining what the camera measured (build, height), and styling levers for four goals
    (`src/lib/fitLevers.js`; the first goal follows the profile).
-7. **Suggestions** (`screens/results/SuggestionsScreen`, Figma "Suggestion to buy"): the round's outfits,
-   one at a time, each piece as a card with its colour swatch (the backend has no product photos). Swipe
-   (drag), the arrows or the keyboard switch outfits; a first-time hint shows how. Tapping the outfit opens
-   Virtual try-on (renders it on the visitor; a look already rendered is reused, at no cost) and More like
-   this (the backend designs a new round from it and renders its first look).
+7. **Suggestions** (`screens/results/SuggestionsScreen`, Figma "Suggestion" 2440:14516 and "Edit outfit" /
+   "item isolation" 2414:9136, late November): one whole outfit at a time as a flat lay of its pieces' pictures,
+   with a position bar under the header, the arrows and the side shades when there are more outfits that way.
+   A hand swipe, a finger drag, the arrows or the bar move between outfits (every set designed so far, the
+   newest set opening on its first outfit). Tapping a piece isolates it: the rest fades, its card shows above
+   it (name, chips, the cart, the "why", Pairs with, % Match) and a swipe goes through other garments for that
+   piece from the wardrobe (`GET …/alternatives`, best match first); the one swiped to takes the piece's place
+   in the outfit. Back (the header arrow, or a tap off the piece) returns to the whole outfit. Try this on puts
+   the outfit on the visitor, swapped pieces included (`POST …/mix` with `{ wardrobeId }`); Skip try-on shows
+   it as a list. Without the wardrobe there are no alternatives ("No other options for this piece"). The
+   logic is in `src/lib/outfitCarousel.js`. Not in the frames: Try this on, Skip try-on and Show me new
+   outfits under the outfit (the frame ends at the outfit), and the line saying brands and prices are
+   placeholders in the shop demo (the wardrobe has neither).
    Edit outfit opens the edit flow (`screens/results/EditLookScreen`, Figma "Edit"): what to edit (the
    design's categories for women, neutral ones otherwise), what's on your mind (Something similar /
    Something different: the newer Figma frame, "Surprise me" 2427:7455, dropped the spoken "Suggest changes" and
@@ -133,12 +141,18 @@ Open it once with the token, `http://localhost:5173/Kyra-UI-V1/#token=<apiToken>
   Skin Tone and Fit Analysis use the short header (no cart) and end on Continue, as their late-November frames
   do; "See my looks" (skip to the look) stays under Skin Tone's Continue.
 - **Account** (the Kyra star, `screens/shop/AccountScreen`, Figma "Account" 2295:8388): "Discover KYRA Context
-  and claim your tokens now" and a QR to the backend's `KYRA_CONTEXT_URL`. Without that setting it shows the
+  and claim your tokens now" and a QR to the backend's `KYRA_CONTEXT_URL`; during a visit the link ends
+  `?visit=<claim code>` (the backend's session token), so KYRA Context can tell which visit claims. Without that setting it shows the
   visit's own results QR instead (a temporary page of the undertone, colours, fit notes and any look taken
   home, backend `POST …/results`); before the photo, it says the results come after it.
-- **Alternatives** for one piece (`kyraApi.alternatives`, backend `GET …/alternatives`): other garments from the
-  wardrobe dataset, best match first, each with a 0–100 match and a short why. For the Suggestions screen's
-  "tap a piece" design (not built into a screen yet). No brand or price: the dataset has none.
+- **Alternatives** for one piece (`kyraApi.alternatives`, backend `GET …/alternatives`, `hooks/useAlternatives.js`):
+  other garments from the wardrobe dataset, best match first, each with a 0–100 match and a short why. Used by
+  Suggestions (tap a piece) and the shop's Alternatives screen (`screens/shop/AlternativesScreen`, from "More
+  options" on Suggestion to buy), which falls back to placeholder examples without the wardrobe and says so.
+  No brand or price: the dataset has none. A % Match is shown only when the backend scored the piece.
+- **Exit** (the bin, from Suggestions on): "Your privacy matters to us." (`components/PrivacyExitDialog.jsx`,
+  Figma Component 79/80): Keep Info closes it, Delete my data ends the visit (Bye). The shop screens use it too.
+- **Back:** the header's arrow is the way back; the newer screens have no separate Back button at the bottom.
 - **Shop** (on by default; `VITE_SHOP_DEMO=false` turns it off): the friend's products, cart, filter, checkout
   and piece edits. The cart is in the header on every screen from the photo onwards (`hooks/useCartTool.js`).
   Prices, sizes, brands and stock are placeholders (`src/data/shopPlaceholders.js`) until a real feed exists.

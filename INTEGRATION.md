@@ -183,8 +183,9 @@ events carry `holdMs` (how long to hold) next to `heldMs` (held so far).
    - `POST …/next` (another look), `…/rate {round, option, rating}`, `…/keep {round, option}` (returns a QR code
      and link), `…/redesign {feedback?}`, `…/profile {skinUndertone?…}` (correct the profile),
      `…/profile/confirm`, `DELETE …` (done, forget me).
-   - `POST …/results` ("Your results": a QR to a temporary page of the visit's undertone, colours, fit notes and any look taken home; like `keep`, private link, `KEEP_HOURS`). The account screen shows it when `KYRA_CONTEXT_URL` isn't set; with it, `GET /api/v2/kyra-context` gives that page's QR.
+   - `POST …/results` ("Your results": a QR to a temporary page of the visit's undertone, colours, fit notes and any look taken home; like `keep`, private link, `KEEP_HOURS`). The account screen shows it when `KYRA_CONTEXT_URL` isn't set; with it, `GET /api/v2/kyra-context?session=<id>` gives that page's QR, its link ending `?visit=<the visit's claim code>` (the session token).
    - `GET …/alternatives?round=&option=&piece=` (other wardrobe garments for one piece of an outfit, each with a 0–100 match for this visitor and a short why; `{ available: false }` without the wardrobe dataset).
+   - `POST …/mix` (`{ round, picks }`: each pick an option number, or `{ wardrobeId }` for an alternative, so a swapped piece can be tried on).
    - Gestures (thumbs up, thumbs down, victory) are handled by the backend and also arrive as events.
 
 Minimal version:

@@ -157,7 +157,8 @@ export function productFromItem(item, { lookKey = "look", index = 0 } = {}) {
     sizes: UK_SIZES,
     outOfStockSizes,
     stock,
-    match: item?.match != null ? Number(item.match) : 76 + (seed % 22),
+    // Only a real score (the backend's % Match for a wardrobe piece): never a made-up one.
+    match: item?.match != null && Number.isFinite(Number(item.match)) ? Number(item.match) : null,
     iconKey: categoryIcon(category),
     placeholder: PLACEHOLDER_CATALOGUE,
   };
@@ -280,6 +281,9 @@ export function normalizeAlternativeProduct(raw, baseProduct, { lookKey = "look"
     outOfStockSizes: Array.isArray(raw?.outOfStockSizes) ? raw.outOfStockSizes : [],
     stock: raw?.stock != null ? Number(raw.stock) : fallback.stock || 1,
     replacesProductId: baseProduct?.id || raw?.replacesProductId || null,
-    placeholder: false,
+    // A real garment from the wardrobe, but its brand, price, sizes and stock are still the shop demo's
+    // (the wardrobe has none of them).
+    fromWardrobe: true,
+    placeholder: PLACEHOLDER_CATALOGUE,
   };
 }

@@ -12,7 +12,8 @@ import "./AccountScreen.css";
  * late November), with the short header ("constant": back and the star).
  *
  * With KYRA_CONTEXT_URL set on the backend: "Discover KYRA Context and claim your tokens now.", its QR,
- * and "Scan the QR code to experience the demo." Without it, the same layout shows the visit's own
+ * and "Scan the QR code to experience the demo." During a visit the link ends ?visit=<claim code> (GET
+ * /api/v2/kyra-context?session=<id>). Without KYRA_CONTEXT_URL, the same layout shows the visit's own
  * results QR (POST /api/v2/sessions/:id/results: undertone, colours, fit notes, and a look only if the
  * visitor took it home; private link, deleted after KEEP_HOURS), so that page stays reachable now that the
  * header has no profile icon.
@@ -66,16 +67,19 @@ export default function AccountScreen() {
   const [qr, setQr] = useState(null);
   const [error, setError] = useState("");
 
+  // During a visit the QR carries its claim code (the backend's session token), so KYRA Context knows
+  // which visit claims its tokens; with no visit, the plain link.
+  const visitId = session && phase !== "none" && phase !== "ended" ? session.id : null;
   useEffect(() => {
     let live = true;
     kyraApi
-      .kyraContext()
+      .kyraContext(visitId)
       .then((answer) => live && setContext(answer?.url ? answer : null))
       .catch(() => live && setContext(null));
     return () => {
       live = false;
     };
-  }, []);
+  }, [visitId]);
 
   useEffect(() => {
     if (context !== null || !ready || qr) return undefined;

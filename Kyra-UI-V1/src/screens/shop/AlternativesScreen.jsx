@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Dialog from "../../components/Dialog.jsx";
 import FigmaProductCard, { withLook } from "../../components/FigmaProductCard.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
+import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import PositionBar from "../../components/PositionBar.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
@@ -12,7 +13,7 @@ import { useAlternatives } from "../../hooks/useAlternatives.js";
 import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
 import { useToast } from "../../hooks/useToast.js";
-import { EDIT_LOOK_PATH, FILTER_PATH, RESULTS_PATH, SHOP_PATH } from "../../lib/shopRoutes.js";
+import { BYE_PATH, EDIT_LOOK_PATH, FILTER_PATH } from "../../lib/shopRoutes.js";
 import { activeOption, DEFAULT_PRICE_RANGE, editsForLook, keyOf } from "../../state/sessionReducer.js";
 import "./shop.css";
 import "./figma-shop.css";
@@ -24,7 +25,8 @@ const SWIPE_PX = 80;
 
 /**
  * Swipe alternatives: swipe through other products for a single piece, each with its product card
- * and the segmented position bar. Uses placeholder products until Half A's endpoint is ready.
+ * and the position bar. Live garments from the wardrobe (GET .../alternatives) when the mirror has it, else
+ * placeholder examples (said so under the bar). Back: the header's arrow.
  */
 export default function AlternativesScreen() {
   const navigate = useNavigate();
@@ -75,8 +77,6 @@ export default function AlternativesScreen() {
   const move = (by) => setIndex((i) => Math.min(visible.length - 1, Math.max(0, i + by)));
   const choose = (patch) => current && setPicks((all) => ({ ...all, [current.id]: { ...pick, ...patch } }));
 
-  const backToPiece = () => navigate(SHOP_PATH, { state: { pieceIndex } });
-
   const selectPiece = () => {
     setMenu(false);
     if (!current || !lookKey) return;
@@ -86,7 +86,7 @@ export default function AlternativesScreen() {
     }
     editPiece({ key: lookKey, category: current.category, product: current });
     showToast("Piece updated");
-    navigate(SHOP_PATH, { state: { pieceIndex } });
+    navigate(-1); // back to Suggestion to buy, on the same piece (it opened this screen)
   };
 
   const add = () => {
@@ -159,7 +159,6 @@ export default function AlternativesScreen() {
             <div className="fpc-buttons" style={{ position: "static", alignItems: "center" }}>
               {isFiltered && <OptionCard label="Clear filters" width="w840" onClick={clearFilters} />}
               <OptionCard label="Edit filters" width="w840" onClick={() => navigate(FILTER_PATH)} />
-              <OptionCard label="Back to piece" width="w840" onClick={backToPiece} />
             </div>
           </div>
         ) : (
@@ -211,12 +210,12 @@ export default function AlternativesScreen() {
               label="Alternative position"
             />
             <p className="fpc-note" style={{ top: CARD_TOP + 1384 }} aria-live="polite">
-              {at + 1} of {visible.length} · {source === "api" ? "Live alternatives" : "Placeholder alternatives"}
+              {at + 1} of {visible.length} ·{" "}
+              {source === "api" ? "From the wardrobe · prices, brands and stock are placeholders" : "Examples only, not real products"}
             </p>
 
             <div className="fpc-buttons" style={{ top: BUTTONS_TOP }}>
               <OptionCard label="Select this piece" width="w840" onClick={selectPiece} />
-              <OptionCard label="Back to piece" width="w840" onClick={backToPiece} />
             </div>
           </>
         )}
@@ -288,17 +287,7 @@ export default function AlternativesScreen() {
           <p>We are sorry to inform that the item is out of stock</p>
         </Dialog>
       )}
-      {exitOpen && (
-        <Dialog
-          title="Exit"
-          actions={[
-            { label: "Continue shopping", onClick: () => setExitOpen(false) },
-            { label: "Exit", onClick: () => navigate(RESULTS_PATH) },
-          ]}
-        >
-          <p>Are you sure you want to exit?</p>
-        </Dialog>
-      )}
+      {exitOpen && <PrivacyExitDialog onKeep={() => setExitOpen(false)} onDelete={() => navigate(BYE_PATH, { replace: true })} />}
     </div>
   );
 }

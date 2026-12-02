@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Dialog from "../../components/Dialog.jsx";
-import FigmaProductCard, { withLook } from "../../components/FigmaProductCard.jsx";
+import { backendUrl } from "../../api/kyraClient.js";
 import KyraLoader from "../../components/KyraLoader.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
+import PositionBar from "../../components/PositionBar.jsx";
+import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
 import { SHOP_DEMO, SKIP_TRYON } from "../../config.js";
 import { useKyraSession } from "../../context/KyraSessionContext.jsx";
-import { firstAvailableSize, productFromItem } from "../../data/shopPlaceholders.js";
+import { firstAvailableSize, formatPrice, productFromItem } from "../../data/shopPlaceholders.js";
 import { useAlternatives } from "../../hooks/useAlternatives.js";
 import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { useToast } from "../../hooks/useToast.js";
 import { flatLay } from "../../lib/flatLay.js";
-import { addLookToCart } from "../../lib/lookCart.js";
-import { pickableRounds, pieceRows, picksSummary, togglePick } from "../../lib/mixPicker.js";
-import { ALTERNATIVES_PATH, BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
-import { editsForLook, isDesigning, keyOf } from "../../state/sessionReducer.js";
+import { carouselOutfits, firstOfRound, isolationList, MIX_PIECES, swappedItems, tryOnRequest } from "../../lib/outfitCarousel.js";
+import { BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
+import { isDesigning, keyOf } from "../../state/sessionReducer.js";
 import "./SuggestionsScreen.css";
 
 const icon = (name) => `${import.meta.env.BASE_URL}assets/icons/${name}`;
@@ -43,11 +43,11 @@ function isLight(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55;
 }
 const categoryOf = (item) => CATEGORY[item.category] || { label: item.category || "Piece", icon: "tops.png" };
+const cap = (text) => (text ? String(text)[0].toUpperCase() + String(text).slice(1) : "");
 
 /**
- * One piece of the outfit as a card: its colour swatch in place of a product photo (the backend has
- * no product images), then what it is. Figma: the "suggestion cards" items (2043:8144); styled like the
- * design's info cards until the Cart frames (export-2) give the exact item card.
+ * One piece of the outfit as a card: its colour swatch, then what it is (the try-on screen's text-only and
+ * failed views list the look this way).
  */
 export function ItemCard({ item }) {
   const category = categoryOf(item);
@@ -78,39 +78,7 @@ export function ItemCard({ item }) {
   );
 }
 
-// The outfit area's top left on the screen (.suggest__outfit): flat lay boxes are given in screen px.
-const OUTFIT_LEFT = 124;
-const OUTFIT_TOP = 718;
-
-/**
- * The outfit as a flat lay of product photos, placed as in Figma's Suggestion frame (lib/flatLay.js).
- * photoFor(index): the piece's product photo, or null until it's made (or when photos are off): then the
- * piece shows as its colour with its category icon and name, in the same place.
- */
-export function FlatLay({ items, photoFor = () => null }) {
-  return (
-    <span className="flatlay">
-      {flatLay(items).map(({ item, index, slot, box }) => {
-        const url = photoFor(index);
-        const style = { left: box.left - OUTFIT_LEFT, top: box.top - OUTFIT_TOP, width: box.width, height: box.height };
-        return (
-          <span key={`${index}-${item.name}`} className={`flatlay__piece flatlay__piece--${slot}`} style={style}>
-            {url ? (
-              <img className="flatlay__photo" src={url} alt={`${item.colorName ? `${item.colorName} ` : ""}${item.name}`} />
-            ) : (
-              <span className={`flatlay__tile${isLight(item.hex) ? " flatlay__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
-                <img src={icon(categoryOf(item).icon)} alt="" />
-                <span className="flatlay__name">{item.name}</span>
-              </span>
-            )}
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
-/** The outfit's pieces as cards (also the try-on screen's text-only and failed views). */
+/** The outfit's pieces as cards (the try-on screen's text-only and failed views). */
 export function OutfitItems({ items }) {
   return (
     <ul className="suggest__items">
@@ -121,200 +89,194 @@ export function OutfitItems({ items }) {
   );
 }
 
-/** One choice in a row: the piece's product photo (or its colour with the category icon), name and colour. */
-function PieceCard({ choice, category, picked, dimmed, photo, onPick, onInspect, draggable }) {
-  const { item } = choice;
+// lib/flatLay.js has the export-2 frame's boxes (the outfit from y 731); the late-November Suggestion frame
+// (2440:14516) draws the same flat lay 264px higher, just under the position bar.
+const LAY_SHIFT = -264;
+
+/** A piece's picture, or its colour with its category icon and name until the picture is made. */
+function PiecePicture({ item, url }) {
+  return url ? (
+    <img className="flatlay__photo" src={url} alt="" />
+  ) : (
+    <span className={`flatlay__tile${isLight(item.hex) ? " flatlay__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
+      <img src={icon(categoryOf(item).icon)} alt="" />
+      <span className="flatlay__name">{item.name}</span>
+    </span>
+  );
+}
+
+/**
+ * The outfit as a flat lay (lib/flatLay.js), each piece a button: tap it to isolate it. photoFor(index):
+ * the piece's picture or null. isolated: the category on its own (the rest fades, and it isn't drawn here).
+ */
+export function FlatLay({ items, photoFor = () => null, onPiece = null, isolated = null, draggable = false }) {
   return (
-    <div className="mix__card-wrap">
-      <button
-        type="button"
-        className={`mix__card${picked ? " mix__card--picked" : ""}${dimmed ? " mix__card--dimmed" : ""}`}
-        aria-pressed={picked}
-        aria-label={`${categoryOf(item).label} from outfit ${choice.option}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`}
-        data-piece={`${category}:${choice.option}`}
-        data-pinch-drag={draggable ? "" : undefined}
-        onClick={onPick}
-      >
-        {photo ? (
-          <img className="mix__photo" src={photo} alt="" />
-        ) : (
-          <span className={`mix__tile${isLight(item.hex) ? " mix__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
-            <img src={icon(categoryOf(item).icon)} alt="" />
+    <div className={`flatlay${isolated ? " flatlay--faded" : ""}`} aria-hidden={isolated ? "true" : undefined}>
+      {flatLay(items).map(({ item, index, slot, box }) => {
+        const style = { left: box.left, top: box.top + LAY_SHIFT, width: box.width, height: box.height };
+        const label = `${categoryOf(item).label}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`;
+        if (item.category === isolated) return null;
+        return (
+          <button
+            key={`${index}-${item.name}`}
+            type="button"
+            className={`flatlay__piece flatlay__piece--${slot}`}
+            style={style}
+            aria-label={label}
+            data-piece={item.category}
+            data-pinch-drag={draggable ? "" : undefined}
+            onClick={() => onPiece?.(item.category, index)}
+            tabIndex={isolated ? -1 : undefined}
+          >
+            <PiecePicture item={item} url={photoFor(index)} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The Figma chevron ("iconamoon:arrow-up-2-bold", 46 x 74): a grey 15 x 31 V. */
+function Chevron({ side, onClick, disabled, label, top }) {
+  return (
+    <button type="button" className={`suggest__arrow suggest__arrow--${side}`} style={{ top }} onClick={onClick} disabled={disabled} aria-label={label}>
+      <svg width="46" height="74" viewBox="0 0 46 74" aria-hidden="true">
+        <path d={side === "left" ? "M29.5 21.5 L17 37 L29.5 52.5" : "M16.5 21.5 L29 37 L16.5 52.5"} fill="none" stroke="#8f8f8f" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * The isolated piece's card (Figma "Edit outfit": "top after click", the card above the piece): brand, name
+ * and price, chips, the cart, the "why", "Pairs with" and % Match. The wardrobe has no brands or prices: they
+ * show only in the shop demo, as its placeholders (said so under the bar). % Match only when it is real.
+ */
+export function PieceInfoCard({ piece, onCart = null }) {
+  const tags = [piece.material && `Material : ${cap(piece.material)}`, piece.fit && `Fit : ${cap(piece.fit)}`, piece.colorName && `Colour : ${piece.colorName}`].filter(Boolean);
+  return (
+    <article className="piece-card">
+      <div className="piece-card__head">
+        <div>
+          {piece.brand && <span className="piece-card__brand">{piece.brand}</span>}
+          <h2 className="piece-card__name">{piece.name}</h2>
+        </div>
+        {piece.price != null && <span className="piece-card__price">{formatPrice(piece.price)}</span>}
+      </div>
+      <div className="piece-card__row">
+        <ul className="piece-card__tags">
+          {tags.map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
+        </ul>
+        {onCart && (
+          <button type="button" className="piece-card__cart" onClick={onCart} aria-label={`Add ${piece.name} to cart`}>
+            <img src={icon("header-cart.svg")} alt="" />
+          </button>
+        )}
+      </div>
+      {piece.quote && <p className="piece-card__quote">“{piece.quote}”</p>}
+      <div className="piece-card__foot">
+        {piece.pairs?.length > 0 && (
+          <div className="piece-card__pairs">
+            <span>Pairs with</span>
+            <ul>
+              {piece.pairs.slice(0, 6).map((pair, i) => (
+                <li key={`${pair.category}-${i}`} title={pair.name} style={{ background: pair.hex || "#777" }} className={isLight(pair.hex) ? "piece-card__pair--light" : undefined}>
+                  <img src={icon(categoryOf(pair).icon)} alt={pair.name} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {piece.match != null && (
+          <span className="piece-card__match" aria-label={`${Math.round(piece.match)}% match`}>
+            <b>{Math.round(piece.match)}%</b>
+            Match
           </span>
         )}
-        <span className="mix__name">{item.name}</span>
-        {item.colorName && (
-          <span className="mix__colour">
-            <i style={{ background: item.hex }} />
-            {item.colorName}
-          </span>
-        )}
-        {picked && <img className="mix__tick" src={icon("tick.svg")} alt="" width="56" height="56" />}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * The isolated piece (Figma "item isolation" and "Swipe left and right", 2429:13983): its card, the piece
+ * big, and the position bar for its alternatives. list: [the piece now in the outfit, ...alternatives].
+ */
+function Isolation({ list, at, onMove, onCart, onClose, photoRef, loading, note }) {
+  const piece = list[at] || list[0];
+  return (
+    <div className="isolation">
+      <button type="button" className="isolation__backdrop" aria-label="Back to the whole outfit" onClick={onClose} />
+      <div className="isolation__card">
+        <PieceInfoCard piece={piece} onCart={onCart} />
+      </div>
+      <button type="button" ref={photoRef} className="isolation__piece" aria-label={`${piece.name}${onCart ? ": pinch and drag to the cart" : ""}`} data-pinch-drag={onCart ? "" : undefined} onClick={onClose}>
+        <PiecePicture item={piece} url={piece.photoUrl} />
       </button>
-      {onInspect && (
-        <button
-          type="button"
-          className="mix__inspect"
-          aria-label={`View ${item.name} card`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onInspect();
-          }}
-        >
-          i
-        </button>
+      {list.length > 1 && (
+        <>
+          <Chevron side="left" top={1312} label="Previous option" onClick={() => onMove(-1)} disabled={at === 0} />
+          <Chevron side="right" top={1312} label="Next option" onClick={() => onMove(1)} disabled={at >= list.length - 1} />
+        </>
       )}
+      <PositionBar total={list.length} index={at} onSelect={(i) => onMove(i - at)} top={1880} left={124.5} width={831} label="Options for this piece" />
+      <p className="isolation__note" aria-live="polite">
+        {loading ? "Finding other options…" : list.length > 1 ? `${at + 1} of ${list.length} · swipe for other options` : "No other options for this piece on this mirror"}
+        {note && (
+          <>
+            <br />
+            {note}
+          </>
+        )}
+      </p>
     </div>
   );
 }
 
 /**
- * Suggestions as mix and match: three choices each of top, bottom, shoes and accessory (the round's three
- * outfits, lib/mixPicker.js). The visitor picks only what they want to change: a picked choice is
- * highlighted, tapping it again unpicks it, and "Virtual try-on" puts the picks on them; everything not
- * picked stays as they're wearing it.
- *
- * rows: pieceRows(options); picks: { category: option }; photoFor(option, index): product photo or null.
- * set: { at, of } when there is more than one set of outfits (onSet(step) moves between them).
+ * Suggestions (Figma "Suggestion", 2440:14516): one whole outfit at a time, swiped left and right, with the
+ * position bar under the header and the arrows and side shades when there are more outfits that way.
+ * Tapping a piece isolates it (isolation: the props for <Isolation>). Pure: the dev previews use it.
  */
-export function MixView({ rows, picks, onPick, onInspect = null, faded = false, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", photoFor = () => null, header, set = null, onSet = () => {}, gridRef = null, draggable = false }) {
-  const summary = picksSummary(picks, rows);
+export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, isolation = null, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", header, draggable = false }) {
+  const isolated = isolation ? isolation.category : null;
   return (
-    <div className="screen mix">
+    <div className="screen suggest">
       {header}
-      {busy || !rows.length ? (
+      {busy || !items ? (
         <div className="suggest__busy">
-          <KyraLoader label={busy || "Designing your looks"} />
+          <KyraLoader />
           <p className="screen__text suggest__busy-text">{busy || "Kyra is designing your looks…"}</p>
         </div>
       ) : (
-        <div className={`mix__content${faded ? " mix__content--faded" : ""}`} inert={faded ? "" : undefined}>
-          <h1 className="title title--h4">Build your look</h1>
-          <p className="mix__lede">Pick the pieces you’d like to try. Anything you skip stays as you’re wearing it.</p>
-          {set && (
-            <div className="mix__sets">
-              <button type="button" className="mix__set-arrow" aria-label="Previous set" disabled={set.at === 0} onClick={() => onSet(-1)}>
-                <img src={icon("arrow-left.svg")} alt="" width="56" height="56" />
-              </button>
-              <span>
-                Set {set.at + 1} of {set.of}
-              </span>
-              <button type="button" className="mix__set-arrow" aria-label="Next set" disabled={set.at >= set.of - 1} onClick={() => onSet(1)}>
-                <img src={icon("arrow-right.svg")} alt="" width="56" height="56" />
+        <>
+          {!isolated && <PositionBar total={total} index={at} onSelect={(i) => onMove(i - at)} top={337} left={124.5} width={831} label="Outfits" />}
+          {!isolated && at > 0 && <span className="suggest__shade suggest__shade--left" aria-hidden="true" />}
+          {!isolated && at < total - 1 && <span className="suggest__shade suggest__shade--right" aria-hidden="true" />}
+          <div className="suggest__outfit">
+            <FlatLay items={items} photoFor={photoFor} onPiece={onPiece} isolated={isolated} draggable={draggable} />
+          </div>
+          {!isolated && total > 1 && (
+            <>
+              <Chevron side="left" top={1016} label="Previous outfit" onClick={() => onMove(-1)} disabled={at === 0} />
+              <Chevron side="right" top={1016} label="Next outfit" onClick={() => onMove(1)} disabled={at >= total - 1} />
+            </>
+          )}
+          {isolation ? (
+            <Isolation {...isolation} />
+          ) : (
+            <div className="suggest__actions">
+              <p className="suggest__hint">Tap a piece to see it on its own and swipe through other options.</p>
+              <OptionCard label="Try this on" width="w840" onClick={onTryOn} />
+              {onSkipTryOn && <OptionCard label="Skip try-on, just show my outfit" width="w840" onClick={onSkipTryOn} />}
+              <button type="button" className="outline-button suggest__more" onClick={onMore} disabled={more !== "Show me new outfits"}>
+                {more}
               </button>
             </div>
           )}
-          <div className="mix__rows" ref={gridRef}>
-            {rows.map((row) => (
-              <section key={row.category} className="mix__row" aria-label={row.label}>
-                <h2 className="mix__row-title">
-                  {row.label}
-                  {picks[row.category] == null && <span> · keeping yours</span>}
-                </h2>
-                <div className="mix__choices">
-                  {row.choices.map((choice) => (
-                    <PieceCard
-                      key={`${row.category}-${choice.option}`}
-                      choice={choice}
-                      category={row.category}
-                      picked={picks[row.category] === choice.option}
-                      dimmed={picks[row.category] != null && picks[row.category] !== choice.option}
-                      photo={photoFor(choice.option, choice.index)}
-                      onPick={() => onPick(row.category, choice.option)}
-                      onInspect={onInspect ? () => onInspect(row.category, choice) : null}
-                      draggable={draggable}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-          <p className="mix__summary" aria-live="polite">
-            {summary ? `Trying on: ${summary}` : "Tap a piece to pick it"}
-          </p>
-          <OptionCard label="Virtual try-on" width="w840" disabled={!summary} onClick={onTryOn} />
-          {onSkipTryOn && (
-            <button type="button" className="outline-button mix__more" onClick={onSkipTryOn} disabled={!summary}>
-              Skip try-on, just show my outfit
-            </button>
-          )}
-          <button type="button" className="outline-button mix__more" onClick={onMore} disabled={Boolean(busy)}>
-            {more}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Faded-background product card overlay when a piece is tapped/inspected on Suggestions. */
-function PieceOverlay({ sessionId, round, option, item, index, photoUrl, edits, onAddToCart, onAlternatives, onClose }) {
-  const photoRef = useRef(null);
-  const [qty, setQty] = useState(1);
-  const [size, setSize] = useState(null);
-  const [qtyOpen, setQtyOpen] = useState(false);
-  const [sizeOpen, setSizeOpen] = useState(false);
-  const lookKey = keyOf(round, option.option);
-  const base = edits?.[item.category]
-    ? { ...edits[item.category], category: item.category }
-    : productFromItem(item, { lookKey, index });
-  const { current: liveCurrent } = useAlternatives({ sessionId, round, option, piece: base, lookKey });
-  const product = withLook(liveCurrent || base, option, photoUrl || liveCurrent?.photoUrl || base.photoUrl);
-  const chosenSize = size || firstAvailableSize(product);
-
-  usePinchDrop(photoRef, (target) => {
-    if (target === "cart") onAddToCart(product, { size: chosenSize, qty });
-    else if (target === "bin") onClose();
-  });
-
-  return (
-    <div className="piece-overlay" role="dialog" aria-modal="true" aria-label={`${product.name} details`}>
-      <button type="button" className="piece-overlay__backdrop" aria-label="Close product card" onClick={onClose} />
-      <div style={{ position: "absolute", top: 160, left: 0, width: 1080 }}>
-        <FigmaProductCard
-          product={product}
-          qty={qty}
-          size={chosenSize}
-          photoRef={photoRef}
-          onPhoto={() => onAddToCart(product, { size: chosenSize, qty })}
-          onQty={() => setQtyOpen(true)}
-          onSize={() => setSizeOpen(true)}
-        />
-      </div>
-      <div className="fpc-buttons" style={{ top: 1750 }}>
-        {SHOP_DEMO && <OptionCard label="Add to cart" width="w840" onClick={() => onAddToCart(product, { size: chosenSize, qty })} />}
-        {SHOP_DEMO && <OptionCard label="Swipe alternatives" width="w840" onClick={() => onAlternatives(product)} />}
-        <button type="button" className="outline-button mix__more" onClick={onClose}>
-          Back
-        </button>
-      </div>
-      {qtyOpen && (
-        <Dialog
-          title="Quantity"
-          actions={Array.from({ length: Math.max(1, Math.min(5, product.stock || 1)) }, (_, i) => ({
-            label: String(i + 1),
-            onClick: () => {
-              setQty(i + 1);
-              setQtyOpen(false);
-            },
-          }))}
-        />
-      )}
-      {sizeOpen && (
-        <Dialog
-          title="Size"
-          actions={product.sizes.map((s) => {
-            const unavailable = (product.outOfStockSizes || []).includes(s);
-            return {
-              label: unavailable ? `${s} · Out of stock` : s,
-              disabled: unavailable,
-              onClick: () => {
-                setSize(s);
-                setSizeOpen(false);
-              },
-            };
-          })}
-        />
+        </>
       )}
     </div>
   );
@@ -323,69 +285,126 @@ function PieceOverlay({ sessionId, round, option, item, index, photoUrl, edits, 
 export default function SuggestionsScreen() {
   const navigate = useNavigate();
   const session = useResultsSession();
-  const { state, redesigning, tryMix, redesign, addToCart } = useKyraSession();
-  const gridRef = useRef(null);
+  const { state, redesigning, tryOn, tryMix, redesign, addToCart } = useKyraSession();
   const { toast, showToast } = useToast();
   const [exitOpen, setExitOpen] = useState(false);
   const [asked, setAsked] = useState(false); // new outfits on their way
-  const [picksBySet, setPicksBySet] = useState({}); // round -> { category: option }
-  const [inspected, setInspected] = useState(null); // { option, item, index, round }
-  const sets = pickableRounds(session);
-  const [setAt, setSetAt] = useState(null); // null: the newest set
-  const at = setAt == null ? sets.length - 1 : Math.min(setAt, sets.length - 1);
-  const round = sets[at] ?? null;
-  const options = (round != null && session?.rounds[round]) || [];
-  const rows = pieceRows(options);
-  const picks = picksBySet[round] || {};
+  const [atChoice, setAtChoice] = useState(null); // null: the newest set's first outfit
+  const [swapsByOutfit, setSwapsByOutfit] = useState({}); // "round.option" -> { category: alternative }
+  const [isolated, setIsolated] = useState(null); // { category, index } of the piece on its own
+  const [isoAt, setIsoAt] = useState(0);
+  const photoRef = useRef(null);
+  const dragStart = useRef(null);
 
-  // A new set arrives (Show me new outfits): open it.
-  const newest = sets[sets.length - 1];
+  const list = carouselOutfits(session);
+  const newest = list.length ? list[list.length - 1].round : null;
+  const at = list.length ? Math.min(Math.max(0, atChoice ?? firstOfRound(list, newest)), list.length - 1) : 0;
+  const entry = list[at] || null;
+  const key = entry ? keyOf(entry.round, entry.option) : null;
+  const swaps = (key && swapsByOutfit[key]) || {};
+  const items = entry ? swappedItems(entry.outfit, swaps) : null;
+
+  // A new set arrives (Show me new outfits): open its first outfit.
   useEffect(() => {
-    setSetAt(null);
+    setAtChoice(null);
     setAsked(false);
   }, [newest]);
 
-  // Product photos for all three outfits (hooks in a fixed number).
-  const photos = [useProductPhotos(options[0] ? { ...options[0], round } : null), useProductPhotos(options[1] ? { ...options[1], round } : null), useProductPhotos(options[2] ? { ...options[2], round } : null)];
-  const photoFor = (option, index) => photos[options.findIndex((o) => o.option === option)]?.(index) ?? null;
+  const photos = useProductPhotos(entry ? { ...entry.outfit, round: entry.round } : null);
+  const photoFor = (index) => {
+    const item = items?.[index];
+    if (item?.swapped) return item.image ? backendUrl(item.image) : null;
+    return photos(index);
+  };
 
-  const step = (by) => sets.length > 1 && setSetAt(Math.min(sets.length - 1, Math.max(0, at + by)));
-  // Hand swipes move between sets of outfits, when there is more than one.
-  useHandSwipe((direction) => !exitOpen && !inspected && step(direction === "right" ? 1 : -1));
+  // The isolated piece and its alternatives (live wardrobe garments only: a swap has to be wearable).
+  const original = isolated && entry ? entry.outfit.items[isolated.index] : null;
+  const base = original ? productFromItem(original, { lookKey: key, index: isolated.index }) : null;
+  const { alternatives, current, loading } = useAlternatives({
+    sessionId: session?.id,
+    round: entry?.round,
+    option: entry?.outfit,
+    piece: base,
+    lookKey: key,
+    placeholders: false,
+  });
+  const isoList = base ? isolationList({ ...base, photoUrl: photos(isolated.index) }, current && { ...current, photoUrl: photos(isolated.index) || current.photoUrl }, alternatives) : [];
+  const isoIndex = Math.min(isoAt, Math.max(0, isoList.length - 1));
 
-  // Shop demo: a piece pinched and dragged onto the cart goes in (placeholder product); onto the bin, it's unpicked.
+  // Opening a piece: start on what's in the outfit now (a piece swapped earlier, if it's in the list).
   useEffect(() => {
-    const listener = async (e) => {
+    if (!isolated) return;
+    const swap = swaps[isolated.category];
+    const found = swap ? isoList.findIndex((p) => p.wardrobeId === swap.wardrobeId) : 0;
+    setIsoAt(found > 0 ? found : 0);
+  }, [isolated?.category, key, isoList.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const designing = isDesigning(state.session, redesigning);
+
+  const moveOutfit = (by) => {
+    if (!list.length) return;
+    setIsolated(null);
+    setAtChoice(Math.min(list.length - 1, Math.max(0, at + by)));
+  };
+  // Swiping in isolation: the option swiped to takes the piece's place in the outfit (the first is the original).
+  const moveOption = (by) => {
+    if (!isolated || isoList.length < 2) return;
+    const next = Math.min(isoList.length - 1, Math.max(0, isoIndex + by));
+    setIsoAt(next);
+    setSwapsByOutfit((all) => {
+      const mine = { ...(all[key] || {}) };
+      if (next === 0) delete mine[isolated.category];
+      else mine[isolated.category] = isoList[next];
+      return { ...all, [key]: mine };
+    });
+  };
+  const move = (by) => (isolated ? moveOption(by) : moveOutfit(by));
+
+  const modal = exitOpen;
+  useHandSwipe((direction) => !modal && move(direction === "right" ? 1 : -1));
+
+  const addPiece = (piece) => {
+    const product = { ...productFromItem(piece, { lookKey: key, index: isolated?.index ?? 0 }), ...(piece.wardrobeId ? { id: `wardrobe:${piece.wardrobeId}`, wardrobeId: piece.wardrobeId } : {}), photoUrl: piece.photoUrl || null };
+    if (!product.stock) {
+      showToast("This piece is out of stock", "error");
+      return;
+    }
+    addToCart(product, { size: firstAvailableSize(product), qty: 1 });
+    showToast("Added to cart");
+  };
+  const isoPiece = isoList[isoIndex] || null;
+  usePinchDrop(photoRef, (target) => {
+    if (target === "cart" && SHOP_DEMO && isoPiece) addPiece(isoPiece);
+    else if (target === "bin") setIsolated(null);
+  });
+
+  // A piece of the outfit pinched and dragged onto the cart goes in (shop demo).
+  useEffect(() => {
+    const listener = (e) => {
       const card = e.target instanceof Element ? e.target.closest("[data-piece]") : null;
-      if (!SHOP_DEMO || !card || !gridRef.current?.contains(card)) return;
-      const [category, optionText] = card.getAttribute("data-piece").split(":");
-      const option = options.find((o) => o.option === Number(optionText));
-      const index = option?.items.findIndex((item) => item.category === category) ?? -1;
-      if (!option || index < 0) return;
-      if (e.detail?.target === "cart") {
-        const added = await addLookToCart({ option: { ...option, round, items: [option.items[index]] }, shop: state.shop, addToCart, photoFor: () => photoFor(option.option, index) });
-        showToast(added ? "Added to cart" : "This piece is out of stock");
-      } else if (e.detail?.target === "bin" && picks[category] === option.option) {
-        setPicksBySet((all) => ({ ...all, [round]: togglePick(picks, category, option.option) }));
-      }
+      if (!SHOP_DEMO || !card || !items || e.detail?.target !== "cart") return;
+      const index = items.findIndex((item) => item.category === card.getAttribute("data-piece"));
+      if (index >= 0) addPiece({ ...items[index], photoUrl: photoFor(index) });
     };
     document.addEventListener("pinchdrop", listener);
     return () => document.removeEventListener("pinchdrop", listener);
   });
 
-  if (!session) return null;
-  const designing = isDesigning(state.session, redesigning);
-
-  const tryOn = async () => {
-    if (round == null || !Object.keys(picks).length) return;
-    const look = await tryMix(round, picks);
-    if (look) navigate(LOOK_PATH);
-    else showToast("Please try again", "error");
-  };
-  // "Skip try-on": the same look, shown as a list of pieces with no picture (no OpenAI call).
-  const skipTryOn = async () => {
-    if (round == null || !Object.keys(picks).length) return;
-    const look = await tryMix(round, picks, { skipTryOn: true });
+  const putOn = async ({ skipTryOn = false } = {}) => {
+    if (!entry) return;
+    const request = tryOnRequest(entry, swaps);
+    let look = null;
+    if (request.kind === "none") {
+      showToast("That swap can’t be tried on with this outfit", "error");
+      return;
+    }
+    if (request.kind === "outfit" && !skipTryOn) {
+      look = await tryOn(entry.round, entry.option);
+    } else {
+      // Skip try-on with nothing swapped: every piece of this outfit, which the backend shows as the outfit itself.
+      const picks = request.kind === "mix" ? request.picks : Object.fromEntries(entry.outfit.items.filter((i) => MIX_PIECES.includes(i.category)).map((i) => [i.category, entry.option]));
+      look = await tryMix(entry.round, picks, { skipTryOn });
+    }
     if (look) navigate(LOOK_PATH);
     else showToast("Please try again", "error");
   };
@@ -399,41 +418,56 @@ export default function SuggestionsScreen() {
     }
   };
 
-  const inspectPiece = (category, choice) => {
-    const option = options.find((o) => o.option === choice.option);
-    if (!option) return;
-    setInspected({ option, item: choice.item, index: choice.index, round });
+  // A finger drag left or right does what a hand swipe does.
+  const onPointerDown = (event) => {
+    dragStart.current = event.clientX;
   };
-  const addInspectedToCart = (product, { size, qty }) => {
-    if (!product.stock) {
-      showToast("This piece is out of stock", "error");
-      return;
-    }
-    addToCart(product, { size, qty });
-    showToast("Added to cart");
+  const onPointerUp = (event) => {
+    const start = dragStart.current;
+    dragStart.current = null;
+    if (start == null || modal) return;
+    const scale = event.currentTarget.getBoundingClientRect().width / event.currentTarget.offsetWidth || 1;
+    const delta = (event.clientX - start) / scale;
+    if (Math.abs(delta) > 80) move(delta < 0 ? 1 : -1);
   };
 
+  const shopNote = SHOP_DEMO && isoPiece?.price != null ? "Prices and brands are placeholders" : "";
+  const isolation =
+    isolated && isoPiece
+      ? {
+          category: isolated.category,
+          list: isoList.map((p) => (SHOP_DEMO ? p : { ...p, brand: undefined, price: undefined })),
+          at: isoIndex,
+          onMove: moveOption,
+          onCart: SHOP_DEMO ? () => addPiece(isoPiece) : null,
+          onClose: () => setIsolated(null),
+          photoRef,
+          loading,
+          note: shopNote,
+        }
+      : null;
+
+  if (!session) return null;
   return (
-    <div className="suggest-wrap">
-      <div inert={exitOpen || inspected ? "" : undefined}>
-        <MixView
-          rows={rows}
-          picks={picks}
-          onPick={(category, option) => setPicksBySet((all) => ({ ...all, [round]: togglePick(all[round] || {}, category, option) }))}
-          onInspect={inspectPiece}
-          faded={Boolean(inspected)}
-          onTryOn={tryOn}
-          onSkipTryOn={SKIP_TRYON ? skipTryOn : null}
+    <div className="suggest-wrap" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (dragStart.current = null)}>
+      <div inert={exitOpen ? "" : undefined}>
+        <SuggestionsView
+          total={list.length}
+          at={at}
+          onMove={moveOutfit}
+          items={designing && !list.length ? null : items}
+          photoFor={photoFor}
+          onPiece={(category, index) => setIsolated({ category, index })}
+          isolation={isolation}
+          onTryOn={() => putOn()}
+          onSkipTryOn={SKIP_TRYON ? () => putOn({ skipTryOn: true }) : null}
           onMore={more}
           more={designing ? "Designing new outfits…" : "Show me new outfits"}
           busy={asked ? "Designing new outfits…" : ""}
-          photoFor={photoFor}
-          set={sets.length > 1 ? { at, of: sets.length } : null}
-          onSet={step}
-          gridRef={gridRef}
           draggable={SHOP_DEMO}
           header={
             <ShopHeader
+              onBack={isolated ? () => setIsolated(null) : undefined}
               onExit={() => setExitOpen(true)}
               // Pinch and hold on the bin: the hold is the confirmation.
               onExitHold={() => navigate(BYE_PATH, { replace: true })} // Bye ends the visit
@@ -441,43 +475,9 @@ export default function SuggestionsScreen() {
           }
         />
       </div>
-      {inspected && (
-        <PieceOverlay
-          sessionId={session.id}
-          round={inspected.round}
-          option={inspected.option}
-          item={inspected.item}
-          index={inspected.index}
-          photoUrl={photoFor(inspected.option.option, inspected.index)}
-          edits={editsForLook(state.shop, keyOf(inspected.round, inspected.option.option))}
-          onAddToCart={addInspectedToCart}
-          onAlternatives={(product) => {
-            setInspected(null);
-            navigate(ALTERNATIVES_PATH, {
-              state: {
-                round: inspected.round,
-                option: inspected.option.option,
-                pieceIndex: inspected.index,
-                product,
-              },
-            });
-          }}
-          onClose={() => setInspected(null)}
-        />
-      )}
       <Toast toast={toast} />
       {session.actionError && <Toast kind="error">{session.actionError}</Toast>}
-      {exitOpen && (
-        <Dialog
-          title="Exit"
-          actions={[
-            { label: "Keep looking", onClick: () => setExitOpen(false) },
-            { label: "Exit", onClick: () => navigate(BYE_PATH, { replace: true }) }, // Bye ends the visit
-          ]}
-        >
-          <p>Are you sure you want to exit? Your photo and looks will be forgotten.</p>
-        </Dialog>
-      )}
+      {exitOpen && <PrivacyExitDialog onKeep={() => setExitOpen(false)} onDelete={() => navigate(BYE_PATH, { replace: true })} />}
     </div>
   );
 }

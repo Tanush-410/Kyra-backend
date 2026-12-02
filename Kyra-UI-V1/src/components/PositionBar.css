@@ -1,36 +1,41 @@
-/* Segmented position bar aligned to the 850px card at x 113 on the 1080px canvas. */
+/* Figma "drag" (2429:13430): a 1500 x 69 track, so 4.6% as tall as it is long; on the Suggestion frame the
+   bar is the outfit's width (831) and 36 tall. Track #8f8f8f, thumb white, both fully rounded. */
 .posbar {
   position: absolute;
-  left: 113px;
-  width: 850px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  height: 36px;
 }
-
+.posbar__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #8f8f8f;
+  pointer-events: none;
+}
+.posbar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #fff;
+  transition: left 220ms ease;
+}
+/* The tap targets: each item's stretch of the track, taller than the bar so a hand can hit it */
 .posbar__seg {
-  flex: 1;
-  height: 10px;
+  position: absolute;
+  top: -30px;
+  bottom: -30px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: transparent;
   cursor: pointer;
-  transition: background-color 180ms ease, transform 180ms ease;
 }
-
-.posbar__seg.is-active {
-  background: #ffffff;
-}
-
 .posbar__seg:hover,
 .posbar__seg[data-hand-hovered="true"] {
-  outline: 3px solid #e74787;
-  outline-offset: 4px;
+  outline: 4px solid #e74787;
+  outline-offset: -22px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .posbar__seg {
-    transition: none;
-  }
+  .posbar__thumb { transition: none; }
 }

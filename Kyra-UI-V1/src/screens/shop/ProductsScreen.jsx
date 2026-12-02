@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Dialog from "../../components/Dialog.jsx";
 import FigmaProductCard, { withLook } from "../../components/FigmaProductCard.jsx";
 import OptionCard from "../../components/OptionCard.jsx";
+import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import PositionBar from "../../components/PositionBar.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
@@ -12,7 +13,7 @@ import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
 import { useToast } from "../../hooks/useToast.js";
-import { ALTERNATIVES_PATH, EDIT_LOOK_PATH, FILTER_PATH, LOOK_PATH, RESULTS_PATH } from "../../lib/shopRoutes.js";
+import { ALTERNATIVES_PATH, BYE_PATH, EDIT_LOOK_PATH, FILTER_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
 import { activeOption, DEFAULT_PRICE_RANGE, editsForLook, keyOf } from "../../state/sessionReducer.js";
 import "./shop.css";
 import "./figma-shop.css";
@@ -215,17 +216,7 @@ export default function ProductsScreen() {
           <p>We are sorry to inform that the item is out of stock</p>
         </Dialog>
       )}
-      {exitOpen && (
-        <Dialog
-          title="Exit"
-          actions={[
-            { label: "Continue shopping", onClick: () => setExitOpen(false) },
-            { label: "Exit", onClick: () => navigate(RESULTS_PATH) },
-          ]}
-        >
-          <p>Are you sure you want to exit?</p>
-        </Dialog>
-      )}
+      {exitOpen && <PrivacyExitDialog onKeep={() => setExitOpen(false)} onDelete={() => navigate(BYE_PATH, { replace: true })} />}
     </div>
   );
 }

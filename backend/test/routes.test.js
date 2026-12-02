@@ -267,6 +267,11 @@ test('kyra context: the account screen\'s QR leads to KYRA_CONTEXT_URL, or nowhe
   assert.equal(set.unauthorised, 401, 'the kiosk token, like every /api route');
   assert.deepEqual(await qrFor({}).then((r) => r.url), null, 'not set: the screen shows the visit\'s results QR instead');
   assert.equal((await qrFor({ KYRA_CONTEXT_URL: 'javascript:alert(1)' })).url, null, 'only web addresses');
+  const unknown = (await testApp({ env: { API_TOKEN: 'kiosk', KYRA_CONTEXT_URL: 'https://context.example/claim' } })).app;
+  const plain = (await unknown.inject({ url: '/api/v2/kyra-context?session=nope', headers: { authorization: 'Bearer kiosk' } })).json();
+  await unknown.close();
+  assert.equal(plain.url, 'https://context.example/claim', 'an unknown or ended visit: the plain link');
+  assert.equal(plain.visit, undefined);
 });
 
 test('privacy: /privacy is public and says how long a kept look stays', async () => {

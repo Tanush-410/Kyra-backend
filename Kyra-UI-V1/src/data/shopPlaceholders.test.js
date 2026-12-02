@@ -126,6 +126,7 @@ test("normalizeAlternativeProduct adapts Half A endpoint items to the product ca
   assert.equal(normalized.quote, "Balances your shoulder line and matches the warm palette.");
   assert.equal(normalized.pairs.length, 1);
   assert.equal(normalized.replacesProductId, base.id);
-  assert.equal(normalized.placeholder, false);
+  assert.equal(normalized.fromWardrobe, true);
+  assert.equal(normalized.placeholder, true, "its price, brand, sizes and stock are still the demo's");
   assert.deepEqual(normalized.sizes, UK_SIZES);
 });

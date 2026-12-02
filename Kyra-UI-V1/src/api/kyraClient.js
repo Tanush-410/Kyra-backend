@@ -73,7 +73,8 @@ export const kyraApi = {
   privacy: () => request("/api/v2/privacy"),
   /** The account screen's "Discover KYRA Context" QR: { url, qrDataUrl }, or { url: null } when KYRA_CONTEXT_URL
    *  isn't set on the backend (the screen then shows the visit's results QR). */
-  kyraContext: () => request("/api/v2/kyra-context"),
+  // With a visit: the link carries its claim code (KYRA_CONTEXT_URL?visit=<session token>).
+  kyraContext: (sessionId) => request(`/api/v2/kyra-context${sessionId ? `?${new URLSearchParams({ session: sessionId })}` : ""}`),
   /** Other garments for one piece of an outfit (wardrobe dataset), best match first:
    *  { available, piece, current, alternatives: [{ wardrobeId, category, name, colorName, hex, fit, material, image,
    *  thumb, match (0-100), why, pairs: [{ category, name, hex }] }] }. piece: top | bottom | shoes | accessory.

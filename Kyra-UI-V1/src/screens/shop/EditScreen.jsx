@@ -153,9 +153,6 @@ export default function EditScreen() {
               <button type="button" className="shop-button shop-button--ghost" onClick={() => setVariant((current) => current + 1)}>
                 Find something different
               </button>
-              <button type="button" className="shop-button shop-button--ghost" onClick={back}>
-                Back
-              </button>
             </div>
           </>
         )}

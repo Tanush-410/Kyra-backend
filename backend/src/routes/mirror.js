@@ -102,13 +102,19 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
   });
 
   // Mix and match: { round, picks: { top?, bottom?, shoes?, accessory? }, skipTryOn? } (each an option number
-  // of that round). Renders the picked pieces on the visitor; returns { round, option } of the look.
+  // of that round, or { wardrobeId } for one of the piece's alternatives, GET .../alternatives). Renders the
+  // picked pieces on the visitor; returns { round, option } of the look.
   // skipTryOn: true makes the look and shows it as a list of pieces, with no picture (no OpenAI call).
   app.post('/api/v2/sessions/:sessionId/mix', { config: { rateLimit } }, async (request, reply) => {
     const body = request.body || {};
     const picks = {};
     for (const category of ['top', 'bottom', 'shoes', 'accessory']) {
-      const value = Number(body.picks?.[category]);
+      const raw = body.picks?.[category];
+      if (raw && typeof raw === 'object' && typeof raw.wardrobeId === 'string' && raw.wardrobeId.length <= 20) {
+        picks[category] = { wardrobeId: raw.wardrobeId };
+        continue;
+      }
+      const value = Number(raw);
       if (Number.isInteger(value) && value >= 1 && value <= 10) {
         picks[category] = value;
       }
