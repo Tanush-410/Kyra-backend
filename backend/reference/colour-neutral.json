@@ -1,0 +1,625 @@
+{
+  "undertone": "neutral",
+  "levels": {
+    "1": [
+      {
+        "name": "Soft Taupe",
+        "hex": "#B8A99A",
+        "role": "Core",
+        "reason": "Your light neutral complexion pairs beautifully with this gentle balanced beige."
+      },
+      {
+        "name": "Soft White",
+        "hex": "#F2EFE9",
+        "role": "Core",
+        "reason": "Your balanced undertone harmonizes with this soft, understated white."
+      },
+      {
+        "name": "Light Greige",
+        "hex": "#C8C1B8",
+        "role": "Core",
+        "reason": "Your light skin suits this muted blend of warm and cool."
+      },
+      {
+        "name": "Mushroom",
+        "hex": "#B7A99A",
+        "role": "Core",
+        "reason": "Your neutral undertone complements this delicate earthy shade."
+      },
+      {
+        "name": "Dusty Rose",
+        "hex": "#D6A6A8",
+        "role": "Supporting",
+        "reason": "Your light complexion gains gentle definition from this balanced pink."
+      },
+      {
+        "name": "Powder Blue",
+        "hex": "#AFC5D5",
+        "role": "Supporting",
+        "reason": "Your neutral undertone pairs naturally with this soft blue."
+      },
+      {
+        "name": "Soft Sage",
+        "hex": "#B3C0A8",
+        "role": "Supporting",
+        "reason": "Your light skin complements this muted, balanced green."
+      },
+      {
+        "name": "Lavender Grey",
+        "hex": "#B9B3C6",
+        "role": "Supporting",
+        "reason": "Your neutral complexion harmonizes with this restrained cool-neutral shade."
+      },
+      {
+        "name": "Muted Teal",
+        "hex": "#76A9A5",
+        "role": "Accent",
+        "reason": "Your light neutral skin carries this gentle saturated teal gracefully."
+      },
+      {
+        "name": "Soft Berry",
+        "hex": "#B56D83",
+        "role": "Accent",
+        "reason": "Your balanced undertone makes this subdued berry especially harmonious."
+      }
+    ],
+    "2": [
+      {
+        "name": "Warm Greige",
+        "hex": "#B5A89A",
+        "role": "Core",
+        "reason": "Your light neutral skin suits this softly balanced earthy neutral."
+      },
+      {
+        "name": "Ivory",
+        "hex": "#F0E9DB",
+        "role": "Core",
+        "reason": "Your balanced undertone complements this gentle, creamy white."
+      },
+      {
+        "name": "Stone Beige",
+        "hex": "#BDAF9F",
+        "role": "Core",
+        "reason": "Your complexion gains natural definition from this muted beige."
+      },
+      {
+        "name": "Soft Dove Grey",
+        "hex": "#B7B9B8",
+        "role": "Core",
+        "reason": "Your neutral undertone pairs effortlessly with this gentle grey."
+      },
+      {
+        "name": "Antique Rose",
+        "hex": "#CA969B",
+        "role": "Supporting",
+        "reason": "Your light complexion suits this softly muted, balanced rose."
+      },
+      {
+        "name": "Dusty Blue",
+        "hex": "#91AFC4",
+        "role": "Supporting",
+        "reason": "Your neutral skin harmonizes with this understated blue."
+      },
+      {
+        "name": "Eucalyptus",
+        "hex": "#91A997",
+        "role": "Supporting",
+        "reason": "Your balanced undertone complements this soft green."
+      },
+      {
+        "name": "Soft Plum",
+        "hex": "#A58DA8",
+        "role": "Supporting",
+        "reason": "Your light skin carries this gentle, balanced purple."
+      },
+      {
+        "name": "Muted Teal",
+        "hex": "#639C98",
+        "role": "Accent",
+        "reason": "Your neutral complexion supports this richer but controlled teal."
+      },
+      {
+        "name": "Rose Berry",
+        "hex": "#AD637D",
+        "role": "Accent",
+        "reason": "Your balanced undertone brings out this deeper rosy accent."
+      }
+    ],
+    "3": [
+      {
+        "name": "Mushroom Taupe",
+        "hex": "#A99A8B",
+        "role": "Core",
+        "reason": "Your light neutral complexion is complemented by this grounded taupe."
+      },
+      {
+        "name": "Natural Ivory",
+        "hex": "#E9E0D2",
+        "role": "Core",
+        "reason": "Your balanced undertone pairs well with this understated ivory."
+      },
+      {
+        "name": "Pebble Grey",
+        "hex": "#AAAFAF",
+        "role": "Core",
+        "reason": "Your skin suits this medium-light grey without excessive contrast."
+      },
+      {
+        "name": "Muted Khaki",
+        "hex": "#AAA58B",
+        "role": "Core",
+        "reason": "Your neutral complexion harmonizes with this subdued earthy shade."
+      },
+      {
+        "name": "Dusty Mauve",
+        "hex": "#B88998",
+        "role": "Supporting",
+        "reason": "Your complexion gains soft definition from this balanced mauve."
+      },
+      {
+        "name": "Denim Blue",
+        "hex": "#829EB6",
+        "role": "Supporting",
+        "reason": "Your neutral undertone complements this gently saturated blue."
+      },
+      {
+        "name": "Sage Green",
+        "hex": "#879E88",
+        "role": "Supporting",
+        "reason": "Your light-medium depth suits this muted natural green."
+      },
+      {
+        "name": "Smoky Lilac",
+        "hex": "#A195B0",
+        "role": "Supporting",
+        "reason": "Your balanced skin tone harmonizes with this softened purple."
+      },
+      {
+        "name": "Jade",
+        "hex": "#438E80",
+        "role": "Accent",
+        "reason": "Your neutral undertone supports this richer green without overpowering."
+      },
+      {
+        "name": "Muted Raspberry",
+        "hex": "#A64E70",
+        "role": "Accent",
+        "reason": "Your complexion carries this defined berry shade with ease."
+      }
+    ],
+    "4": [
+      {
+        "name": "Medium Taupe",
+        "hex": "#9E8E80",
+        "role": "Core",
+        "reason": "Your light-medium neutral skin suits this grounded, balanced neutral."
+      },
+      {
+        "name": "Oatmeal",
+        "hex": "#D8CCB9",
+        "role": "Core",
+        "reason": "Your balanced undertone complements this softly muted beige."
+      },
+      {
+        "name": "Greige",
+        "hex": "#9D9A91",
+        "role": "Core",
+        "reason": "Your complexion pairs naturally with this understated neutral grey."
+      },
+      {
+        "name": "Muted Olive",
+        "hex": "#8D9274",
+        "role": "Core",
+        "reason": "Your neutral skin harmonizes with this subdued earthy green."
+      },
+      {
+        "name": "Dusty Rose",
+        "hex": "#B77F8E",
+        "role": "Supporting",
+        "reason": "Your medium-light depth brings balance to this muted rosy shade."
+      },
+      {
+        "name": "Slate Blue",
+        "hex": "#748FA8",
+        "role": "Supporting",
+        "reason": "Your balanced undertone complements this softly defined blue."
+      },
+      {
+        "name": "Eucalyptus Green",
+        "hex": "#718E7E",
+        "role": "Supporting",
+        "reason": "Your complexion suits this medium-depth, balanced green."
+      },
+      {
+        "name": "Muted Plum",
+        "hex": "#92748F",
+        "role": "Supporting",
+        "reason": "Your neutral undertone carries this restrained purple beautifully."
+      },
+      {
+        "name": "Deep Jade",
+        "hex": "#347D70",
+        "role": "Accent",
+        "reason": "Your medium-light depth supports this richer, balanced green."
+      },
+      {
+        "name": "Berry Rose",
+        "hex": "#984B68",
+        "role": "Accent",
+        "reason": "Your neutral complexion gains definition from this saturated rose."
+      }
+    ],
+    "5": [
+      {
+        "name": "Mocha Taupe",
+        "hex": "#8E796B",
+        "role": "Core",
+        "reason": "Your medium neutral complexion pairs naturally with this rich taupe."
+      },
+      {
+        "name": "Soft Cream",
+        "hex": "#E3D8C6",
+        "role": "Core",
+        "reason": "Your balanced undertone complements this gentle, versatile cream."
+      },
+      {
+        "name": "Warm Slate",
+        "hex": "#858A89",
+        "role": "Core",
+        "reason": "Your medium skin depth suits this balanced, understated grey."
+      },
+      {
+        "name": "Olive Grey",
+        "hex": "#777C67",
+        "role": "Core",
+        "reason": "Your neutral undertone harmonizes with this muted earthy green."
+      },
+      {
+        "name": "Muted Mauve",
+        "hex": "#A87587",
+        "role": "Supporting",
+        "reason": "Your medium depth brings out this balanced rosy-purple shade."
+      },
+      {
+        "name": "Steel Blue",
+        "hex": "#68849B",
+        "role": "Supporting",
+        "reason": "Your complexion complements this moderately saturated blue."
+      },
+      {
+        "name": "Jade Green",
+        "hex": "#558C7A",
+        "role": "Supporting",
+        "reason": "Your neutral skin suits this naturally balanced green."
+      },
+      {
+        "name": "Dusty Aubergine",
+        "hex": "#795D78",
+        "role": "Supporting",
+        "reason": "Your medium complexion supports this muted, deeper purple."
+      },
+      {
+        "name": "Teal",
+        "hex": "#287C78",
+        "role": "Accent",
+        "reason": "Your balanced undertone carries this saturated teal confidently."
+      },
+      {
+        "name": "Raspberry",
+        "hex": "#963E67",
+        "role": "Accent",
+        "reason": "Your medium depth provides ideal contrast for this rich berry."
+      }
+    ],
+    "6": [
+      {
+        "name": "Cocoa Taupe",
+        "hex": "#806B60",
+        "role": "Core",
+        "reason": "Your medium-deep neutral skin complements this substantial earthy brown."
+      },
+      {
+        "name": "Stone Cream",
+        "hex": "#D5C8B4",
+        "role": "Core",
+        "reason": "Your balanced undertone makes this soft cream a versatile neutral."
+      },
+      {
+        "name": "Charcoal Grey",
+        "hex": "#666B6B",
+        "role": "Core",
+        "reason": "Your depth supports this stronger neutral without excessive harshness."
+      },
+      {
+        "name": "Deep Olive",
+        "hex": "#686E50",
+        "role": "Core",
+        "reason": "Your neutral complexion harmonizes with this grounded green."
+      },
+      {
+        "name": "Rosewood",
+        "hex": "#9A6874",
+        "role": "Supporting",
+        "reason": "Your medium-deep skin suits this rich, balanced rosy brown."
+      },
+      {
+        "name": "Denim Indigo",
+        "hex": "#526F91",
+        "role": "Supporting",
+        "reason": "Your complexion carries this defined blue with natural balance."
+      },
+      {
+        "name": "Forest Sage",
+        "hex": "#557B68",
+        "role": "Supporting",
+        "reason": "Your neutral undertone complements this deeper natural green."
+      },
+      {
+        "name": "Plum Grey",
+        "hex": "#705D75",
+        "role": "Supporting",
+        "reason": "Your skin depth supports this muted, dimensional purple."
+      },
+      {
+        "name": "Deep Teal",
+        "hex": "#176C69",
+        "role": "Accent",
+        "reason": "Your medium-deep complexion carries this saturated balanced teal."
+      },
+      {
+        "name": "Mulberry",
+        "hex": "#843D63",
+        "role": "Accent",
+        "reason": "Your neutral undertone complements this vivid, deeper berry."
+      }
+    ],
+    "7": [
+      {
+        "name": "Espresso Taupe",
+        "hex": "#705B50",
+        "role": "Core",
+        "reason": "Your deepening neutral complexion suits this rich, balanced brown."
+      },
+      {
+        "name": "Sandstone",
+        "hex": "#C5B49C",
+        "role": "Core",
+        "reason": "Your skin depth creates gentle contrast with this muted beige."
+      },
+      {
+        "name": "Graphite",
+        "hex": "#53595A",
+        "role": "Core",
+        "reason": "Your deeper complexion supports this strong, balanced neutral."
+      },
+      {
+        "name": "Deep Moss",
+        "hex": "#555D42",
+        "role": "Core",
+        "reason": "Your neutral undertone harmonizes with this saturated earthy green."
+      },
+      {
+        "name": "Dusty Burgundy",
+        "hex": "#895565",
+        "role": "Supporting",
+        "reason": "Your complexion complements this rich, restrained reddish-purple."
+      },
+      {
+        "name": "Petrol Blue",
+        "hex": "#3E6F7A",
+        "role": "Supporting",
+        "reason": "Your deeper skin depth suits this balanced blue-green."
+      },
+      {
+        "name": "Jade Green",
+        "hex": "#397B65",
+        "role": "Supporting",
+        "reason": "Your neutral complexion carries this saturated natural green."
+      },
+      {
+        "name": "Deep Mauve",
+        "hex": "#76546F",
+        "role": "Supporting",
+        "reason": "Your balanced undertone complements this dimensional muted purple."
+      },
+      {
+        "name": "Emerald Teal",
+        "hex": "#086A65",
+        "role": "Accent",
+        "reason": "Your deeper neutral skin supports this vivid jewel-toned green."
+      },
+      {
+        "name": "Rich Berry",
+        "hex": "#873451",
+        "role": "Accent",
+        "reason": "Your complexion carries this intense berry with balanced contrast."
+      }
+    ],
+    "8": [
+      {
+        "name": "Dark Cocoa",
+        "hex": "#624B40",
+        "role": "Core",
+        "reason": "Your deep neutral complexion pairs beautifully with this rich brown."
+      },
+      {
+        "name": "Muted Champagne",
+        "hex": "#BBA98D",
+        "role": "Core",
+        "reason": "Your depth makes this balanced muted gold-beige especially flattering."
+      },
+      {
+        "name": "Deep Charcoal",
+        "hex": "#44494B",
+        "role": "Core",
+        "reason": "Your skin depth supports this strong, sophisticated neutral."
+      },
+      {
+        "name": "Forest Olive",
+        "hex": "#49533C",
+        "role": "Core",
+        "reason": "Your balanced undertone complements this substantial earthy green."
+      },
+      {
+        "name": "Burgundy Rose",
+        "hex": "#794756",
+        "role": "Supporting",
+        "reason": "Your deep neutral skin carries this rich muted red beautifully."
+      },
+      {
+        "name": "Deep Denim",
+        "hex": "#365C7B",
+        "role": "Supporting",
+        "reason": "Your complexion suits this saturated blue with clear definition."
+      },
+      {
+        "name": "Malachite Green",
+        "hex": "#28745C",
+        "role": "Supporting",
+        "reason": "Your neutral undertone complements this vivid balanced green."
+      },
+      {
+        "name": "Aubergine",
+        "hex": "#60435F",
+        "role": "Supporting",
+        "reason": "Your depth supports this rich, understated purple."
+      },
+      {
+        "name": "Jewel Teal",
+        "hex": "#075F61",
+        "role": "Accent",
+        "reason": "Your deep complexion provides excellent contrast for this vivid teal."
+      },
+      {
+        "name": "Blackberry",
+        "hex": "#702C55",
+        "role": "Accent",
+        "reason": "Your neutral undertone carries this intense, balanced berry shade."
+      }
+    ],
+    "9": [
+      {
+        "name": "Dark Walnut",
+        "hex": "#554137",
+        "role": "Core",
+        "reason": "Your deep neutral complexion complements this substantial, balanced brown."
+      },
+      {
+        "name": "Antique Beige",
+        "hex": "#AD9A7F",
+        "role": "Core",
+        "reason": "Your depth creates beautiful definition against this muted neutral."
+      },
+      {
+        "name": "Soft Black",
+        "hex": "#303234",
+        "role": "Core",
+        "reason": "Your rich skin depth carries this deep neutral effortlessly."
+      },
+      {
+        "name": "Deep Moss",
+        "hex": "#3F4B36",
+        "role": "Core",
+        "reason": "Your neutral undertone harmonizes with this saturated natural green."
+      },
+      {
+        "name": "Wine Rose",
+        "hex": "#70404F",
+        "role": "Supporting",
+        "reason": "Your complexion suits this deep, balanced rosy burgundy."
+      },
+      {
+        "name": "Midnight Blue",
+        "hex": "#294F72",
+        "role": "Supporting",
+        "reason": "Your deep skin depth supports this strong, refined blue."
+      },
+      {
+        "name": "Bottle Green",
+        "hex": "#205B49",
+        "role": "Supporting",
+        "reason": "Your balanced undertone complements this rich green."
+      },
+      {
+        "name": "Deep Orchid",
+        "hex": "#684567",
+        "role": "Supporting",
+        "reason": "Your complexion carries this saturated purple with balanced contrast."
+      },
+      {
+        "name": "Peacock Teal",
+        "hex": "#005B63",
+        "role": "Accent",
+        "reason": "Your deep neutral skin makes this vivid teal particularly striking."
+      },
+      {
+        "name": "Black Cherry",
+        "hex": "#68233F",
+        "role": "Accent",
+        "reason": "Your complexion supports this intense berry-red with definition."
+      }
+    ],
+    "10": [
+      {
+        "name": "Dark Espresso",
+        "hex": "#49352D",
+        "role": "Core",
+        "reason": "Your deepest neutral complexion complements this rich, dimensional brown."
+      },
+      {
+        "name": "Muted Stone",
+        "hex": "#9E907D",
+        "role": "Core",
+        "reason": "Your depth creates striking but balanced contrast with this neutral."
+      },
+      {
+        "name": "Ink Charcoal",
+        "hex": "#292D30",
+        "role": "Core",
+        "reason": "Your deep skin depth carries this intense neutral with ease."
+      },
+      {
+        "name": "Dark Olive",
+        "hex": "#37432F",
+        "role": "Core",
+        "reason": "Your balanced undertone harmonizes with this deeply saturated green."
+      },
+      {
+        "name": "Oxblood",
+        "hex": "#653544",
+        "role": "Supporting",
+        "reason": "Your deepest complexion supports this rich, balanced burgundy."
+      },
+      {
+        "name": "Royal Denim",
+        "hex": "#254D79",
+        "role": "Supporting",
+        "reason": "Your skin depth complements this saturated blue with definition."
+      },
+      {
+        "name": "Emerald Green",
+        "hex": "#176044",
+        "role": "Supporting",
+        "reason": "Your neutral undertone carries this vivid, balanced green beautifully."
+      },
+      {
+        "name": "Deep Amethyst",
+        "hex": "#583B66",
+        "role": "Supporting",
+        "reason": "Your complexion supports this saturated purple with rich contrast."
+      },
+      {
+        "name": "Electric Teal",
+        "hex": "#005C62",
+        "role": "Accent",
+        "reason": "Your deep neutral skin provides an excellent foundation for vivid teal."
+      },
+      {
+        "name": "Crimson Berry",
+        "hex": "#76213F",
+        "role": "Accent",
+        "reason": "Your deepest skin depth carries this intense berry-red confidently."
+      }
+    ]
+  }
+}

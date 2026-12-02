@@ -64,13 +64,20 @@ const capitalise = (text) => (text ? text[0].toUpperCase() + text.slice(1) : "")
  * The three chips: undertone ("Olive" when the detector saw it), depth, clarity. A chip is left out
  * when its value is unknown. dot: the colour of the chip's dot (the measured skin colour, or the accent).
  */
-export function colourChips({ undertone, olive, depth, skinHex, palette }) {
+// The Monk Skin Tone scale's ten reference swatches (Google's published MST values), for the MST chip.
+export const MST_SWATCHES = ["#f6ede4", "#f3e7db", "#f7ead0", "#eadaba", "#d7bd96", "#a07e56", "#825c43", "#604134", "#3a312a", "#292420"];
+
+/** mst: Kyra-EtoE's Monk Skin Tone reading ({ category: 1-10 }), shown as a fourth chip when present. */
+export function colourChips({ undertone, olive, depth, skinHex, palette, mst = null }) {
   const roles = paletteRoles(palette);
   const accent = roles.find((c) => c.role === "Accent");
   const clarity = clarityOf(palette);
+  const mstCategory = Number(mst?.category);
+  const hasMst = Number.isInteger(mstCategory) && mstCategory >= 1 && mstCategory <= 10;
   return [
     undertone && { key: "undertone", label: olive ? "Olive" : capitalise(undertone), dot: skinHex || "#c9b49e" },
     depth && { key: "depth", label: capitalise(depth), dot: skinHex || "#a89490" },
+    hasMst && { key: "mst", label: `Monk ${mstCategory}`, dot: MST_SWATCHES[mstCategory - 1] },
     clarity && { key: "clarity", label: clarity, dot: accent?.hex || "#b7c1c6" },
   ].filter(Boolean);
 }

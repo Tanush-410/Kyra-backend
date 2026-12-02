@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppHeader from "../../components/AppHeader.jsx";
-import CameraFeed from "../../components/CameraFeed.jsx";
 import Dialog from "../../components/Dialog.jsx";
 import EndScreen from "../../components/EndScreen.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
@@ -15,7 +14,7 @@ import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useToast } from "../../hooks/useToast.js";
 import { addLookToCart } from "../../lib/lookCart.js";
 import { BYE_PATH, EDIT_PATH, SHOP_PATH, SUGGESTIONS_PATH } from "../../lib/shopRoutes.js";
-import { KYRA_TAG_PATH } from "../../lib/nfcRoutes.js";
+import { useFinishVisit } from "../../hooks/useFinishVisit.js";
 import { nextOptionOf, tryOnState } from "../../lib/tryOnView.js";
 import { keyOf, phaseOf } from "../../state/sessionReducer.js";
 import { OutfitItems } from "./SuggestionsScreen.jsx";
@@ -39,7 +38,26 @@ const PRAISE = [
  * bin (not for me: the next look). A plain pinch on it still opens the options.
  */
 export function TryOnView({ view, actions, header, background = null, preview = null, lookRef = null, draggable = false }) {
-  const { onMenu, onRetry, onAnother, onSuggestions } = actions;
+  const { onMenu, onRetry, onAnother, onSuggestions, onDone } = actions;
+  if (view.kind === "outfit") {
+    // "Skip try-on": the picked outfit as a list of pieces, and nothing else happens.
+    return (
+      <div className="screen tryon">
+        {background}
+        {background && <div className="results-backdrop" />}
+        {header}
+        <h1 className="tryon__title">{view.option.title}</h1>
+        <p className="tryon__reason">{view.message}</p>
+        <div className="tryon__outfit">
+          <OutfitItems items={view.option.items} />
+        </div>
+        <div className="tryon__actions">
+          <OptionCard label="Back to suggestions" width="w840" onClick={onSuggestions} />
+          {onDone && <OptionCard label="I’m done" width="w840" onClick={onDone} />}
+        </div>
+      </div>
+    );
+  }
   if (view.kind === "ready") {
     return (
       <div className="screen tryon">
@@ -105,6 +123,7 @@ export default function TryOnScreen() {
   const { state, like, showAnother, keep, tryOn, saveOutfit, addToCart } = useKyraSession();
   const { toast, showToast } = useToast();
   const session = state.session;
+  const finishVisit = useFinishVisit();
   const phase = phaseOf(session);
   const [menu, setMenu] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
@@ -153,10 +172,8 @@ export default function TryOnScreen() {
 
   if (!session) return null;
   // Bye ends the visit when it opens: ending it here first would send this screen home instead.
-  // "I'm done": "Would you like a Kyra Tag?" first (it goes on to Bye, which ends the visit).
-  const finish = () => {
-    navigate(KYRA_TAG_PATH, { replace: true });
-  };
+  // "I'm done": the visit is complete (a Kyra tag can be written for it), then Bye.
+  const finish = finishVisit;
 
   if (phase === "ended") return null;
   if (phase === "error") {
@@ -214,7 +231,6 @@ export default function TryOnScreen() {
         <TryOnView
           view={view}
           preview={view.render?.preview || null}
-          background={<CameraFeed />}
           header={<ShopHeader onExit={() => setExitOpen(true)} onExitHold={finish} />}
           lookRef={lookRef}
           draggable={SHOP_DEMO}
@@ -223,6 +239,7 @@ export default function TryOnScreen() {
             onRetry: () => tryOn(active.round, active.option),
             onAnother: next ? () => tryOn(next.round, next.option) : null,
             onSuggestions: () => navigate(SUGGESTIONS_PATH),
+            onDone: finish,
           }}
         />
       </div>

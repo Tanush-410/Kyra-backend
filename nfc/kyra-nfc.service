@@ -1,0 +1,22 @@
+# The Kyra tag reader as a service on a Raspberry Pi (nfc/README.md, "On a Raspberry Pi").
+# On the Jetson, start-kyra.sh starts the reader itself (NFC_READER_ON_JETSON=true): this file isn't needed.
+[Unit]
+Description=Kyra tag reader (PN532)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kyra
+Group=i2c
+SupplementaryGroups=dialout
+EnvironmentFile=/etc/kyra-nfc.env
+ExecStart=/usr/bin/python3 /opt/kyra/nfc/main.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

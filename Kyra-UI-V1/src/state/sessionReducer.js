@@ -40,11 +40,13 @@ function newSession(sessionId, status, gender = null, mode = "style") {
     palette: [],
     neutrals: [],
     fitGuidance: [],
+    analysis: null,
     profileConfirmed: false,
     rounds: {}, // round number -> options[]
     currentRound: 0,
     renders: {}, // "round.option" -> { status, imageDataUrl, preview, faceCheck, error, position }
     active: null, // { round, option }: the look on screen
+    noTryOn: {}, // "round.option" -> true: shown with "Skip try-on" (a list of pieces, no picture)
     ratings: {},
     kept: null, // { url, qrDataUrl, expiresAt }
     degraded: null, // { message }: images are unavailable, the looks are shown as text
@@ -79,6 +81,8 @@ function sessionEvent(session, event) {
         palette: event.palette || [],
         neutrals: event.neutrals || [],
         fitGuidance: event.fitGuidance || [],
+        // The AI's colour and fit analysis (guides per body part, levers per goal), or null: the rules.
+        analysis: event.analysis || null,
       };
     case "session.profile.confirmed":
       return { ...session, profileConfirmed: true };
@@ -175,6 +179,7 @@ function mergeSnapshot(session, snapshot) {
     palette: snapshot.palette || session.palette,
     neutrals: snapshot.neutrals || session.neutrals,
     fitGuidance: snapshot.fitGuidance || session.fitGuidance,
+    analysis: snapshot.analysis !== undefined ? snapshot.analysis : session.analysis,
     rounds,
     currentRound: roundNumbers.length ? Math.max(...roundNumbers) : session.currentRound,
     renders,
@@ -271,9 +276,15 @@ export function sessionReducer(state, action) {
       return state.session && state.session.id === action.snapshot.sessionId
         ? { ...state, session: mergeSnapshot(state.session, action.snapshot) }
         : state;
-    case "session/activeSet":
+    case "session/activeSet": {
       // The visitor chose this option (try-on): it is the look on screen, rendered or not yet.
-      return state.session ? { ...state, session: { ...state.session, active: { round: action.round, option: action.option } } } : state;
+      // noTryOn: chosen with "Skip try-on", so it is shown as a list of pieces (asking to try it on clears it).
+      if (!state.session) return state;
+      const key = keyOf(action.round, action.option);
+      const { [key]: _was, ...noTryOn } = state.session.noTryOn || {};
+      if (action.noTryOn) noTryOn[key] = true;
+      return { ...state, session: { ...state.session, active: { round: action.round, option: action.option }, noTryOn } };
+    }
     case "session/stayed":
       // "Still here" pressed: hide the countdown now (the backend confirms with session.stayed).
       return state.session ? { ...state, session: { ...state.session, leavingEndsAt: null } } : state;

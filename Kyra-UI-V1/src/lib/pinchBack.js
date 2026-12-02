@@ -1,4 +1,3 @@
-import { KYRA_TAG_PATH } from "./nfcRoutes.js";
 import { ACCOUNT_PATH, BYE_PATH, EDIT_PATH, SHOP_PATH, SKIN_TONE_PATH } from "./shopRoutes.js";
 
 /** A pinch on empty screen (no button near it) goes back one screen: HandTrackingContext fires this event. */
@@ -12,7 +11,7 @@ export const PINCH_EMPTY_EVENT = "kyra:pinch-empty";
 export const OWN_CLICK = 'button, a[href], [role="button"], [data-pinch], [data-pinch-tap], input, select, textarea, label, .splash';
 
 // Screens that never go back: the start (nothing before it), and the end of a visit.
-const NO_BACK = new Set(["/", BYE_PATH, KYRA_TAG_PATH]);
+const NO_BACK = new Set(["/", BYE_PATH]);
 // From the photo onwards: going back stays among these, never into consent, hold still or onboarding.
 const AFTER_PHOTO = [SKIN_TONE_PATH, SHOP_PATH, EDIT_PATH, ACCOUNT_PATH];
 const afterPhoto = (path) => AFTER_PHOTO.some((p) => path === p || path.startsWith(`${p}/`));
@@ -22,7 +21,7 @@ export function pinchBackTarget({ stack, sessionActive, modalOpen }) {
   if (modalOpen || stack.length < 2) return null;
   const here = stack[stack.length - 1];
   const target = stack[stack.length - 2];
-  if (NO_BACK.has(here) || target === BYE_PATH || target === KYRA_TAG_PATH) return null;
+  if (NO_BACK.has(here) || target === BYE_PATH) return null;
   // A visit has started (the consent screen starts it): no way back into the screens before the photo.
   if (sessionActive && !afterPhoto(target)) return null;
   return target;

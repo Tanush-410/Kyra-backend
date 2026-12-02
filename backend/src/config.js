@@ -120,6 +120,12 @@ export function loadConfig(env = process.env) {
     sidecarToken: env.SIDECAR_TOKEN || '',
     sidecarSpawn: ['true', 'false'].includes(String(env.SIDECAR_SPAWN)) ? String(env.SIDECAR_SPAWN) : 'auto',
     sidecarDir: path.resolve(projectRoot, env.SIDECAR_DIR || 'sidecar'),
+    // Kyra-EtoE (the Jetson's measurement service: A4-calibrated height, Monk Skin Tone, HMR body
+    // measurements). When enabled, an uploaded photo is also measured there, and its height, MST depth and
+    // body measurements go into the visitor profile. Off by default; unreachable = the sidecar's readings.
+    etoeEnabled: booleanFrom(env.ETOE_ENABLED, false),
+    etoeUrl: (env.ETOE_URL || 'http://127.0.0.1:5055').replace(/\/$/, ''),
+    etoeTimeoutMs: numberFrom(env.ETOE_TIMEOUT_MS, 60_000),
     autoEndOnLeave: booleanFrom(env.AUTO_END_ON_LEAVE, true),
     // After the camera reports the visitor gone (the sidecar's ABSENT_AFTER_MS), the kiosk asks "Still here?"
     // for this long before the visit ends. 0 ends it at once.
@@ -152,6 +158,33 @@ export function loadConfig(env = process.env) {
     // Design outfits from the early profile, before the photo is taken (~5 s faster first idea). Off by
     // default: a design started early is wasted (~900 tokens) whenever the visitor leaves before the photo.
     earlyDesign: booleanFrom(env.EARLY_DESIGN, false),
+    // One AI call per visit for the colour palette (from the detected undertone and depth, with why each
+    // colour suits) and the fit analysis (per body part, styling levers). Off or failing: the rule-based palette.
+    // Off by default: the colours and fit notes come from the reference files (REFERENCE_DIR) for free.
+    colourAnalysis: booleanFrom(env.COLOUR_ANALYSIS, false),
+    // The colour and fit reference (written once, reviewed by the team): colour-warm.json, colour-cool.json,
+    // colour-neutral.json, fit-female.json, fit-male.json, fit-unisex.json. Missing files: the built-in rules.
+    referenceDir: path.resolve(backendRoot, env.REFERENCE_DIR || 'reference'),
+    // Outfits from the wardrobe dataset (images + catalogue.json + its api/), not the AI designer: no design
+    // call, and each piece shows its product image. Missing folder or WARDROBE_OUTFITS=false: the AI designs.
+    wardrobeDatasetDir: path.resolve(backendRoot, env.WARDROBE_DATASET_DIR || 'wardrobe-dataset'),
+    wardrobeOutfits: booleanFrom(env.WARDROBE_OUTFITS, true),
+    // Visits saved in Supabase when they end (lib/visit-archive.js, supabase/README.md): off without URL and key.
+    // The key is the project's secret key (sb_secret_…) or its legacy service_role key: backend only.
+    supabase: {
+      url: (env.SUPABASE_URL || '').replace(/\/+$/, ''),
+      key: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '',
+      table: env.SUPABASE_TABLE || 'kyra_visits',
+      inputBucket: env.SUPABASE_INPUT_BUCKET || 'kyra-input',
+      tryOnBucket: env.SUPABASE_TRYON_BUCKET || 'kyra-tryon'
+    },
+    // Virtual try-on also gets each wardrobe piece's thumbnail (256 px), so the picture matches what was shown.
+    tryOnGarmentImages: booleanFrom(env.TRYON_GARMENT_IMAGES, true),
+    // Pictures only when the visitor presses Virtual try-on (true: the first outfit is drawn right away, the old way).
+    renderOnCapture: booleanFrom(env.RENDER_ON_CAPTURE, false),
+    // Try-on pictures per visit (0: no limit). A picture shown again is not counted twice.
+    tryOnMaxPerVisit: numberFrom(env.TRYON_MAX_PER_VISIT, 3),
+    analysisTimeoutMs: numberFrom(env.ANALYSIS_TIMEOUT_MS, 30_000),
     // Likes needed for an undertone before its liked colours start steering palettes and option order.
     learnMinRatings: numberFrom(env.LEARN_MIN_RATINGS, 20),
     requireConsent: booleanFrom(env.REQUIRE_CONSENT, true),
@@ -204,18 +237,21 @@ export function loadConfig(env = process.env) {
     frontendDir: env.FRONTEND_DIR === '' ? '' : path.resolve(projectRoot, env.FRONTEND_DIR || 'Kyra-UI-V1/dist'),
     frontendPath: env.FRONTEND_PATH || '/Kyra-UI-V1/',
 
-    // Product photos: a studio photo of each designed piece (no person in it), for the kiosk's Suggestions
-    // and cart. Made the first time a piece is shown, then kept and reused for the same piece.
-    // Kyra Tags (nfc/README.md): a short link per finished visit, written to an NFC tag by a Raspberry Pi.
+    // Kyra tags (nfc/README.md): when a visit is complete, a blank NFC tag held to the reader (on this Jetson
+    // or on a Raspberry Pi) gets https://kyra.style/c/<session id>, a URL exactly NFC_URL_LENGTH characters
+    // long. For now the URL only points to a placeholder page: nothing about the visitor is kept behind it.
     nfc: {
       enabled: booleanFrom(env.NFC_TAGS, false),
-      deviceToken: env.NFC_DEVICE_TOKEN || '', // the tag writer's credential (not the kiosk's)
-      publicBaseUrl: env.NFC_PUBLIC_BASE_URL || env.PUBLIC_BASE_URL || '', // e.g. https://kyra.style
-      tokenLength: Math.min(32, Math.max(8, numberFrom(env.NFC_TOKEN_LENGTH, 10))),
-      keepHours: numberFrom(env.NFC_KEEP_HOURS, 720), // a tagged visit's Canvas is kept 30 days
-      jobTimeoutMs: Math.max(30, numberFrom(env.NFC_JOB_TIMEOUT_S, 180)) * 1000
+      // The reader's credential (not the kiosk's). Empty: generated once and kept in RUNTIME_DIR/secrets.json.
+      deviceToken: env.NFC_DEVICE_TOKEN || '',
+      publicBaseUrl: (env.NFC_PUBLIC_BASE_URL || 'https://kyra.style').replace(/\/+$/, ''),
+      urlLength: numberFrom(env.NFC_URL_LENGTH, 130), // the whole URL, https://kyra.style/c/ included
+      armMs: Math.max(30, numberFrom(env.NFC_ARM_SECONDS, 180)) * 1000 // how long after "I'm done" a tag is written
     },
-    productPhotos: booleanFrom(env.PRODUCT_PHOTOS, true),
+    // Product photos: a studio photo of each designed piece (no person in it), for the kiosk's Suggestions
+    // and cart. Made the first time a piece is shown, then kept and reused for the same piece.
+    // Off by default (each piece was an image call): the picker shows colour tiles. true: AI product photos.
+    productPhotos: booleanFrom(env.PRODUCT_PHOTOS, false),
     // The venue's location for the weather shown on Rate and changes (Open-Meteo, no key, no visitor data).
     // Empty: no weather.
     venueLat: Number.isFinite(Number.parseFloat(env.VENUE_LAT)) ? Number.parseFloat(env.VENUE_LAT) : null,

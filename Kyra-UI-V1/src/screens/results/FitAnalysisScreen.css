@@ -1,162 +1,195 @@
-/* Figma: "Fit analysis" and "Guide" (design/export-1). Positions measured from the exports, in px
-   within the card unless noted. The card: 1003 x 1679 at (42, 389) on the screen. */
-.fit { position: absolute; inset: 0; color: var(--colour-white-100); }
-.fit__card {
-  position: absolute;
-  top: 389px;
-  left: 42px;
-  width: 1003px;
-  height: 1679px;
-  border-radius: 48px;
-  background: #4b4b4b;
-}
-.fit__star { position: absolute; top: 101px; left: 83px; display: block; }
-.fit__title {
-  position: absolute;
-  top: 102px;
-  left: 210px;
-  margin: 0;
-  font-weight: 500;
-  font-size: 52px;
-  line-height: var(--type-line-height);
-  white-space: nowrap;
-}
-.fit__lede {
-  position: absolute;
-  top: 206px;
-  left: 196px;
-  width: 660px;
-  margin: 0;
-  text-align: center;
-  font-size: 22px;
-  line-height: 31px;
-}
-
-/* The silhouette (278 x 992 at (87, 744) on the screen) and its outlines */
-.fit__body { position: absolute; top: 355px; left: 45px; width: 278px; height: 992px; }
-.fit__body > img,
-.fit__outline { display: block; }
-.fit__hotspot {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  border-radius: 24px;
-  background: transparent;
-  cursor: pointer;
-}
-.fit__hotspot:not(:disabled):hover,
-.fit__hotspot[data-hand-hovered="true"] { outline: 4px solid #7ec8f0; }
-.fit__hotspot:disabled { cursor: default; }
-
-/* "FIT ANALYSIS": 563 x 363 at (455, 780) on the screen */
-.fit__note,
-.fit__levers li {
-  border: 2px solid #56575b;
-  border-radius: 26px;
-  background: #434343;
-}
-.fit__note { position: absolute; top: 391px; left: 413px; width: 563px; height: 363px; margin: 0; }
-.fit__tag {
-  position: absolute;
-  top: 48px;
-  left: 39px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid #000;
-  border-radius: 15px;
-  background: #bbf38b;
-  color: #1a1a1a;
-  font-size: 20px;
-  line-height: 28px;
-}
-.fit__note-title { position: absolute; top: 117px; left: 39px; margin: 0; font-weight: 700; font-size: 20px; line-height: 30px; }
-.fit__note-text { position: absolute; top: 172px; left: 39px; width: 470px; margin: 0; font-size: 19.4px; line-height: 30px; }
-
-.fit__levers-title { position: absolute; top: 772px; left: 413px; margin: 0; font-weight: 400; font-size: 36px; line-height: var(--type-line-height); }
-.fit__levers {
-  position: absolute;
-  top: 841px;
-  left: 413px;
+.fit__content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin: 0;
+  align-items: center;
+  gap: 60px;
+  margin-top: 166px; /* header is 210px tall, content starts at y=376 */
+}
+
+/* big translucent card: 1003 x 1681 */
+.fit__card {
+  position: relative;
+  width: 1003px;
+  height: 1440px; /* the design's 1681, less the goal buttons that were under the figure */
+  overflow: hidden;
+  border-radius: 40px;
+  background: var(--colour-gray-info-card, rgba(83, 83, 83, 0.3));
+  -webkit-backdrop-filter: blur(25px);
+  backdrop-filter: blur(25px);
+  text-align: center;
+}
+
+.fit__intro {
+  position: absolute;
+  left: 191px;
+  top: 101px;
+  width: 669px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  line-height: 1.3;
+}
+.fit__intro-title { margin: 0; font-weight: 500; font-size: 52px; }
+.fit__intro-copy { margin: 0; font-weight: 400; font-size: 24px; }
+
+.fit__row {
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 304px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 75px;
+  text-align: left;
+}
+.fit__side { display: flex; flex-direction: column; gap: 18px; width: 565px; flex: none; }
+
+/* info card */
+.fit__info {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 366px;
+  padding: 19px 24px 40px 37px;
+  border: 3px solid #56575b;
+  border-radius: 24px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.fit__info-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 36px;
+  width: 472px;
+  overflow: hidden;
+}
+.fit__tag {
+  padding: 0 12px;
+  border: 1px solid #000;
+  border-radius: 20.83px;
+  background: #bbf38b;
+  color: #000;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.fit__info-text { display: flex; flex-direction: column; gap: 19px; width: 100%; line-height: 1.5; font-size: 20px; }
+.fit__info-title { margin: 0; font-weight: 500; }
+.fit__info-copy { margin: 0; font-weight: 300; }
+
+/* all measurements, shown on hover */
+.fit__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+  column-gap: 40px;
+  row-gap: 4px;
+  width: 100%;
+  margin: -16px 0 0;
   padding: 0;
   list-style: none;
 }
-.fit__levers li {
+.fit__grid li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.fit__grid li span:first-child { font-weight: 300; }
+.fit__grid li span:last-child { font-weight: 500; }
+.fit__grid li.is-active { background: #bbf38b; color: #000; }
+
+/* styling levers */
+.fit__levers { display: flex; flex-direction: column; gap: 11px; width: 565px; height: 517px; overflow: hidden; }
+.fit__levers-title { margin: 0; height: 55px; font-weight: 400; font-size: 36px; line-height: normal; color: #faf6f6;}
+.lever {
   position: relative;
-  display: flex;
-  align-items: center;
-  width: 563px;
-  height: 138px;
-  padding-left: 135px;
-  font-weight: 600;
+  flex: none;
+  width: 565px;
+  height: 143px;
+  border: 3px solid #56575b;
+  border-radius: 24px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.lever__icon { position: absolute; left: 26px; top: 31px; }
+.lever__icon img { position: absolute; display: block; max-width: none; }
+.lever__label {
+  position: absolute;
+  left: 133px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  width: 380px;
+  font-weight: 500;
   font-size: 20px;
+  line-height: 1.5;
+  text-align: left;
 }
-.fit__lever-icon {
-  position: absolute;
-  top: 31px;
-  left: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 74px;
-  height: 74px;
-  border: 3px solid transparent;
-  border-radius: 50%;
-}
-.fit__lever-icon[data-ringed="true"] { border: 0; }
-.fit__lever-icon[data-ringed="true"] img { width: 74px; height: 74px; }
-.fit__lever-icon[data-ringed="false"] img { width: 42px; height: 42px; object-fit: contain; }
 
-/* Goals: 405 x 69 at (111, 1804), (552, 1804), (111, 1919), (552, 1919) on the screen */
-.fit__goals {
+.fit__tick {
   position: absolute;
-  top: 1415px;
+  top: 1377px;
+  width: 2px;
+  height: 50px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* four action buttons: 2 x 2 */
+.fit__actions {
+  position: absolute;
   left: 69px;
+  top: 1414px;
   display: grid;
-  grid-template-columns: repeat(2, 405px);
-  gap: 46px 36px;
+  grid-template-columns: 405.666px 405.666px;
+  column-gap: 34.771px;
+  row-gap: 45px;
 }
-.fit__goal {
-  height: 69px;
-  padding: 0;
-  border: 2px solid #000;
-  border-radius: 30px;
-  background: #bbf38b;
-  color: #000;
-  font-family: var(--font-family);
-  font-size: 36px;
-  line-height: 1;
-  cursor: pointer;
-}
-.fit__goal--on { box-shadow: 0 0 0 5px #fff; }
-.fit__goal:hover,
-.fit__goal[data-hand-hovered="true"] { box-shadow: 0 0 0 5px #e74787; }
-
-/* Not in the frame: on to the looks, which render meanwhile */
-.fit__shortcut { position: absolute; top: 2150px; left: 120px; width: 840px; }
-
-/* The guide: everything dimmed, the outlines highlighted, a hand (Figma "Guide") */
-.fit__guide {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  padding: 0;
+.fit__action {
+  height: 70px;
+  padding: 0 60px;
   border: 0;
-  background: rgba(10, 10, 10, 0.9);
+  border-radius: 40px;
+  background: var(--colour-gray-light-text);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
+  color: var(--colour-white-100);
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: 20.641px;
+  line-height: 1.3;
+  white-space: nowrap;
   cursor: pointer;
 }
-.fit__guide > img,
-.fit__guide-outline { position: absolute; top: 744px; left: 87px; display: block; }
-.fit__guide-text {
-  position: absolute;
-  top: 1279px;
-  left: 71px;
-  color: #fff;
-  font-family: var(--font-family);
-  font-size: 36px;
-  line-height: var(--type-line-height);
+
+/* ---------- Kyra additions ---------- */
+.fit__levers-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lever { cursor: pointer; }
+.lever:hover,
+.lever[data-hand-hovered="true"],
+.lever--tip { border-color: #bbf38b; }
+.lever__label { font-size: 20px; }
+.lever__colour {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+  font-weight: 300;
+  color: #d8d8d8;
   white-space: nowrap;
 }
+.lever__colour i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); }
+
+/* The goal that picks the levers */
+.fit__action:hover,
+.fit__action[data-hand-hovered="true"] { outline: 3px solid #e74787; }
+.fit__action[aria-pressed="true"] { background: #bbf38b; color: #000; font-weight: 500; }
+
+/* "See my looks" under the card */
+.fit__shortcut { width: 840px; }
+/* The AI's guide: the piece that suits this part */
+.fit__info-piece { margin: 0; font-size: 20px; font-weight: 300; }
+.fit__info-piece b { font-weight: 600; color: #bbf38b; }

@@ -43,7 +43,7 @@ function openaiFake({ photoStatus = 200 } = {}) {
 
 async function visit(env = {}, openai = openaiFake()) {
   const dir = tempDir();
-  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { PRODUCT_PHOTO_DIR: dir, ...env } });
+  const { app } = await mirrorApp({ openai, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { PRODUCT_PHOTO_DIR: dir, PRODUCT_PHOTOS: 'true', ...env } }); // off by default now
   const photo = await generatedImage();
   const created = await app.inject({ method: 'POST', url: '/api/v2/sessions', payload: { style: 'casual', gender: 'female', consent: true, imageDataUrl: `data:image/png;base64,${photo}` } });
   const sessionId = created.json().sessionId;

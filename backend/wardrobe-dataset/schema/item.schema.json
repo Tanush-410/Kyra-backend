@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kyra.style/schemas/wardrobe-item.json",
+  "title": "Kyra wardrobe asset",
+  "description": "One garment image and its metadata. Paths are relative to the dataset folder. No image data is stored here.",
+  "type": "object",
+  "required": [
+    "item_id",
+    "gender_category",
+    "undertone_palette",
+    "category",
+    "subcategory",
+    "name",
+    "primary_color",
+    "color_name",
+    "compatible_palettes",
+    "mst_scores",
+    "mst_recommended",
+    "fit",
+    "fit_recommended_for",
+    "style",
+    "occasion",
+    "fabric",
+    "image_path",
+    "thumb_path",
+    "source",
+    "commercial_usage_verified"
+  ],
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "pattern": "^[MFU]_(WARM|COOL|NEUTRAL|EXT)_[0-9]{3}$"
+    },
+    "gender_category": {
+      "enum": [
+        "male",
+        "female",
+        "unisex"
+      ]
+    },
+    "undertone_palette": {
+      "enum": [
+        "warm",
+        "cool",
+        "neutral"
+      ],
+      "description": "The collection it belongs to (for imported assets: the nearest palette)."
+    },
+    "category": {
+      "enum": [
+        "t-shirt",
+        "shirt",
+        "trousers",
+        "jeans",
+        "shorts",
+        "jacket",
+        "sweater",
+        "top",
+        "jumpsuit",
+        "dress",
+        "skirt",
+        "ethnic",
+        "formal",
+        "footwear",
+        "accessory"
+      ]
+    },
+    "subcategory": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "primary_color": {
+      "type": "string",
+      "pattern": "^#[0-9A-F]{6}$",
+      "description": "Dominant colour measured from the image."
+    },
+    "planned_color": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^#[0-9A-F]{6}$",
+      "description": "The colour asked for when generating."
+    },
+    "color_name": {
+      "type": "string",
+      "description": "The planned / tagged colour name."
+    },
+    "nearest_palette_color": {
+      "type": "string"
+    },
+    "compatible_palettes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "warm",
+          "cool",
+          "neutral"
+        ]
+      },
+      "description": "Nearest first."
+    },
+    "palette_distance": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "CIEDE2000 to the closest colour of each palette."
+    },
+    "mst_scores": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^([1-9]|10)$"
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "mst_recommended": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "fit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "From config/fit_rules.json vocabulary; null for footwear and accessories."
+    },
+    "fit_recommended_for": {
+      "type": "object",
+      "required": [
+        "build",
+        "height",
+        "goals"
+      ],
+      "properties": {
+        "build": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "slim",
+              "medium",
+              "broad"
+            ]
+          }
+        },
+        "height": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "petite",
+              "average",
+              "tall"
+            ]
+          }
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "longer",
+              "balance",
+              "add",
+              "reduce"
+            ]
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "occasion": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fabric": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "image_path": {
+      "type": "string",
+      "pattern": "^wardrobe/.+\\.webp$"
+    },
+    "thumb_path": {
+      "type": "string",
+      "pattern": "^wardrobe/.+\\.webp$"
+    },
+    "width": {
+      "type": "integer"
+    },
+    "height": {
+      "type": "integer"
+    },
+    "bytes": {
+      "type": "integer"
+    },
+    "thumb_bytes": {
+      "type": "integer"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "phash": {
+      "type": "string"
+    },
+    "duplicate_of": {
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "synthetic",
+        "kyra-existing"
+      ]
+    },
+    "source_file": {
+      "type": "string"
+    },
+    "commercial_usage_verified": {
+      "type": "boolean"
+    },
+    "license_note": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "quality": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "color_error_de00": {
+      "type": "number",
+      "description": "How far the image's colour landed from the planned one."
+    }
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "gender": "female",
+  "parts": {
+    "shoulders": {
+      "v_taper": {
+        "title": "Soften shoulder lines",
+        "piece": "Scoop-neck blouse",
+        "tip": "A rounded neckline softens your broader shoulder line while creating a balanced silhouette. Choose fluid fabrics and avoid heavy shoulder details."
+      },
+      "balanced": {
+        "title": "Highlight your frame",
+        "piece": "Fitted blouse",
+        "tip": "Your natural shoulder taper suits fitted blouses that follow your frame. Experiment with different necklines and sleeve shapes."
+      },
+      "straight": {
+        "title": "Create gentle definition",
+        "piece": "Peplum top",
+        "tip": "A peplum creates a gentle flare below the waist, adding dimension and making your shoulder-to-waist proportions look more defined."
+      },
+      "general": {
+        "title": "Find your balance",
+        "piece": "Classic blouse",
+        "tip": "A classic blouse with a comfortable neckline and well-fitted shoulders creates an adaptable foundation for different outfits."
+      }
+    },
+    "bust": {
+      "defined": {
+        "title": "Balance your neckline",
+        "piece": "V-neck top",
+        "tip": "A V-neck creates an open vertical line through your bust, offering comfortable definition. Choose a supportive fit without pulling across the fabric."
+      },
+      "gentle": {
+        "title": "Add subtle definition",
+        "piece": "Wrap blouse",
+        "tip": "A wrap blouse follows your natural bust shape and creates a flattering diagonal line. Adjust the tie for a comfortable, secure fit."
+      },
+      "straight": {
+        "title": "Add upper-body dimension",
+        "piece": "Textured blouse",
+        "tip": "A textured blouse adds visual dimension around your bust. Try subtle gathers, pleats or interesting fabric details."
+      },
+      "general": {
+        "title": "Choose versatile shaping",
+        "piece": "Wrap top",
+        "tip": "A wrap top offers adjustable shaping and a flexible neckline, making it an easy option for different outfits and occasions."
+      }
+    },
+    "waist": {
+      "defined": {
+        "title": "Highlight your waist",
+        "piece": "Belted dress",
+        "tip": "A belted dress follows your natural waist definition. Position the belt at your narrowest point for a comfortable, well-proportioned silhouette."
+      },
+      "balanced": {
+        "title": "Define your middle",
+        "piece": "Wrap dress",
+        "tip": "A wrap dress creates gentle waist definition while following your natural proportions. Adjust the waist tie without making it restrictive."
+      },
+      "straight": {
+        "title": "Create waist definition",
+        "piece": "Peplum blouse",
+        "tip": "A peplum blouse adds shape around your middle through its fitted waist and flared hem. Pair it with streamlined bottoms."
+      },
+      "general": {
+        "title": "Explore versatile shapes",
+        "piece": "A-line dress",
+        "tip": "An A-line dress offers a comfortable, gently structured silhouette that works across different waist proportions."
+      }
+    },
+    "hips": {
+      "hips_wider": {
+        "title": "Highlight your upper half",
+        "piece": "Boat-neck top",
+        "tip": "A boat neckline draws attention across your upper body, creating visual balance with your wider hip line. Try interesting sleeve details too."
+      },
+      "balanced": {
+        "title": "Keep proportions balanced",
+        "piece": "Fitted top",
+        "tip": "Your balanced shoulder and hip widths suit fitted tops that follow your natural frame. Experiment with waist definition and varied necklines."
+      },
+      "shoulders_wider": {
+        "title": "Add lower-body balance",
+        "piece": "Wide-leg trousers",
+        "tip": "Wide-leg trousers add visual volume below your waist, balancing your broader shoulder line. Choose fluid fabrics with a clean fit."
+      },
+      "general": {
+        "title": "Build balanced outfits",
+        "piece": "Straight-leg trousers",
+        "tip": "Straight-leg trousers create a clean foundation that pairs easily with different tops, helping you build balanced everyday outfits."
+      }
+    },
+    "legs": {
+      "long": {
+        "title": "Showcase your proportions",
+        "piece": "Cropped trousers",
+        "tip": "Cropped trousers showcase your longer leg proportions. Experiment with different hems and footwear while keeping the overall outfit balanced."
+      },
+      "balanced": {
+        "title": "Maintain natural proportions",
+        "piece": "Straight-leg jeans",
+        "tip": "Straight-leg jeans complement your balanced leg proportions. Choose a hem that finishes neatly at your ankle for a polished look."
+      },
+      "short": {
+        "title": "Create longer leg lines",
+        "piece": "High-waisted trousers",
+        "tip": "High-waisted trousers visually raise your waistline and create a longer leg line. Choose a full-length hem for an elongated effect."
+      },
+      "general": {
+        "title": "Find your ideal length",
+        "piece": "Straight-leg trousers",
+        "tip": "Straight-leg trousers offer versatile proportions. Choose a hem that sits neatly above the floor with your usual footwear."
+      }
+    }
+  },
+  "levers": {
+    "lengthen": [
+      {
+        "category": "Bottoms",
+        "title": "High-rise straight trousers",
+        "tip": "A higher waistline visually lengthens your legs. Choose a full-length hem in {core}.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Footwear",
+        "title": "Pointed-toe shoes",
+        "tip": "An elongated toe creates a continuous visual line from your legs to your feet.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Tops",
+        "title": "Monochrome fitted top",
+        "tip": "Matching your top and bottoms in {supporting} creates an uninterrupted vertical colour line.",
+        "colour_role": "Supporting"
+      }
+    ],
+    "balance_shoulders": [
+      {
+        "category": "Bottoms",
+        "title": "Wide-leg trousers",
+        "tip": "A wider leg adds visual volume below, balancing your broader shoulder line.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Footwear",
+        "title": "Chunky-soled shoes",
+        "tip": "A substantial sole adds visual presence at the bottom of your silhouette.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Accessories",
+        "title": "Statement waist belt",
+        "tip": "A defined waist creates a transition between your upper and lower proportions.",
+        "colour_role": "Accent"
+      }
+    ],
+    "balance_hips": [
+      {
+        "category": "Tops",
+        "title": "Boat-neck blouse",
+        "tip": "A wider neckline draws attention across your shoulders, visually balancing your hip line.",
+        "colour_role": "Accent"
+      },
+      {
+        "category": "Accessories",
+        "title": "Statement earrings",
+        "tip": "Eye-catching earrings draw attention towards your face and upper body.",
+        "colour_role": "Accent"
+      },
+      {
+        "category": "Footwear",
+        "title": "Minimal pointed flats",
+        "tip": "Streamlined footwear keeps the lower silhouette visually clean while your upper-body details take focus.",
+        "colour_role": "Core"
+      }
+    ],
+    "add_shape": [
+      {
+        "category": "Tops",
+        "title": "Structured peplum blouse",
+        "tip": "A defined waist and flared hem introduce shape and dimension to a straighter frame.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Pleated wide-leg trousers",
+        "tip": "Pleats add dimension around your hips while the wide leg creates a structured silhouette.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Accessories",
+        "title": "Defined waist belt",
+        "tip": "A belt creates a visual waistline and adds definition to otherwise straight outfit lines.",
+        "colour_role": "Accent"
+      }
+    ],
+    "streamline": [
+      {
+        "category": "Tops",
+        "title": "Open-neckline blouse",
+        "tip": "An open neckline creates a clean vertical line without adding unnecessary bulk around your middle.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Flat-front trousers",
+        "tip": "A flat front reduces extra fabric around your waist and creates a smooth, uninterrupted silhouette.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Accessories",
+        "title": "Long pendant necklace",
+        "tip": "A vertically hanging pendant draws the eye downwards and creates a lengthening visual line.",
+        "colour_role": "Accent"
+      }
+    ]
+  }
+}

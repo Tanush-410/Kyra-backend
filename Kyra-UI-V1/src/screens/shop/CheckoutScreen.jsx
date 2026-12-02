@@ -3,7 +3,7 @@ import ShopHeader from "../../components/ShopHeader.jsx";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
 import OptionCard from "../../components/OptionCard.jsx";
 import { SHOP_PATH } from "../../lib/shopRoutes.js";
-import { KYRA_TAG_PATH } from "../../lib/nfcRoutes.js";
+import { useFinishVisit } from "../../hooks/useFinishVisit.js";
 import "./shop.css";
 import "./figma-shop.css";
 
@@ -11,8 +11,8 @@ import "./figma-shop.css";
 export default function CheckoutScreen() {
   const navigate = useNavigate();
   const session = useSessionGuard();
-  // "Would you like a Kyra Tag?", then Bye, which ends the visit (lib/nfcRoutes.js).
-  const finish = () => navigate(KYRA_TAG_PATH, { replace: true });
+  // The visit is complete (a Kyra tag can be written for it), then Bye, which ends the visit.
+  const finish = useFinishVisit();
 
   if (!session) return <div className="screen" />;
 

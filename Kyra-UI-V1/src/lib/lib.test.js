@@ -4,6 +4,7 @@ import { ALL_SET_MS, FLASH_MS, captureStage } from "./captureSequence.js";
 import { chromaOf, clarityOf, colourChips, paletteRoles } from "./colourRoles.js";
 import { defaultGoal, fitNotes, GOALS, leversFor } from "./fitLevers.js";
 import { nextOptionOf, tryOnState } from "./tryOnView.js";
+import { sessionReducer } from "../state/sessionReducer.js";
 import { editFeedback, editPieces, INTENTS, MAX_FEEDBACK, moreLikeFeedback } from "./editFeedback.js";
 import { allOutfits, outfitCount, setStart } from "./outfits.js";
 import { IDLE_GRACE_MS, IDLE_MS, stillHereState, stillHereText } from "./stillHere.js";
@@ -139,6 +140,19 @@ test("try-on: the picture, the star while waiting, cards when it failed or pictu
   assert.equal(tryOnState(looks({ "1.1": { status: "done", imageDataUrl: "data:x" } }, { degraded: { message: "" } })).kind, "ready", "a picture made before still shows");
 });
 
+test("try-on skipped: the picked outfit as cards, with no picture asked for; trying it on clears it", () => {
+  const skipped = tryOnState(looks({}, { noTryOn: { "1.1": true } }));
+  assert.deepEqual([skipped.kind, skipped.option.title], ["outfit", "A"]);
+  assert.equal(tryOnState(looks({}, { noTryOn: { "1.2": true } })).kind, "loading", "only the skipped look");
+  assert.equal(tryOnState(looks({ "1.1": { status: "done", imageDataUrl: "data:x" } }, { noTryOn: { "1.1": true } })).kind, "ready", "a picture already made still shows");
+
+  let state = { session: { ...looks(), noTryOn: {} } };
+  state = sessionReducer(state, { type: "session/activeSet", round: 1, option: 2, noTryOn: true });
+  assert.deepEqual([state.session.active, state.session.noTryOn], [{ round: 1, option: 2 }, { "1.2": true }]);
+  state = sessionReducer(state, { type: "session/activeSet", round: 1, option: 2 });
+  assert.deepEqual(state.session.noTryOn, {}, "asked to try it on: the picture is made");
+});
+
 test("try-on: another look is the round's next outfit, wrapping; none when there is only one", () => {
   assert.deepEqual(nextOptionOf(looks()), { round: 1, option: 2 });
   assert.deepEqual(nextOptionOf(looks({}, { active: { round: 1, option: 3 } })), { round: 1, option: 1 });
@@ -241,4 +255,41 @@ test("Rate my outfit starts a rate visit", async () => {
   const { visitIntent } = await import("./visitIntent.js");
   assert.deepEqual(visitIntent({ category: "rate" }), { style: "Rate my outfit", gender: null, piece: null, mode: "rate" });
   assert.equal(visitIntent({ category: "tops-male" }).mode, undefined);
+});
+
+// ---- Kyra-EtoE readings on the Skin Tone and Fit Analysis screens ----
+import { bodyMeasurements } from "./fitLevers.js";
+
+test("colourChips: a Monk Skin Tone reading adds a 'Monk n' chip with the scale's swatch", () => {
+  const chips = colourChips({ undertone: "warm", depth: "tan", palette: [], mst: { category: 8 } });
+  assert.deepEqual(chips.map((c) => c.key), ["undertone", "depth", "mst"]);
+  assert.equal(chips[2].label, "Monk 8");
+  assert.equal(chips[2].dot, "#604134");
+  assert.deepEqual(colourChips({ undertone: "warm", palette: [], mst: { category: 11 } }).map((c) => c.key), ["undertone"], "out of range: no chip");
+});
+
+test("fitNotes: body measurements give chest, waist and hips notes and a summary; none without them", () => {
+  const profile = {
+    build: "medium",
+    heightImpression: "average",
+    heightCm: 172.4,
+    kyraEtoe: { fit: { measurements: { chest_circumference: 96.2, waist_circumference: 81, hip_circumference: 99.4, shoulder_width: 42.1, arm_length: 58 } } },
+  };
+  assert.deepEqual(bodyMeasurements(profile).map((m) => m.label), ["Chest circumference", "Waist circumference", "Hip circumference", "Shoulder width", "Arm length"]);
+  const notes = fitNotes(profile, []);
+  assert.match(notes.bust.text, /About 96 cm around at the chest/);
+  assert.match(notes.waist.text, /About 81 cm around/);
+  assert.match(notes.hips.text, /About 99 cm around/);
+  assert.match(notes.shoulders.text, /balanced frame.*About 42 cm across/);
+  assert.equal(notes.summary.text, "Height 172 cm · Shoulders 42 cm · Chest 96 cm · Waist 81 cm · Hips 99 cm. Explore the outlines on your silhouette to see each one.");
+
+  const plain = fitNotes({ build: "slim", heightImpression: "tall", heightCm: 185 }, []);
+  assert.equal(plain.bust, undefined, "no measurements: no chest note");
+  assert.equal(plain.summary, undefined);
+  assert.match(plain.shoulders.text, /slim frame/);
+});
+
+test("Outfit after choosing who we shop for: the gender travels as outfit-<gender>, no piece", () => {
+  assert.deepEqual(visitIntent({ category: "outfit-female" }), { style: DEFAULT_STYLE, gender: "female", piece: null });
+  assert.deepEqual(visitIntent({ category: "outfit-male" }), { style: DEFAULT_STYLE, gender: "male", piece: null });
 });

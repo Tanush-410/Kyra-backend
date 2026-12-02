@@ -4,6 +4,9 @@ import { normalizeString } from './normalize.js';
 
 export const OPTION_COUNT = 3;
 const CATEGORIES = ['top', 'bottom', 'onepiece', 'outerwear', 'shoes', 'accessory'];
+// What every designed outfit is made of, so the kiosk can offer three of each and the visitor can mix
+// them (Suggestions: pick a top, bottom, shoes and accessory; mirror.js mix renders the picks).
+export const PIECES = ['top', 'bottom', 'shoes', 'accessory'];
 const SNAP_REPORT_DISTANCE = 10;
 
 const OPTIONS_SCHEMA = {
@@ -31,7 +34,7 @@ const OPTIONS_SCHEMA = {
                 // No colour name: the code names each colour from the palette (enforceDesign), so writing it cost ~80 tokens for nothing.
                 required: ['category', 'name', 'hex', 'fit', 'material'],
                 properties: {
-                  category: { type: 'string', enum: CATEGORIES },
+                  category: { type: 'string', enum: PIECES },
                   name: { type: 'string' },
                   hex: { type: 'string' },
                   fit: { type: 'string' },
@@ -117,7 +120,7 @@ export async function designOptions({ openai, request, onOption, onUsage }) {
     previous.length ? `Already shown, do not repeat: ${previous.join(' | ')}` : '',
     feedback ? `Feedback: "${feedback}".` : '',
     'Colour harmony: neutrals plus 1-2 related accent hues (analogous or complementary), 60-30-10; shoes neutral or echoing.',
-    'Each: top+bottom or onepiece, plus shoes; outerwear/accessory only if needed. Garment names specific, max 4 words; fit and material one word each. title max 3 words, summary max 10 words, reasoning max 12 words. No comments on looks, weight, age or ethnicity.'
+    'Option 1 relaxed, 2 smart, 3 a bolder statement, all fit for the occasion. Each: exactly 4 items, one each of top, bottom, shoes, accessory; the outfits\' pieces all differ. Names specific, max 4 words; fit and material one word each. title max 3 words, summary max 10 words, reasoning max 12 words. No comments on looks, weight, age or ethnicity.'
   ]
     .filter(Boolean)
     .join('\n');
@@ -187,6 +190,8 @@ export function enforceDesign(rawOptions, allowedColors, avoidTerms = []) {
     .map((option, index) => {
       const items = (Array.isArray(option?.items) ? option.items : [])
         .filter((item) => CATEGORIES.includes(item?.category) && normalizeString(item?.name))
+        // One piece per category: the mix picker offers each outfit's top, bottom, shoes and accessory.
+        .filter((item, i, all) => all.findIndex((other) => other?.category === item.category) === i)
         .slice(0, 6)
         .map((item) => {
           const { color, distance } = nearestColor(normalizeString(item.hex) || '#808080', allowed);
@@ -217,22 +222,23 @@ export function enforceDesign(rawOptions, allowedColors, avoidTerms = []) {
     .map((option, index) => ({ ...option, option: index + 1 }));
 }
 
+// Every template is a top, bottom, shoes and accessory (PIECES), like the AI's outfits.
 const TEMPLATES = {
   formal: {
-    male: [['top', 'Crisp poplin dress shirt', 'cotton'], ['outerwear', 'Tailored two-button blazer', 'wool'], ['bottom', 'Tailored trousers', 'wool'], ['shoes', 'Leather oxford shoes', 'leather']],
-    female: [['onepiece', 'Tailored midi sheath dress', 'crepe'], ['outerwear', 'Fitted blazer', 'wool'], ['shoes', 'Pointed block-heel pumps', 'leather']]
+    male: [['top', 'Crisp poplin dress shirt', 'cotton'], ['bottom', 'Tailored trousers', 'wool'], ['shoes', 'Leather oxford shoes', 'leather'], ['accessory', 'Silk pocket square', 'silk']],
+    female: [['top', 'Silk blouse', 'silk'], ['bottom', 'Tailored midi skirt', 'crepe'], ['shoes', 'Pointed block-heel pumps', 'leather'], ['accessory', 'Pearl drop earrings', 'pearl']]
   },
   party: {
-    male: [['top', 'Silky camp-collar shirt', 'viscose'], ['bottom', 'Slim tapered trousers', 'wool blend'], ['shoes', 'Suede loafers', 'suede']],
-    female: [['onepiece', 'Satin slip midi dress', 'satin'], ['outerwear', 'Cropped tailored jacket', 'crepe'], ['shoes', 'Strappy heeled sandals', 'leather']]
+    male: [['top', 'Silky camp-collar shirt', 'viscose'], ['bottom', 'Slim tapered trousers', 'wool blend'], ['shoes', 'Suede loafers', 'suede'], ['accessory', 'Chain bracelet', 'metal']],
+    female: [['top', 'Satin cami top', 'satin'], ['bottom', 'High-rise wide trousers', 'crepe'], ['shoes', 'Strappy heeled sandals', 'leather'], ['accessory', 'Statement hoop earrings', 'metal']]
   },
   smart: {
-    male: [['top', 'Knit polo shirt', 'cotton knit'], ['outerwear', 'Unstructured blazer', 'linen blend'], ['bottom', 'Straight chinos', 'cotton twill'], ['shoes', 'Leather loafers', 'leather']],
-    female: [['top', 'Silk-blend shell top', 'silk blend'], ['outerwear', 'Relaxed blazer', 'linen blend'], ['bottom', 'High-rise wide-leg trousers', 'crepe'], ['shoes', 'Leather loafers', 'leather']]
+    male: [['top', 'Knit polo shirt', 'cotton knit'], ['bottom', 'Straight chinos', 'cotton twill'], ['shoes', 'Leather loafers', 'leather'], ['accessory', 'Leather strap watch', 'leather']],
+    female: [['top', 'Silk-blend shell top', 'silk blend'], ['bottom', 'High-rise wide-leg trousers', 'crepe'], ['shoes', 'Leather loafers', 'leather'], ['accessory', 'Structured tote bag', 'leather']]
   },
   casual: {
-    male: [['top', 'Heavyweight crew-neck tee', 'cotton'], ['outerwear', 'Overshirt', 'cotton twill'], ['bottom', 'Straight-leg jeans', 'denim'], ['shoes', 'Clean leather sneakers', 'leather']],
-    female: [['top', 'Relaxed cotton shirt', 'cotton'], ['bottom', 'High-rise straight jeans', 'denim'], ['outerwear', 'Light knit cardigan', 'cotton knit'], ['shoes', 'Clean leather sneakers', 'leather']]
+    male: [['top', 'Heavyweight crew-neck tee', 'cotton'], ['bottom', 'Straight-leg jeans', 'denim'], ['shoes', 'Clean leather sneakers', 'leather'], ['accessory', 'Canvas baseball cap', 'canvas']],
+    female: [['top', 'Relaxed cotton shirt', 'cotton'], ['bottom', 'High-rise straight jeans', 'denim'], ['shoes', 'Clean leather sneakers', 'leather'], ['accessory', 'Woven crossbody bag', 'leather']]
   }
 };
 

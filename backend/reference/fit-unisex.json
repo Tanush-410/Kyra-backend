@@ -1,0 +1,217 @@
+{
+  "gender": "unisex",
+  "parts": {
+    "shoulders": {
+      "v_taper": {
+        "title": "Soften shoulder width",
+        "piece": "Relaxed V-neck top",
+        "tip": "Choose a relaxed V-neck with minimal shoulder detailing to create a smooth transition from your broader shoulders to your waist."
+      },
+      "balanced": {
+        "title": "Maintain natural balance",
+        "piece": "Classic crew-neck top",
+        "tip": "A well-fitted crew-neck follows your natural shoulder line and keeps your proportions looking balanced without adding unnecessary volume."
+      },
+      "straight": {
+        "title": "Create upper structure",
+        "piece": "Structured overshirt",
+        "tip": "Wear a structured overshirt with defined shoulders to add subtle shape and create a more distinct upper-body silhouette."
+      },
+      "general": {
+        "title": "Define your shoulders",
+        "piece": "Classic overshirt",
+        "tip": "A versatile overshirt adds gentle structure to your upper body and works well with both fitted and relaxed outfits."
+      }
+    },
+    "bust": {
+      "defined": {
+        "title": "Keep the upper line clean",
+        "piece": "Open-neck shirt",
+        "tip": "Choose an open-neck shirt with a comfortable fit through your chest to create a clean neckline without pulling across the fabric."
+      },
+      "gentle": {
+        "title": "Follow natural contours",
+        "piece": "Regular-fit top",
+        "tip": "A regular-fit top follows your chest naturally while leaving enough room for comfortable movement and a smooth silhouette."
+      },
+      "straight": {
+        "title": "Add upper-body dimension",
+        "piece": "Layered overshirt",
+        "tip": "Layer an open overshirt over a fitted base to introduce subtle dimension and structure around your chest."
+      },
+      "general": {
+        "title": "Choose comfortable structure",
+        "piece": "Regular-fit shirt",
+        "tip": "A regular-fit shirt offers versatile proportions and comfortable movement without clinging or hanging excessively."
+      }
+    },
+    "waist": {
+      "defined": {
+        "title": "Follow your waistline",
+        "piece": "Fitted wrap top",
+        "tip": "Choose a wrap-style top that follows your natural waist and highlights your existing proportions without restricting movement."
+      },
+      "balanced": {
+        "title": "Define natural proportions",
+        "piece": "Tucked-in shirt",
+        "tip": "Tuck your shirt into mid- or high-rise bottoms to create a subtle waist definition while maintaining comfortable proportions."
+      },
+      "straight": {
+        "title": "Create waist definition",
+        "piece": "Belted overshirt",
+        "tip": "Wear a belted overshirt to introduce waist definition and create a more structured silhouette."
+      },
+      "general": {
+        "title": "Create a clean silhouette",
+        "piece": "Straight-fit shirt",
+        "tip": "A straight-fit shirt creates a versatile silhouette that works comfortably with different rises and layering combinations."
+      }
+    },
+    "hips": {
+      "hips_wider": {
+        "title": "Balance your lower half",
+        "piece": "Structured jacket",
+        "tip": "Choose a structured jacket with subtle shoulder definition to draw attention upward and balance your wider hip line."
+      },
+      "balanced": {
+        "title": "Keep proportions harmonious",
+        "piece": "Straight-leg trousers",
+        "tip": "Straight-leg trousers maintain your natural proportions and create a clean transition from hips to ankles."
+      },
+      "shoulders_wider": {
+        "title": "Add lower-body volume",
+        "piece": "Wide-leg trousers",
+        "tip": "Wide-leg trousers add visual volume below your waist, balancing your broader shoulder line and creating a harmonious silhouette."
+      },
+      "general": {
+        "title": "Maintain lower-body balance",
+        "piece": "Straight-leg trousers",
+        "tip": "Straight-leg trousers offer versatile proportions and create a balanced silhouette with a wide range of tops."
+      }
+    },
+    "legs": {
+      "long": {
+        "title": "Showcase your leg length",
+        "piece": "Relaxed straight trousers",
+        "tip": "Choose relaxed straight trousers with a natural rise and full-length hem to complement your longer leg proportions."
+      },
+      "balanced": {
+        "title": "Maintain natural leg proportions",
+        "piece": "Mid-rise trousers",
+        "tip": "Mid-rise trousers maintain your natural proportions and pair easily with both tucked and untucked tops."
+      },
+      "short": {
+        "title": "Create a longer line",
+        "piece": "High-rise trousers",
+        "tip": "Choose high-rise trousers with a clean, full-length cut to visually extend your legs and create a longer continuous line."
+      },
+      "general": {
+        "title": "Create versatile proportions",
+        "piece": "Straight-leg trousers",
+        "tip": "Straight-leg trousers with a well-adjusted hem create a clean, versatile line that works across different heights."
+      }
+    }
+  },
+  "levers": {
+    "lengthen": [
+      {
+        "category": "Bottoms",
+        "title": "High-rise straight trousers",
+        "tip": "A higher waistline visually extends your legs and creates a longer uninterrupted silhouette.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Footwear",
+        "title": "Low-profile shoes",
+        "tip": "Choose shoes close in colour to your trousers to create a continuous visual line.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Accessories",
+        "title": "Long pendant necklace",
+        "tip": "A vertically hanging pendant draws the eye downward and reinforces a longer visual line.",
+        "colour_role": "Accent"
+      }
+    ],
+    "balance_shoulders": [
+      {
+        "category": "Tops",
+        "title": "Minimal-detail V-neck top",
+        "tip": "A simple open neckline reduces visual emphasis on the shoulders and keeps your upper silhouette clean.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Wide-leg trousers",
+        "tip": "A wider leg adds visual volume below the waist to balance broader shoulders.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Footwear",
+        "title": "Chunky-soled shoes",
+        "tip": "A substantial sole adds visual presence at the bottom and complements wider-leg silhouettes.",
+        "colour_role": "Accent"
+      }
+    ],
+    "balance_hips": [
+      {
+        "category": "Tops",
+        "title": "Structured shoulder jacket",
+        "tip": "Defined shoulders and clean upper-body lines draw attention upward and balance wider hips.",
+        "colour_role": "Accent"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Straight-fit trousers",
+        "tip": "A clean straight cut avoids unnecessary volume around the hips and maintains balanced proportions.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Accessories",
+        "title": "Statement necklace",
+        "tip": "A distinctive necklace draws attention toward your neckline and creates an intentional upper-body focal point.",
+        "colour_role": "Supporting"
+      }
+    ],
+    "add_shape": [
+      {
+        "category": "Tops",
+        "title": "Structured overshirt",
+        "tip": "A defined shoulder line and firm fabric introduce structure and create a more shaped upper silhouette.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Pleated high-rise trousers",
+        "tip": "Pleats introduce subtle dimension while the higher rise helps establish a clearer waistline.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Accessories",
+        "title": "Adjustable waist belt",
+        "tip": "A belt creates a visible waistline and adds definition when worn with tucked-in garments.",
+        "colour_role": "Accent"
+      }
+    ],
+    "streamline": [
+      {
+        "category": "Tops",
+        "title": "Open-front longline shirt",
+        "tip": "An open front creates two vertical lines that visually lengthen the torso without adding bulk.",
+        "colour_role": "Core"
+      },
+      {
+        "category": "Bottoms",
+        "title": "Flat-front straight trousers",
+        "tip": "A flat front and smooth waistband minimise visual interruptions and create a clean waist-to-leg line.",
+        "colour_role": "Supporting"
+      },
+      {
+        "category": "Footwear",
+        "title": "Minimalist slip-on shoes",
+        "tip": "Simple footwear without bulky details maintains a streamlined finish and keeps the overall outfit visually cohesive.",
+        "colour_role": "Accent"
+      }
+    ]
+  }
+}

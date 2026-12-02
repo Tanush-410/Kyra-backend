@@ -12,12 +12,15 @@
  *                     photo onwards, filter, checkout, piece edits). Its prices, sizes, brands and stock are
  *                     PLACEHOLDERS (src/data/shopPlaceholders.js) until a real product feed exists: set
  *                     "false" to hide them from visitors.
+ * VITE_SKIP_TRYON     On unless "false": a "Skip try-on" button on Build your look, which shows the picked
+ *                     outfit as a list of pieces with no picture (no OpenAI call). For testing without spending.
  */
 const env = import.meta.env;
 
 export const API_BASE = String(env.VITE_KYRA_API_URL || "").replace(/\/+$/, "");
 export const CAMERA_SOURCE = env.VITE_CAMERA_SOURCE === "browser" ? "browser" : "backend";
 export const SHOP_DEMO = env.VITE_SHOP_DEMO !== "false";
+export const SKIP_TRYON = env.VITE_SKIP_TRYON !== "false";
 
 // Same key as the backend's test console, so one link sets up both on this machine.
 const TOKEN_KEY = "kyraToken:kiosk";

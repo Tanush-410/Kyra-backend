@@ -226,6 +226,7 @@ import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useCamera } from "./CameraContext.jsx";
 import { createSwipeDetector, dragStep, dropTargetAt, dropZonesFor, holdStep, mainHand, palmPoint, RELEASE_FRAMES, steadyForPinch } from "../lib/handGestures.js";
 import { PINCH_EMPTY_EVENT } from "../lib/pinchBack.js";
+import { pickDelegate } from "../lib/mediapipeDelegate.js";
 
 // Files served from /public (see setup steps).
 //const WASM_URL = "/mediapipe/wasm";
@@ -234,7 +235,14 @@ const MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`;
 
 const PINCH_ON = 0.25;  // thumb-index gap / hand size below this = pinch
 const PINCH_OFF = 0.4;  // must open past this to release
-const SMOOTHING = 0.4;  // higher = snappier, lower = smoother
+const SMOOTHING = 0.4;  // cursor follow speed per screen frame: higher = snappier, lower = smoother
+
+// ---- speed knobs (slow devices such as the Jetson Xavier) ----
+// The hand model runs at most ~15x per second instead of on every animation frame; the cursor still
+// glides every frame. Gestures (swipe, steady pinch, pinch-hold) are timed in ms, so they are unaffected.
+const HAND_INTERVAL_MS = 66;   // at most ~15 detections per second
+const HAND_BUSY_FACTOR = 1.5;  // if one call takes T ms, wait T*1.5 before the next one...
+const HAND_MAX_WAIT_MS = 300;  // ...but never longer than this
 
 const HandTrackingContext = createContext(null);
 
@@ -249,8 +257,17 @@ function near(el, x, y) {
   return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) <= CLICK_TOLERANCE;
 }
 
+/** The pinchable element drawn on top at (x, y), if any: overlapping cards (the colour fan), or a button
+ *  inside a larger pinchable area, go to the one the visitor sees under the hand. */
+function topmostAt(x, y, selector = CLICKABLE) {
+  const el = document.elementFromPoint?.(x, y)?.closest(selector);
+  return el && !el.disabled && !el.closest("[inert]") ? el : null;
+}
+
 /** The pinchable element nearest (x, y), within tolerance, that isn't greyed out or behind a dialog. */
 function targetAt(x, y, selector = CLICKABLE) {
+  const top = topmostAt(x, y, selector);
+  if (top) return top;
   let best = null;
   let bestDist = Infinity;
   document.querySelectorAll(selector).forEach((el) => {
@@ -325,12 +342,17 @@ async function createLandmarker(say) {
       runningMode: "VIDEO",
       numHands: 2, // then only the main hand counts (lib/handGestures.js mainHand)
     });
-  try {
-    return await make("GPU");
-  } catch (gpuErr) {
-    console.warn("[hand] GPU delegate failed, trying CPU", gpuErr);
-    return await make("CPU");
+  // GPU only where WebGL is real hardware; on software WebGL (Firefox on the Jetson) the "GPU" path is
+  // emulated on the CPU and freezes the page, so MediaPipe's own CPU path is used there.
+  const { delegate } = pickDelegate();
+  if (delegate === "GPU") {
+    try {
+      return { lmk: await make("GPU"), delegate: "GPU" };
+    } catch (gpuErr) {
+      console.warn("[hand] GPU delegate failed, trying CPU", gpuErr);
+    }
   }
+  return { lmk: await make("CPU"), delegate: "CPU" };
 }
 
 /**
@@ -376,16 +398,33 @@ export function HandTrackingProvider({ children, mirror }) {
     let raf = 0;
     let cancelled = false;
     let lastVideoTime = -1;
+    let nextDetectAt = 0;
     let pinching = false;
-    let sx = null;
+    let handVisible = false;
+    let tx = null; // latest detected pointer position
+    let ty = null;
+    let sx = null; // smoothed pointer position drawn on screen
     let sy = null;
+    let hovered = null; // the button currently marked data-hand-hovered
     let lastStatus = "";
     let warnedMissing = false;
+    const stats = { delegate: null, loadMs: 0, firstCallMs: 0, calls: 0, avgMs: 0, lastMs: 0, waitMs: HAND_INTERVAL_MS };
+    window.__kyraHandStats = stats; // live numbers for checking speed in the console
     const swipe = createSwipeDetector();
     let lastSwipeAt = -Infinity;
     let history = []; // recent { t, x, y } of the pointer, for "is the hand steady?"
     let hold = null; // { el, start }: pinch and hold on [data-pinch-hold] (the bin)
     let drag = null; // pinch and drag from [data-pinch-drag] (an outfit to the cart or bin): see beginDrag
+    // The end of a pinch-and-hold on [data-pinch-hold] (the bin). Restored: commit 779a420 removed this
+    // function but still calls it, so the first frame without a hand threw "endHold is not defined" and
+    // stopped hand tracking for good.
+    const endHold = (fired) => {
+      if (!hold) return;
+      hold.el.removeAttribute("data-holding");
+      hold.el.style.removeProperty("--hold-progress");
+      if (fired) hold.el.dispatchEvent(new CustomEvent("pinchhold", { bubbles: true }));
+      hold = null;
+    };
 
     // ---- Pick and drop ----
     // Pinch on a [data-pinch-drag] element and move: a small copy follows the hand (the original fades,
@@ -555,6 +594,45 @@ export function HandTrackingProvider({ children, mirror }) {
     const hideCursor = () => {
       if (cursorRef.current) cursorRef.current.style.display = "none";
     };
+    const drawCursor = () => {
+      const el = cursorRef.current;
+      if (!el || sx === null) return;
+      el.style.display = "block";
+      el.style.transform = `translate(${sx - 24}px, ${sy - 24}px) scale(${pinching ? 0.2 : 0.5})`;
+      el.style.backgroundColor = pinching ? "#010d01" : "#f6ecf0";
+    };
+    // The hand moving from one button to another is a mouse moving there too: React's onMouseEnter and
+    // onMouseLeave (built on mouseover / mouseout) fire, so hover effects work with the hand (the Fit
+    // Analysis sections, the colour cards, the styling levers).
+    const pointerMoved = (from, to, x, y) => {
+      const init = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y };
+      from?.dispatchEvent(new MouseEvent("mouseout", { ...init, relatedTarget: to }));
+      to?.dispatchEvent(new MouseEvent("mouseover", { ...init, relatedTarget: from }));
+    };
+    // Marks the button under the pointer (data-hand-hovered, styled in global.css). Touches the DOM only
+    // when the hovered button changes, and clears it when the hand leaves.
+    const updateHover = (x, y) => {
+      let hit = topmostAt(x, y);
+      if (!hit) for (const btn of document.querySelectorAll(CLICKABLE)) {
+        const r = btn.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+          hit = btn;
+          break;
+        }
+      }
+      if (hit === hovered) return;
+      hovered?.removeAttribute("data-hand-hovered");
+      hit?.setAttribute("data-hand-hovered", "true");
+      pointerMoved(hovered, hit, x, y);
+      hovered = hit;
+    };
+    const clearHover = () => {
+      hovered?.removeAttribute("data-hand-hovered");
+      pointerMoved(hovered, null, 0, 0);
+      hovered = null;
+    };
+    // Development: move the "hand" over a point from the console or a browser test (null: hand gone).
+    if (import.meta.env.DEV) window.__kyraHoverAt = (x, y) => (x == null ? clearHover() : updateHover(x, y));
 
     const tick = () => {
       if (cancelled) return;
@@ -574,11 +652,25 @@ export function HandTrackingProvider({ children, mirror }) {
         say("Waiting for camera…");
       } else if (video.readyState < 2) {
         say("Waiting for camera video to start playing…");
-      } else if (video.currentTime !== lastVideoTime) {
+      } else if (video.currentTime !== lastVideoTime && performance.now() >= nextDetectAt) {
         lastVideoTime = video.currentTime;
         const now = performance.now();
+        const detected = landmarker.detectForVideo(video, now).landmarks || [];
+        const ms = performance.now() - now;
+        stats.calls += 1;
+        stats.lastMs = ms;
+        if (stats.calls === 1) {
+          // The first call includes one-time warm-up; don't let it set the pace.
+          stats.firstCallMs = ms;
+          nextDetectAt = performance.now() + HAND_INTERVAL_MS;
+        } else {
+          stats.avgMs = stats.calls === 2 ? ms : stats.avgMs * 0.9 + ms * 0.1;
+          const wait = Math.min(HAND_MAX_WAIT_MS, Math.max(HAND_INTERVAL_MS, ms * HAND_BUSY_FACTOR));
+          stats.waitMs = wait;
+          nextDetectAt = now + wait;
+        }
         // Only the main hand counts: the largest in view, big enough, not at the picture's edge.
-        const lm = mainHand(landmarker.detectForVideo(video, now).landmarks || [], {
+        const lm = mainHand(detected, {
           vw: video.videoWidth || 1,
           vh: video.videoHeight || 1,
         });
@@ -600,10 +692,12 @@ export function HandTrackingProvider({ children, mirror }) {
           const nx = (thumb.x + index.x) / 2;
           const px = flip ? 1 - nx : nx;
           const py = (thumb.y + index.y) / 2;
-          const tx = rect.left + px * rect.width;
-          const ty = rect.top + py * rect.height;
-          sx = sx === null ? tx : sx + (tx - sx) * SMOOTHING;
-          sy = sy === null ? ty : sy + (ty - sy) * SMOOTHING;
+          tx = rect.left + px * rect.width;
+          ty = rect.top + py * rect.height;
+          if (sx === null) {
+            sx = tx;
+            sy = ty;
+          }
 
           const vw = video.videoWidth || 1;
           const vh = video.videoHeight || 1;
@@ -615,28 +709,8 @@ export function HandTrackingProvider({ children, mirror }) {
           if (!pinching && ratio < PINCH_ON) pinching = true;
           else if (pinching && ratio > PINCH_OFF) pinching = false;
 
-          const el = cursorRef.current;
-          if (el) {
-            el.style.display = "block";
-            el.style.transform = `translate(${sx - 24}px, ${sy - 24}px) scale(${pinching ? 0.2 : 0.5})`;
-            el.style.backgroundColor = pinching ? "#010d01" : "#f6ecf0";
-          }
-          document.querySelectorAll(CLICKABLE).forEach((btn) => {
-  const r = btn.getBoundingClientRect();
-  const isInside =
-    r.width > 0 &&
-    r.height > 0 &&
-    sx >= r.left &&
-    sx <= r.right &&
-    sy >= r.top &&
-    sy <= r.bottom;
-
-  if (isInside) {
-    btn.setAttribute("data-hand-hovered", "true");
-  } else {
-    btn.removeAttribute("data-hand-hovered");
-  }
-});
+          handVisible = true;
+          updateHover(sx, sy);
           say(pinching ? "Pinching" : "Hand detected: pinch to click");
           frameHandlers.current.forEach((fn) => fn({ landmarks: lm }));
 
@@ -681,28 +755,44 @@ export function HandTrackingProvider({ children, mirror }) {
           }
         } else {
           pinching = false;
-          sx = sy = null;
+          handVisible = false;
+          tx = ty = sx = sy = null;
           endHold(false);
           // A drag survives the hand leaving the camera's view for a moment.
           if (drag && dragStep(drag, { hand: false, pinching: false, now: performance.now() }) === "cancel") finishDrag("cancel");
           swipe.feed(null);
           history = [];
           hideCursor();
+          clearHover();
           say("No hand detected. Hold your hand up.");
           frameHandlers.current.forEach((fn) => fn({ landmarks: null }));
         }
       }
+
+      // Glide the cursor toward the latest hand position on every screen frame, between detections, and
+      // the dragged picture with it (pick and drop), so neither jumps at the detection rate.
+      if (handVisible && tx !== null) {
+        sx += (tx - sx) * SMOOTHING;
+        sy += (ty - sy) * SMOOTHING;
+        drawCursor();
+        if (drag?.ghost && pinching) placeGhost(drag.ghost, sx, sy, drag.over ? 0.6 : 1);
+      }
+
       raf = requestAnimationFrame(tick);
     };
 
     (async () => {
       try {
-        const lmk = await createLandmarker(say);
+        const t0 = performance.now();
+        const { lmk, delegate } = await createLandmarker(say);
         if (cancelled) {
           lmk.close();
           return;
         }
         landmarker = lmk;
+        stats.delegate = delegate;
+        stats.loadMs = Math.round(performance.now() - t0);
+        console.info(`[hand] delegate: ${delegate}, model loaded in ${stats.loadMs} ms`);
         say("Hand tracking ready");
         tick();
       } catch (err) {
@@ -714,6 +804,7 @@ export function HandTrackingProvider({ children, mirror }) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      clearHover();
       landmarker?.close();
     };
   }, [videoRef, flip]);

@@ -1,27 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { SHOP_DEMO } from "../../config.js";
-import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
-import { useProductPhotos } from "../../hooks/useProductPhotos.js";
-import { addLookToCart } from "../../lib/lookCart.js";
-import { flatLay } from "../../lib/flatLay.js";
-import { useLocation, useNavigate } from "react-router-dom";
-import CameraFeed from "../../components/CameraFeed.jsx";
+import { useNavigate } from "react-router-dom";
 import Dialog from "../../components/Dialog.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
+import OptionCard from "../../components/OptionCard.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
+import { SHOP_DEMO, SKIP_TRYON } from "../../config.js";
 import { useKyraSession } from "../../context/KyraSessionContext.jsx";
+import { useHandSwipe } from "../../hooks/useHandSwipe.js";
+import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { useToast } from "../../hooks/useToast.js";
-import { allOutfits, outfitCount, setStart } from "../../lib/outfits.js";
-import { BYE_PATH, EDIT_LOOK_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
+import { flatLay } from "../../lib/flatLay.js";
+import { addLookToCart } from "../../lib/lookCart.js";
+import { pickableRounds, pieceRows, picksSummary, togglePick } from "../../lib/mixPicker.js";
+import { BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
 import { isDesigning } from "../../state/sessionReducer.js";
 import "./SuggestionsScreen.css";
 
 const icon = (name) => `${import.meta.env.BASE_URL}assets/icons/${name}`;
-const SWIPE_PX = 120; // a drag this far left or right switches options
-const HINT_MS = 3500;
-const hintedSessions = new Set(); // the "swipe" hint shows once per visit
 
 // Category -> label and a neutral icon (public/assets/icons).
 const CATEGORY = {
@@ -121,78 +118,111 @@ export function OutfitItems({ items }) {
   );
 }
 
-/**
- * Figma: "Suggestion to buy" / Suggestion (2043:8093, 8133, 8151) and its menu (2043:8110).
- * options: this round's outfits; index: the one shown. busy: a message while new looks are designed.
- */
-export function SuggestionsView({ options, index, onIndex, onOpenMenu, busy, hint, count, lede = "Swipe for more options", background = null, header, outfitRef, draggable = false, photoFor }) {
-  const option = options[index];
-  const drag = useRef(null);
-  const go = (step) => {
-    const next = index + step;
-    if (next >= 0 && next < options.length) onIndex(next);
-  };
-  const onPointerDown = (e) => {
-    drag.current = { x: e.clientX, moved: false };
-  };
-  const onPointerUp = (e) => {
-    const start = drag.current;
-    drag.current = null;
-    if (!start) return;
-    // The screen is scaled to fit (ScreenFrame): compare in design pixels.
-    const scale = e.currentTarget.getBoundingClientRect().width / e.currentTarget.offsetWidth || 1;
-    const dx = (e.clientX - start.x) / scale;
-    if (dx <= -SWIPE_PX) go(1);
-    else if (dx >= SWIPE_PX) go(-1);
-    else onOpenMenu();
-  };
-
+/** One choice in a row: the piece's product photo (or its colour with the category icon), name and colour. */
+function PieceCard({ choice, category, picked, dimmed, photo, onPick, draggable }) {
+  const { item } = choice;
   return (
-    <div className="screen suggest-screen" onKeyDown={(e) => (e.key === "ArrowRight" ? go(1) : e.key === "ArrowLeft" ? go(-1) : null)}>
-      {background}
-      {background && <div className="results-backdrop" />}
+    <button
+      type="button"
+      className={`mix__card${picked ? " mix__card--picked" : ""}${dimmed ? " mix__card--dimmed" : ""}`}
+      aria-pressed={picked}
+      aria-label={`${categoryOf(item).label} from outfit ${choice.option}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`}
+      data-piece={`${category}:${choice.option}`}
+      data-pinch-drag={draggable ? "" : undefined}
+      onClick={onPick}
+    >
+      {photo ? (
+        <img className="mix__photo" src={photo} alt="" />
+      ) : (
+        <span className={`mix__tile${isLight(item.hex) ? " mix__tile--light" : ""}`} style={{ background: item.hex || "#777" }}>
+          <img src={icon(categoryOf(item).icon)} alt="" />
+        </span>
+      )}
+      <span className="mix__name">{item.name}</span>
+      {item.colorName && (
+        <span className="mix__colour">
+          <i style={{ background: item.hex }} />
+          {item.colorName}
+        </span>
+      )}
+      {picked && <img className="mix__tick" src={icon("tick.svg")} alt="" width="56" height="56" />}
+    </button>
+  );
+}
+
+/**
+ * Suggestions as mix and match: three choices each of top, bottom, shoes and accessory (the round's three
+ * outfits, lib/mixPicker.js). The visitor picks only what they want to change: a picked choice is
+ * highlighted, tapping it again unpicks it, and "Virtual try-on" puts the picks on them; everything not
+ * picked stays as they're wearing it.
+ *
+ * rows: pieceRows(options); picks: { category: option }; photoFor(option, index): product photo or null.
+ * set: { at, of } when there is more than one set of outfits (onSet(step) moves between them).
+ */
+export function MixView({ rows, picks, onPick, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", photoFor = () => null, header, set = null, onSet = () => {}, gridRef = null, draggable = false }) {
+  const summary = picksSummary(picks, rows);
+  return (
+    <div className="screen mix">
       {header}
-      {busy || !option ? (
+      {busy || !rows.length ? (
         <div className="suggest__busy">
           <KyraLoader label={busy || "Designing your looks"} />
           <p className="screen__text suggest__busy-text">{busy || "Kyra is designing your looks…"}</p>
         </div>
       ) : (
-        <>
-          {(options.length > 1 || lede !== "Swipe for more options") && <p className="suggest__hint">{lede}</p>}
-          <h1 className="suggest__title">{option.title}</h1>
-          {index > 0 && <span className="suggest__shade suggest__shade--left" aria-hidden="true" />}
-          {index < options.length - 1 && <span className="suggest__shade suggest__shade--right" aria-hidden="true" />}
-          <button
-            type="button"
-            ref={outfitRef}
-            className="suggest__outfit"
-            // Shop demo: pinch and drag the outfit to the cart (add) or the bin (discard).
-            data-pinch-drag={draggable ? "" : undefined}
-            aria-label={`${option.title}: options`}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (drag.current = null)}
-            onClick={(e) => e.detail === 0 && onOpenMenu()}
-          >
-            <FlatLay items={option.items} photoFor={photoFor} />
-          </button>
-          <p className="suggest__count" aria-live="polite">
-            {count || `${index + 1} of ${options.length}`}
-          </p>
-          <button type="button" className="suggest__arrow suggest__arrow--left" aria-label="Previous outfit" onClick={() => go(-1)} disabled={index === 0}>
-            <img src={icon("arrow-left.svg")} alt="" width="74" height="74" />
-          </button>
-          <button type="button" className="suggest__arrow suggest__arrow--right" aria-label="Next outfit" onClick={() => go(1)} disabled={index >= options.length - 1}>
-            <img src={icon("arrow-right.svg")} alt="" width="74" height="74" />
-          </button>
-          {hint && options.length > 1 && (
-            <div className="suggest__swipe-hint" aria-hidden="true">
-              <span className="suggest__chevrons">› › ›</span>
-              <span>Swipe right to switch options</span>
+        <div className="mix__content">
+          <h1 className="title title--h4">Build your look</h1>
+          <p className="mix__lede">Pick the pieces you’d like to try. Anything you skip stays as you’re wearing it.</p>
+          {set && (
+            <div className="mix__sets">
+              <button type="button" className="mix__set-arrow" aria-label="Previous set" disabled={set.at === 0} onClick={() => onSet(-1)}>
+                <img src={icon("arrow-left.svg")} alt="" width="56" height="56" />
+              </button>
+              <span>
+                Set {set.at + 1} of {set.of}
+              </span>
+              <button type="button" className="mix__set-arrow" aria-label="Next set" disabled={set.at >= set.of - 1} onClick={() => onSet(1)}>
+                <img src={icon("arrow-right.svg")} alt="" width="56" height="56" />
+              </button>
             </div>
           )}
-        </>
+          <div className="mix__rows" ref={gridRef}>
+            {rows.map((row) => (
+              <section key={row.category} className="mix__row" aria-label={row.label}>
+                <h2 className="mix__row-title">
+                  {row.label}
+                  {picks[row.category] == null && <span> · keeping yours</span>}
+                </h2>
+                <div className="mix__choices">
+                  {row.choices.map((choice) => (
+                    <PieceCard
+                      key={`${row.category}-${choice.option}`}
+                      choice={choice}
+                      category={row.category}
+                      picked={picks[row.category] === choice.option}
+                      dimmed={picks[row.category] != null && picks[row.category] !== choice.option}
+                      photo={photoFor(choice.option, choice.index)}
+                      onPick={() => onPick(row.category, choice.option)}
+                      draggable={draggable}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+          <p className="mix__summary" aria-live="polite">
+            {summary ? `Trying on: ${summary}` : "Tap a piece to pick it"}
+          </p>
+          <OptionCard label="Virtual try-on" width="w840" disabled={!summary} onClick={onTryOn} />
+          {onSkipTryOn && (
+            <button type="button" className="outline-button mix__more" onClick={onSkipTryOn} disabled={!summary}>
+              Skip try-on, just show my outfit
+            </button>
+          )}
+          <button type="button" className="outline-button mix__more" onClick={onMore} disabled={Boolean(busy)}>
+            {more}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -200,145 +230,120 @@ export function SuggestionsView({ options, index, onIndex, onOpenMenu, busy, hin
 
 export default function SuggestionsScreen() {
   const navigate = useNavigate();
-  const location = useLocation();
   const session = useResultsSession();
-  const { state, redesigning, tryOn, moreLike, addToCart } = useKyraSession();
-  const outfitRef = useRef(null);
+  const { state, redesigning, tryMix, redesign, addToCart } = useKyraSession();
+  const gridRef = useRef(null);
   const { toast, showToast } = useToast();
-  const [index, setIndex] = useState(0);
-  const [menu, setMenu] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
-  const [asked, setAsked] = useState(null); // the round "More like this" was asked from
-  const [hint, setHint] = useState(() => Boolean(session && !hintedSessions.has(session.id)));
+  const [asked, setAsked] = useState(false); // new outfits on their way
+  const [picksBySet, setPicksBySet] = useState({}); // round -> { category: option }
+  const sets = pickableRounds(session);
+  const [setAt, setSetAt] = useState(null); // null: the newest set
+  const at = setAt == null ? sets.length - 1 : Math.min(setAt, sets.length - 1);
+  const round = sets[at] ?? null;
+  const options = (round != null && session?.rounds[round]) || [];
+  const rows = pieceRows(options);
+  const picks = picksBySet[round] || {};
 
-  const round = session?.currentRound || 0;
-  const outfits = allOutfits(session);
-  const edited = Boolean(location.state?.edited);
-
-  // A new set (an edit, More like this) opens at its first outfit; earlier sets stay a swipe away.
-  useEffect(() => setIndex(setStart(allOutfits(session), round)), [round]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new set arrives (Show me new outfits): open it.
+  const newest = sets[sets.length - 1];
   useEffect(() => {
-    if (asked != null && round > asked) setAsked(null);
-  }, [asked, round]);
-  useEffect(() => {
-    if (!hint || !session || outfits.length < 2) return undefined;
-    hintedSessions.add(session.id);
-    const timer = setTimeout(() => setHint(false), HINT_MS);
-    return () => clearTimeout(timer);
-  }, [hint, session, outfits.length]);
+    setSetAt(null);
+    setAsked(false);
+  }, [newest]);
 
-  const at = Math.min(index, Math.max(0, outfits.length - 1));
-  const option = outfits[at];
-  const photoFor = useProductPhotos(option);
-  const browsing = !menu && !exitOpen && asked == null;
-  const step = (by) => {
-    const next = at + by;
-    if (next < 0 || next >= outfits.length) return;
-    setIndex(next);
-    setHint(false);
-  };
-  // Hand swipes (lib/handGestures.js): right for the next outfit, as the design's hint says.
-  useHandSwipe((direction) => browsing && step(direction === "right" ? 1 : -1));
-  // Shop demo: an outfit dragged to the cart adds its pieces (placeholder products); to the bin, it's skipped.
-  usePinchDrop(outfitRef, async (target) => {
-    if (!SHOP_DEMO || !option) return;
-    if (target === "cart") {
-      const added = await addLookToCart({ option, shop: state.shop, addToCart, photoFor });
-      showToast(added ? "Outfit added to cart" : "These pieces are out of stock");
-    } else if (target === "bin") {
-      showToast("Item discarded");
-      step(1);
-    }
+  // Product photos for all three outfits (hooks in a fixed number).
+  const photos = [useProductPhotos(options[0] ? { ...options[0], round } : null), useProductPhotos(options[1] ? { ...options[1], round } : null), useProductPhotos(options[2] ? { ...options[2], round } : null)];
+  const photoFor = (option, index) => photos[options.findIndex((o) => o.option === option)]?.(index) ?? null;
+
+  const step = (by) => sets.length > 1 && setSetAt(Math.min(sets.length - 1, Math.max(0, at + by)));
+  // Hand swipes move between sets of outfits, when there is more than one.
+  useHandSwipe((direction) => !exitOpen && step(direction === "right" ? 1 : -1));
+
+  // Shop demo: a piece pinched and dragged onto the cart goes in (placeholder product); onto the bin, it's unpicked.
+  useEffect(() => {
+    const listener = async (e) => {
+      const card = e.target instanceof Element ? e.target.closest("[data-piece]") : null;
+      if (!SHOP_DEMO || !card || !gridRef.current?.contains(card)) return;
+      const [category, optionText] = card.getAttribute("data-piece").split(":");
+      const option = options.find((o) => o.option === Number(optionText));
+      const index = option?.items.findIndex((item) => item.category === category) ?? -1;
+      if (!option || index < 0) return;
+      if (e.detail?.target === "cart") {
+        const added = await addLookToCart({ option: { ...option, round, items: [option.items[index]] }, shop: state.shop, addToCart, photoFor: () => photoFor(option.option, index) });
+        showToast(added ? "Added to cart" : "This piece is out of stock");
+      } else if (e.detail?.target === "bin" && picks[category] === option.option) {
+        setPicksBySet((all) => ({ ...all, [round]: togglePick(picks, category, option.option) }));
+      }
+    };
+    document.addEventListener("pinchdrop", listener);
+    return () => document.removeEventListener("pinchdrop", listener);
   });
 
   if (!session) return null;
   const designing = isDesigning(state.session, redesigning);
-  const busy = asked != null ? "Finding more like this…" : "";
 
-  const virtualTryOn = async () => {
-    setMenu(false);
-    await tryOn(option.round, option.option);
-    navigate(LOOK_PATH);
+  const tryOn = async () => {
+    if (round == null || !Object.keys(picks).length) return;
+    const look = await tryMix(round, picks);
+    if (look) navigate(LOOK_PATH);
+    else showToast("Please try again", "error");
+  };
+  // "Skip try-on": the same look, shown as a list of pieces with no picture (no OpenAI call).
+  const skipTryOn = async () => {
+    if (round == null || !Object.keys(picks).length) return;
+    const look = await tryMix(round, picks, { skipTryOn: true });
+    if (look) navigate(LOOK_PATH);
+    else showToast("Please try again", "error");
   };
   const more = async () => {
-    setMenu(false);
     if (designing) return;
-    setAsked(round);
-    const answer = await moreLike(option);
+    setAsked(true);
+    const answer = await redesign("Three new outfits, each a top, bottom, shoes and accessory, different from the ones shown.");
     if (!answer) {
-      setAsked(null);
+      setAsked(false);
       showToast("Please try again", "error");
     }
   };
 
   return (
     <div className="suggest-wrap">
-      <div inert={menu || exitOpen ? "" : undefined}>
-        <SuggestionsView
-          options={outfits}
-          index={at}
-          count={outfitCount(outfits, at)}
-          // Figma "Extra" (2043:18385): after an edit, the new set asks.
-          lede={edited && option?.round === round ? "Is this what you were looking for?" : "Swipe for more options"}
-          onIndex={(i) => {
-            setIndex(i);
-            setHint(false);
-          }}
-          onOpenMenu={() => option && setMenu(true)}
-          busy={busy}
-          hint={hint}
-          background={<CameraFeed />}
+      <div inert={exitOpen ? "" : undefined}>
+        <MixView
+          rows={rows}
+          picks={picks}
+          onPick={(category, option) => setPicksBySet((all) => ({ ...all, [round]: togglePick(all[round] || {}, category, option) }))}
+          onTryOn={tryOn}
+          onSkipTryOn={SKIP_TRYON ? skipTryOn : null}
+          onMore={more}
+          more={designing ? "Designing new outfits…" : "Show me new outfits"}
+          busy={asked ? "Designing new outfits…" : ""}
+          photoFor={photoFor}
+          set={sets.length > 1 ? { at, of: sets.length } : null}
+          onSet={step}
+          gridRef={gridRef}
+          draggable={SHOP_DEMO}
           header={
             <ShopHeader
               onExit={() => setExitOpen(true)}
               // Pinch and hold on the bin: the hold is the confirmation.
-              onExitHold={() => {
-                navigate(BYE_PATH, { replace: true }); // Bye ends the visit
-              }}
+              onExitHold={() => navigate(BYE_PATH, { replace: true })} // Bye ends the visit
             />
           }
-          outfitRef={outfitRef}
-          draggable={SHOP_DEMO}
-          photoFor={photoFor}
         />
       </div>
       <Toast toast={toast} />
+      {session.actionError && <Toast kind="error">{session.actionError}</Toast>}
       {exitOpen && (
         <Dialog
           title="Exit"
           actions={[
             { label: "Keep looking", onClick: () => setExitOpen(false) },
-            {
-              label: "Exit",
-              onClick: () => {
-                navigate(BYE_PATH, { replace: true }); // Bye ends the visit
-              },
-            },
+            { label: "Exit", onClick: () => navigate(BYE_PATH, { replace: true }) }, // Bye ends the visit
           ]}
         >
           <p>Are you sure you want to exit? Your photo and looks will be forgotten.</p>
         </Dialog>
-      )}
-      {menu && (
-        <Dialog
-          label={`${option.title}: options`}
-          top={860}
-          actions={[
-            { label: "Virtual try-on", onClick: virtualTryOn },
-            // An edit designs a new set of three around the change (one at a time, like More like this).
-            {
-              label: "Edit outfit",
-              disabled: designing,
-              onClick: () => {
-                setMenu(false);
-                navigate(EDIT_LOOK_PATH, { state: { round: option.round, option: option.option } });
-              },
-            },
-            // One design call and one picture each: never while a round is being designed.
-            { label: designing ? "Designing new looks…" : "More like this", onClick: more, disabled: designing },
-            { label: "Back", onClick: () => setMenu(false) },
-          ]}
-        />
       )}
     </div>
   );

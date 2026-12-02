@@ -1,0 +1,13 @@
+# Sidecar packages for the Jetson AGX Xavier, installed over sidecar/requirements.txt by setup-jetson.sh.
+#
+# The Xavier's Carmel CPU lacks the ARM "dotprod" instructions that the aarch64 wheels of mediapipe 1.x are
+# built for: the sidecar aborts at start with "This binary was compiled with dotprod enabled, but this
+# feature is not available on this processor". These are the versions Kyra-EtoE's main312 environment
+# already runs on this board (mediapipe 0.10.18 needs numpy < 2, so opencv-contrib stays on 4.11). The
+# sidecar uses only the Tasks API (pose, face, gesture landmarkers) and OpenCV's FaceDetectorYN,
+# FaceRecognizerSF and ximgproc, all present in these versions; its test suite passes with them.
+mediapipe==0.10.18
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
+fastapi==0.162.0
+uvicorn==0.54.0
