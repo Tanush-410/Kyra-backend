@@ -37,7 +37,9 @@ export function createCatalogue({ catalogueDataDir, projectRoot, wardrobeDir }) 
       return null;
     }
 
-    const absoluteCollagePath = path.resolve(projectRoot, collagePath);
+    // "wardrobe/outfits/x.png" lives in WARDROBE_DIR (by default <project>/wardrobe, the same place).
+    const inWardrobe = collagePath.replace(/\\/g, '/').match(/^wardrobe\/(.+)$/);
+    const absoluteCollagePath = inWardrobe ? path.resolve(wardrobeDir, inWardrobe[1]) : path.resolve(projectRoot, collagePath);
     if (!existsSync(absoluteCollagePath)) {
       return null;
     }
