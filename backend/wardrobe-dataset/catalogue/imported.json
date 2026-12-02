@@ -1,0 +1,1738 @@
+{
+  "items": {
+    "M_EXT_001": {
+      "item_id": "M_EXT_001",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "boots",
+      "name": "Brown Chelsea Boots",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Dark Brown",
+      "primary_color": "#4B2E23",
+      "image_path": "wardrobe/imported/male/M_EXT_001.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_001.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 31618,
+      "thumb_bytes": 6950,
+      "sha256": "a509aedfcc402a2c312109c4b0f8961be7ed1b2417dfab233139950538cf74ab",
+      "phash": "24401224b964b962b0d274d274c274c264c160c9608964c1b4d2b8e249642288",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_002": {
+      "item_id": "M_EXT_002",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Beige Suede Loafers",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D6C8B3",
+      "image_path": "wardrobe/imported/male/M_EXT_002.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_002.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 14658,
+      "thumb_bytes": 2920,
+      "sha256": "9c030b3d09bcf46ce97f4461ff11581fb7d663692ada4115b7a535e600ce07c2",
+      "phash": "000000000000000000000000c0000020d200de00c700c3000004810000000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_003": {
+      "item_id": "M_EXT_003",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "Navy Slip-On Sneakers",
+      "fit": null,
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Navy Blue",
+      "primary_color": "#1E2E46",
+      "image_path": "wardrobe/imported/male/M_EXT_003.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_003.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 26846,
+      "thumb_bytes": 5932,
+      "sha256": "7bbe903cd3d304dffa2ce3de2b93a81bd9221cf620622212ae1a35ebc49b3ab8",
+      "phash": "0000144022805960b8e4b4d2b4d274d064c164c964c9b0e09862008010600000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f5.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_004": {
+      "item_id": "M_EXT_004",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Black Leather Loafers",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Black",
+      "primary_color": "#0E0E0E",
+      "image_path": "wardrobe/imported/male/M_EXT_004.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_004.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 39224,
+      "thumb_bytes": 7740,
+      "sha256": "43761f9a0ce5c93cc11b4d509a50e4d7797fb9a3e4041481b89ed429a0f23407",
+      "phash": "106024885a64b9e278d26cd16cd9e4d1e4c8e4d8e6d8c6c4f0e0707100006c40",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f6.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_005": {
+      "item_id": "M_EXT_005",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "White Leather Sneakers",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "White",
+      "primary_color": "#F2F2EF",
+      "image_path": "wardrobe/imported/male/M_EXT_005.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_005.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 22664,
+      "thumb_bytes": 5030,
+      "sha256": "2bb73d62f9d0cf8a8fc129d8157ca99eb3c4b4623d94e2dfa12f9fab13311391",
+      "phash": "000008200000186038e4b4e0b0c070c060c462c062c072c01060000010200000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f7.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_006": {
+      "item_id": "M_EXT_006",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "Blue Canvas Sneakers",
+      "fit": null,
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Dusty Blue",
+      "primary_color": "#6F8898",
+      "image_path": "wardrobe/imported/male/M_EXT_006.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_006.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 59198,
+      "thumb_bytes": 9264,
+      "sha256": "261305e177836e99c331a111194ac674b7a9387540f7d05e6805a79e551306e5",
+      "phash": "24500200b162e4d8648964c964c16ad4ead4c6cce6cce4c070e0b06000003040",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f8.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_007": {
+      "item_id": "M_EXT_007",
+      "gender_category": "male",
+      "category": "jacket",
+      "subcategory": "jacket",
+      "name": "Burgundy Varsity Jacket",
+      "fit": "regular",
+      "fabric": "polyester",
+      "pattern": "colorblock",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Burgundy",
+      "primary_color": "#6B1F2A",
+      "image_path": "wardrobe/imported/male/M_EXT_007.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_007.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 26274,
+      "thumb_bytes": 6556,
+      "sha256": "b7728f443022a71daa6d0f80cd9fa70717c03fd48079da34c775d163e1ea5380",
+      "phash": "0300186023085f84bd62b7327131655965496148f318c318c00cca2c00004008",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/o1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_008": {
+      "item_id": "M_EXT_008",
+      "gender_category": "male",
+      "category": "jacket",
+      "subcategory": "bomber-jacket",
+      "name": "Beige Bomber Jacket",
+      "fit": "regular",
+      "fabric": "polyester",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#E5DCCF",
+      "image_path": "wardrobe/imported/male/M_EXT_008.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_008.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 17610,
+      "thumb_bytes": 4414,
+      "sha256": "549f447e0a44b1c6aad3f2f3b3d845d9cbc5307f163dc1d243fa9c2cdf420166",
+      "phash": "0000050010000f803920b530752065296129e128f138c118c018100040080000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/o2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_009": {
+      "item_id": "M_EXT_009",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "White Button Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "White",
+      "primary_color": "#F5F5F3",
+      "image_path": "wardrobe/imported/male/M_EXT_009.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_009.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 17766,
+      "thumb_bytes": 4814,
+      "sha256": "cd497f89bdd977f1b3c689f9033995d2bd816e76eb855a9729370a9d55986290",
+      "phash": "0000050000000f003330b090695a69184929d1a8d19cd19cd890022050080000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_010": {
+      "item_id": "M_EXT_010",
+      "gender_category": "male",
+      "category": "t-shirt",
+      "subcategory": "polo-shirt",
+      "name": "Red Graphic Polo",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "colorblock",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Red",
+      "primary_color": "#C61A2E",
+      "image_path": "wardrobe/imported/male/M_EXT_010.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_010.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 25416,
+      "thumb_bytes": 6308,
+      "sha256": "2509123dc8545928cf8af2aaaaaa53c7c1dabfe32a1abddc3c55a9fda5e4aa3a",
+      "phash": "00001d4020085f84bd426c486c49ec48ec481c407c403c403c40000004000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_011": {
+      "item_id": "M_EXT_011",
+      "gender_category": "male",
+      "category": "t-shirt",
+      "subcategory": "polo-shirt",
+      "name": "Peach Polo Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Peach",
+      "primary_color": "#F0A56A",
+      "image_path": "wardrobe/imported/male/M_EXT_011.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_011.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 19214,
+      "thumb_bytes": 5310,
+      "sha256": "6e74a34b67581e011163cf310df00e177fab78b005bd7395ab8c938708084e55",
+      "phash": "0200102022881f00b5226759f548f560196079601b603b603b60192000001000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_012": {
+      "item_id": "M_EXT_012",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Light Blue Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Sky Blue",
+      "primary_color": "#CFE1EF",
+      "image_path": "wardrobe/imported/male/M_EXT_012.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_012.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 16780,
+      "thumb_bytes": 4132,
+      "sha256": "ef253b2846b94b4f5fcd10004279513a131a7fc5917feb9f2da40d22a51718a5",
+      "phash": "0000050010000f003700b6c0b240724072487248f348e308cb08000049000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_013": {
+      "item_id": "M_EXT_013",
+      "gender_category": "male",
+      "category": "sweater",
+      "subcategory": "sweatshirt",
+      "name": "Grey Polo Sweatshirt",
+      "fit": "relaxed",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Grey",
+      "primary_color": "#CFCFCF",
+      "image_path": "wardrobe/imported/male/M_EXT_013.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_013.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 25076,
+      "thumb_bytes": 4168,
+      "sha256": "94605a2a93cfdd907f89ed6d3cf501601e8ddb0ed1546fd40bb8f78b64c6df9b",
+      "phash": "0000050010100d203d20b652351870b97299f298f298e398c00c100040080000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t5.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_014": {
+      "item_id": "M_EXT_014",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Red Plaid Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "plaid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Crimson Red",
+      "primary_color": "#B53A3A",
+      "image_path": "wardrobe/imported/male/M_EXT_014.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_014.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 59178,
+      "thumb_bytes": 7722,
+      "sha256": "b07ae62999755be79462666a50cdfd1f4e7de946309827eff3a94b9134f6cd04",
+      "phash": "0000040010100f007f04b252b69276a072097259f351f358cfc8000098040000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t6.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_015": {
+      "item_id": "M_EXT_015",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Brown Button Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Taupe Brown",
+      "primary_color": "#8A6A55",
+      "image_path": "wardrobe/imported/male/M_EXT_015.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_015.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 21174,
+      "thumb_bytes": 4892,
+      "sha256": "cb2ec1d84723028168393bef3463e5991256fd9132836eda773fa1c471a53bb0",
+      "phash": "02000c4023081f00be60b6327430641964696439e438e438cd0c0700c0140400",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t7.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_016": {
+      "item_id": "M_EXT_016",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "Beige Canvas Sneakers",
+      "fit": null,
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#C9B48E",
+      "image_path": "wardrobe/imported/male/M_EXT_016.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_016.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 59274,
+      "thumb_bytes": 8392,
+      "sha256": "c94177f2adf2fb33d5a0356524b44ba804e249b26a9db476c913f0988cf25b07",
+      "phash": "106000807960bcf2649864c964c164c8c0d4ceccc6cce4c870c1b06040003040",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f10.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_017": {
+      "item_id": "M_EXT_017",
+      "gender_category": "male",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Beige Straight Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Sand Beige",
+      "primary_color": "#D2B48C",
+      "image_path": "wardrobe/imported/male/M_EXT_017.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_017.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 33020,
+      "thumb_bytes": 5912,
+      "sha256": "55d47dc75c8148af9c9aa41cb5f23be17476a925b66d9a80961450afe0284be2",
+      "phash": "00001800580459045b003b40b140b100b502b042b2c2b0c2b2d2b08238800000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/mb1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_018": {
+      "item_id": "M_EXT_018",
+      "gender_category": "male",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Light Wash Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#AFC7D6",
+      "image_path": "wardrobe/imported/male/M_EXT_018.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_018.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 35912,
+      "thumb_bytes": 5324,
+      "sha256": "00d5c137f54da7cb0e7907e99a89190ad9c09d0d0f78d2ada5dda0ef4c391b84",
+      "phash": "0000590059245aa453a4318031803890b080b080b0c2b0c2b0c2b0c230c00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/mb2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_019": {
+      "item_id": "M_EXT_019",
+      "gender_category": "male",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Grey Wash Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Charcoal Grey",
+      "primary_color": "#6E6E6E",
+      "image_path": "wardrobe/imported/male/M_EXT_019.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_019.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 35986,
+      "thumb_bytes": 5088,
+      "sha256": "89807684f1acda4a2a7bae83925cf733036c205ec8b0643dcd2a1e75f23f220d",
+      "phash": "00001aa058845924592459001110b332b2b2b0b2b0b2b0d2b4d2b4d2b4d20000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/mb3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_020": {
+      "item_id": "M_EXT_020",
+      "gender_category": "male",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Distressed Beige Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D8C7A6",
+      "image_path": "wardrobe/imported/male/M_EXT_020.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_020.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 33482,
+      "thumb_bytes": 6346,
+      "sha256": "0375e39fdb009494655bf8596ac19269aba213ab99e33c81188bfdebbd0f7030",
+      "phash": "00001d8058045b241b203b203aa0bab0b8b0b890b092b092b082b08230c00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/mb4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_021": {
+      "item_id": "M_EXT_021",
+      "gender_category": "male",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Pale Blue Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Pale Blue",
+      "primary_color": "#C4D9E5",
+      "image_path": "wardrobe/imported/male/M_EXT_021.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_021.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 25098,
+      "thumb_bytes": 4528,
+      "sha256": "884ad503df2d22710ac1cae3107a39f023620f648248001f145ba2d63ea8d698",
+      "phash": "00001a0058445b445b245b0058801880188018801884188418c41cc418c00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/mb5.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_022": {
+      "item_id": "M_EXT_022",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "dress-shirt",
+      "name": "Floral Button-Up Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "floral",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Navy Blue",
+      "primary_color": "#1E3F66",
+      "image_path": "wardrobe/imported/male/M_EXT_022.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_022.webp",
+      "width": 576,
+      "height": 768,
+      "bytes": 52230,
+      "thumb_bytes": 8494,
+      "sha256": "ac2d105d8ef34f001aa499ce3c624fea011b389e31bc181e7a9e0aec3c46cedc",
+      "phash": "0300102023005f80b43068e9f8e8f4acd43c9454b654ff400f00201804000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/5_2688ef54.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_023": {
+      "item_id": "M_EXT_023",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Brown Embroidered Button-Up",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "graphic",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Brown",
+      "primary_color": "#AE976F",
+      "image_path": "wardrobe/imported/male/M_EXT_023.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_023.webp",
+      "width": 576,
+      "height": 768,
+      "bytes": 46088,
+      "thumb_bytes": 7568,
+      "sha256": "c862f128ba3b7a22423c9b1618bc8cba3eba3a2a28b24b3635a8289a0b76a212",
+      "phash": "0200102003863e80fce8dadef638b6b876b978e978f864cce4ccf8e00080c018",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/6_be59fce1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_024": {
+      "item_id": "M_EXT_024",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Grey Short Sleeve Shirt",
+      "fit": "regular",
+      "fabric": "Unknown",
+      "pattern": "striped",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Grey",
+      "primary_color": "#B5B2AB",
+      "image_path": "wardrobe/imported/male/M_EXT_024.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_024.webp",
+      "width": 576,
+      "height": 768,
+      "bytes": 23710,
+      "thumb_bytes": 5480,
+      "sha256": "a9f3d94151632debe3302fa6795082ddf9a05b6c26fec643b56117e1d0261651",
+      "phash": "0100082043041f80f8a0f0beda385a59b25c327cb36cb06434e0000010800000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/7_e46e7987.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_025": {
+      "item_id": "M_EXT_025",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "shirt",
+      "name": "Purple Floral Button-Up Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "floral",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Purple",
+      "primary_color": "#B38FB0",
+      "image_path": "wardrobe/imported/male/M_EXT_025.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_025.webp",
+      "width": 576,
+      "height": 768,
+      "bytes": 67404,
+      "thumb_bytes": 9152,
+      "sha256": "f2d1629e0fa3d2b54f2ec24aa5645e082b120e7721e56b8ef146c34b093faddf",
+      "phash": "0000060020308e043c00e970cd38f521f4b2b4b9b4f975ec64b878611e420008",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/8_32b4acd3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_026": {
+      "item_id": "M_EXT_026",
+      "gender_category": "male",
+      "category": "trousers",
+      "subcategory": "chinos",
+      "name": "Dark Brown Chinos",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Dark Brown",
+      "primary_color": "#4B3B2A",
+      "image_path": "wardrobe/imported/male/M_EXT_026.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_026.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 14224,
+      "thumb_bytes": 3294,
+      "sha256": "7b9c5815d7dbe1c07b405a3cd23413eaf790ff60ccfacff2662949ca4cf5505f",
+      "phash": "000058245a245a641a60ba62baa2b8a2b8a2b4a2b4c2b4c2b4c2b4c23cc00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/b1_8c48978f.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_027": {
+      "item_id": "M_EXT_027",
+      "gender_category": "male",
+      "category": "trousers",
+      "subcategory": "chinos",
+      "name": "Cream Chinos",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Cream",
+      "primary_color": "#F5F5DC",
+      "image_path": "wardrobe/imported/male/M_EXT_027.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_027.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 16432,
+      "thumb_bytes": 4126,
+      "sha256": "811bf42121a845e37a1365e4155e4fe0796a68c729d9178b7e650dcb2f52d4ec",
+      "phash": "0000190058005a805180110011c03080308030803080308030c0b0c030c00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/b2_d0da608e.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_028": {
+      "item_id": "M_EXT_028",
+      "gender_category": "male",
+      "category": "trousers",
+      "subcategory": "trousers",
+      "name": "Beige Drawstring Pants",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D2B48C",
+      "image_path": "wardrobe/imported/male/M_EXT_028.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_028.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 19958,
+      "thumb_bytes": 4722,
+      "sha256": "318817fdea0d8e110b395cc5d0c9bbb265185a421393181a11642750d5b7b28e",
+      "phash": "00001a205e00370035003500390039a038a038a03080b080b0d0b0d230c00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/b3_e65de844.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_029": {
+      "item_id": "M_EXT_029",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "boots",
+      "name": "Dark Brown Chelsea Boots",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Dark Brown",
+      "primary_color": "#4B3B29",
+      "image_path": "wardrobe/imported/male/M_EXT_029.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_029.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 32948,
+      "thumb_bytes": 7326,
+      "sha256": "5fd9255b351459f1c52f118dcb6ce76ea8450fd0fd898e6907961c8bca2e17c3",
+      "phash": "24401224b960b962b0d274d274c274c264c160c9608964c1b4d2b8e259642288",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f3_78a817b4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_030": {
+      "item_id": "M_EXT_030",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Beige Slip-On Loafers",
+      "fit": null,
+      "fabric": "suede",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D3B8A5",
+      "image_path": "wardrobe/imported/male/M_EXT_030.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_030.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 15842,
+      "thumb_bytes": 3284,
+      "sha256": "2712e0505f2d283b50c01fb2315f8141dc2dcac4aa2ab18a990b3641989900e5",
+      "phash": "000000000000000000000000c0000010d200de00c700c3000000810000000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f4_cf38d36a.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_031": {
+      "item_id": "M_EXT_031",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Navy Slip-On Loafers",
+      "fit": null,
+      "fabric": "suede",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Navy Blue",
+      "primary_color": "#263F6A",
+      "image_path": "wardrobe/imported/male/M_EXT_031.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_031.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 28606,
+      "thumb_bytes": 6396,
+      "sha256": "7a21f4211d5a1551de0e64ff5ebacddfe86108e7eb28fe4889cce587b08caee4",
+      "phash": "0000146022085960b8e4b4d2b4d274c064c964c964c9b0e0b862008010600000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f5_0dd7ca0d.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_032": {
+      "item_id": "M_EXT_032",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Black Loafers",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Black",
+      "primary_color": "#000000",
+      "image_path": "wardrobe/imported/male/M_EXT_032.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_032.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 37890,
+      "thumb_bytes": 7700,
+      "sha256": "9dba3acd081f009af296b17b50b69fe6f5bbf7388c92832ab57992e46c476df6",
+      "phash": "106024885a64b9e268d26cd16cd9e4d1e4c8e4d8e6d8c6c4f0e070f180006440",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f6_fb5e3922.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_033": {
+      "item_id": "M_EXT_033",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "White Lace-Up Sneakers",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "White",
+      "primary_color": "#D3D0C7",
+      "image_path": "wardrobe/imported/male/M_EXT_033.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_033.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 24868,
+      "thumb_bytes": 6006,
+      "sha256": "54f692ba8bf48016beb566ff03bdc1572095c05f122cea515430eee768e218a4",
+      "phash": "000008200000186038e0b4e0b2c060c062c462c062c072c03060000010200000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f7_70844000.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_034": {
+      "item_id": "M_EXT_034",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "Light Blue Lace-Up Sneakers",
+      "fit": null,
+      "fabric": "canvas",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#89A7C2",
+      "image_path": "wardrobe/imported/male/M_EXT_034.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_034.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 58750,
+      "thumb_bytes": 9138,
+      "sha256": "0aa1be3b2e59816c8e782c01e206acb8e8fad13727e089e33d2663dc8e08ef59",
+      "phash": "24500004b16264d8448964c964c16ad4ead4c6cce6cce4c070e0b0e000002040",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f8_9711f3b3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_035": {
+      "item_id": "M_EXT_035",
+      "gender_category": "male",
+      "category": "jacket",
+      "subcategory": "hoodie",
+      "name": "Gray Zip-Up Hoodie",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "graphic",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Gray",
+      "primary_color": "#BEBEBE",
+      "image_path": "wardrobe/imported/male/M_EXT_035.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_035.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 35562,
+      "thumb_bytes": 4888,
+      "sha256": "b7de59ee48ef1745cf4573e5437c15def3cddb2370f043c14ae05c2f8c7c296f",
+      "phash": "0000100022805980bd20b742676867396119e338e318e118c13cc00c11104000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/o1_ea95c2bd.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_036": {
+      "item_id": "M_EXT_036",
+      "gender_category": "male",
+      "category": "jacket",
+      "subcategory": "jacket",
+      "name": "Light Blue Denim Jacket",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "textured",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#ADD8E6",
+      "image_path": "wardrobe/imported/male/M_EXT_036.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_036.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 43724,
+      "thumb_bytes": 5684,
+      "sha256": "73a1e0b17dcd884cefdfeaf9b1d954b1ab5eeaa2fc5ca10def24558264355d06",
+      "phash": "00000300104007001f00b3327092711073117331f310e318e0181a0040080000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/o2_f83a79d9.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_037": {
+      "item_id": "M_EXT_037",
+      "gender_category": "male",
+      "category": "t-shirt",
+      "subcategory": "t-shirt",
+      "name": "Pink Graphic T-Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "graphic",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Pink",
+      "primary_color": "#F4C2C2",
+      "image_path": "wardrobe/imported/male/M_EXT_037.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_037.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 22304,
+      "thumb_bytes": 4512,
+      "sha256": "355e6d619b901e68e28e0d3bbedbc16f97532b803bef4d1547b99b276540bd05",
+      "phash": "00000000080024805f80b3107118f698f6901a805b005ac41ac0000012000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/s1_26fd94e3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_038": {
+      "item_id": "M_EXT_038",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "dress-shirt",
+      "name": "Light Blue Striped Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "striped",
+      "style": [
+        "smart-casual"
+      ],
+      "occasion": [
+        "office"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#E5E9F5",
+      "image_path": "wardrobe/imported/male/M_EXT_038.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_038.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 26748,
+      "thumb_bytes": 4284,
+      "sha256": "46a6b8549f531a2f04bbcb36fb9938c7180b951a7ab90d445e7e8f0e6bbe8dc4",
+      "phash": "00000200100007803f20b650325072d872987208f308f108f1085b0800000100",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/s2_68c66478.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_039": {
+      "item_id": "M_EXT_039",
+      "gender_category": "male",
+      "category": "shirt",
+      "subcategory": "button-up-shirt",
+      "name": "Mustard Button-Up Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Mustard Yellow",
+      "primary_color": "#B8860B",
+      "image_path": "wardrobe/imported/male/M_EXT_039.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_039.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 25686,
+      "thumb_bytes": 5538,
+      "sha256": "b1bd3478c89b7d2dc29b55eadedbcc15cbd648776706cd6172a8cd7649583d04",
+      "phash": "00000c4020100f00be00b0b27572625160596069e0d8d1c8dd8c0000c02c0000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/s3_66e23a3b.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_040": {
+      "item_id": "M_EXT_040",
+      "gender_category": "male",
+      "category": "t-shirt",
+      "subcategory": "t-shirt",
+      "name": "Graphic T-Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "graphic",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Dark Green",
+      "primary_color": "#192D2D",
+      "image_path": "wardrobe/imported/male/M_EXT_040.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_040.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 19614,
+      "thumb_bytes": 4468,
+      "sha256": "5fb362a51eb108a1ad35a98eb56bd2bbc82c7fc836efbb713b52092266c8a511",
+      "phash": "0000180020085c84be027171e1d8f0f039605924792059245964000018000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t1_c775df53.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_041": {
+      "item_id": "M_EXT_041",
+      "gender_category": "male",
+      "category": "t-shirt",
+      "subcategory": "t-shirt",
+      "name": "Graphic Maroon T-Shirt",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "graphic",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Maroon",
+      "primary_color": "#6B2323",
+      "image_path": "wardrobe/imported/male/M_EXT_041.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_041.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 14528,
+      "thumb_bytes": 3372,
+      "sha256": "2a88e5519f8d7e7cf4375e6e407dd7bab3d9df0e9c83a1014431edd9d91d4f85",
+      "phash": "0000040030300484bc82b1306238e658fa401a605a605a645a24000018200000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/t2_7808f0ef.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "M_EXT_042": {
+      "item_id": "M_EXT_042",
+      "gender_category": "male",
+      "category": "footwear",
+      "subcategory": "sneakers",
+      "name": "Beige Canvas Sneakers",
+      "fit": null,
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D7B99F",
+      "image_path": "wardrobe/imported/male/M_EXT_042.webp",
+      "thumb_path": "wardrobe/imported/male/thumbs/M_EXT_042.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 62100,
+      "thumb_bytes": 9182,
+      "sha256": "79a7166cb928fb9b4911f663844758a83781b7b392751d781f8e43e1c6a56e5e",
+      "phash": "146002803960fcf2649964c964c164c8c0d4ceccc6cce0c870c0b06040002040",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Male/f10_31760e7e.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_001": {
+      "item_id": "F_EXT_001",
+      "gender_category": "female",
+      "category": "jeans",
+      "subcategory": "jeans",
+      "name": "Light Wash Jeans",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#C7D6E2",
+      "image_path": "wardrobe/imported/female/F_EXT_001.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_001.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 32122,
+      "thumb_bytes": 5812,
+      "sha256": "b281a4be4e4abb8d5cc82a774d9cc953db4873709dfd81064cd8c9d2567e3987",
+      "phash": "00001a8059845b845984592019203920392039c03880388038c018c41cc00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/b1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_002": {
+      "item_id": "F_EXT_002",
+      "gender_category": "female",
+      "category": "trousers",
+      "subcategory": "wide-leg-pants",
+      "name": "Ivory Wide Pants",
+      "fit": "relaxed",
+      "fabric": "linen",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Ivory",
+      "primary_color": "#F2EFE8",
+      "image_path": "wardrobe/imported/female/F_EXT_002.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_002.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 13438,
+      "thumb_bytes": 3948,
+      "sha256": "f6d5e416eddbcd6204af774091159ec7ba3427855e886fbeda145163a0be7dae",
+      "phash": "00000d40192059a059a059805900190019103910391039103910310039000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/b2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_003": {
+      "item_id": "F_EXT_003",
+      "gender_category": "female",
+      "category": "trousers",
+      "subcategory": "wide-leg-pants",
+      "name": "Beige Wide Pants",
+      "fit": "regular",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D8CBB8",
+      "image_path": "wardrobe/imported/female/F_EXT_003.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_003.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 17980,
+      "thumb_bytes": 4342,
+      "sha256": "eec5cebc5b1d1d1eb49164e6099e4f721c653594bd4cd9e5319f24a9628dcee9",
+      "phash": "00000c0018085a805a805a805a805a845a8412803290b390b392b3923ac00000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/b3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_004": {
+      "item_id": "F_EXT_004",
+      "gender_category": "female",
+      "category": "skirt",
+      "subcategory": "skirt",
+      "name": "Denim Mini Skirt",
+      "fit": "regular",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Light Blue",
+      "primary_color": "#9FB3C7",
+      "image_path": "wardrobe/imported/female/F_EXT_004.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_004.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 43312,
+      "thumb_bytes": 5290,
+      "sha256": "082ea4cf84319b8f5f8a77d8eb321b9b0e74b603f16ba40b6c4dc977a73e7bf8",
+      "phash": "0000000020000000b792b3123720660066096709670967010000600800000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/b4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_005": {
+      "item_id": "F_EXT_005",
+      "gender_category": "female",
+      "category": "footwear",
+      "subcategory": "heels",
+      "name": "Brown Slingback Heels",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Caramel Brown",
+      "primary_color": "#8B5A2B",
+      "image_path": "wardrobe/imported/female/F_EXT_005.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_005.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 42126,
+      "thumb_bytes": 8768,
+      "sha256": "6717cf6eb893046c4f7795c1a1b1cbad4e89b827779437e01c2c70b59dde8941",
+      "phash": "04500aa0596478c0bcd2b4d274f264d96c99649960c1b4d258e4596002801840",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/f1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_006": {
+      "item_id": "F_EXT_006",
+      "gender_category": "female",
+      "category": "footwear",
+      "subcategory": "flats",
+      "name": "Cream Slingback Flats",
+      "fit": null,
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Cream",
+      "primary_color": "#E8E0D2",
+      "image_path": "wardrobe/imported/female/F_EXT_006.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_006.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 11850,
+      "thumb_bytes": 2732,
+      "sha256": "45387ff3c85363a5e0d717574cfa70b0e02fce1a352aeed4e6d29c35d3995ea9",
+      "phash": "00000000000000000000000040000800c0007080fe00c6000000420000000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/f2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_007": {
+      "item_id": "F_EXT_007",
+      "gender_category": "female",
+      "category": "footwear",
+      "subcategory": "loafers",
+      "name": "Beige Canvas Loafers",
+      "fit": null,
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#D8CBB6",
+      "image_path": "wardrobe/imported/female/F_EXT_007.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_007.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 55104,
+      "thumb_bytes": 7796,
+      "sha256": "2000f4c50329128ac6925effb2e096559a2893e0316496c0c2b5a104f4e1d488",
+      "phash": "08401210296858e4b4f0a6926692628966996699668964d9b0e2182024481020",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/f3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_008": {
+      "item_id": "F_EXT_008",
+      "gender_category": "female",
+      "category": "jacket",
+      "subcategory": "jacket",
+      "name": "Beige Utility Jacket",
+      "fit": "relaxed",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Beige",
+      "primary_color": "#B9A98F",
+      "image_path": "wardrobe/imported/female/F_EXT_008.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_008.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 26490,
+      "thumb_bytes": 6414,
+      "sha256": "cdb565c85cb5f6e38954969d193e3506290cda7d8b2f0a41cbc7afbc5ca5c94b",
+      "phash": "0000190020001d80b980b392b5326518652965296521e530e0180400c0140000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/o1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_009": {
+      "item_id": "F_EXT_009",
+      "gender_category": "female",
+      "category": "jacket",
+      "subcategory": "jacket",
+      "name": "Blue Denim Jacket",
+      "fit": "relaxed",
+      "fabric": "denim",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Denim Blue",
+      "primary_color": "#4F6F8F",
+      "image_path": "wardrobe/imported/female/F_EXT_009.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_009.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 58786,
+      "thumb_bytes": 7116,
+      "sha256": "510f4130dfb6158ffc4f264b7fc713ce48ed75cfa6e12edc304a9fec729fb7f9",
+      "phash": "000004c010100f805d84b332763074116459f548e518da08cf080000d8040000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/o2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_010": {
+      "item_id": "F_EXT_010",
+      "gender_category": "female",
+      "category": "jacket",
+      "subcategory": "jacket",
+      "name": "Burgundy Leather Jacket",
+      "fit": "relaxed",
+      "fabric": "leather",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Burgundy",
+      "primary_color": "#5A2323",
+      "image_path": "wardrobe/imported/female/F_EXT_010.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_010.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 27950,
+      "thumb_bytes": 6040,
+      "sha256": "ad4984f5fed5da8dcde45116ab36f7e54b0ac8e3a707a9aa69819ac99463a686",
+      "phash": "0200184023885e84b962712269196519e398d398d11cc118c018e90810106008",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/o3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_011": {
+      "item_id": "F_EXT_011",
+      "gender_category": "female",
+      "category": "t-shirt",
+      "subcategory": "tank-top",
+      "name": "Cream Smocked Tank",
+      "fit": "fitted",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Cream",
+      "primary_color": "#EFE5D6",
+      "image_path": "wardrobe/imported/female/F_EXT_011.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_011.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 51018,
+      "thumb_bytes": 6708,
+      "sha256": "3ba0a00ae79a331e57ff93c1f05f5e8e8bc9c8c65466f97b81932efa72c1172d",
+      "phash": "1010000032303230186078606620b220b240b340b340b240b26032a000000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/t1.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_012": {
+      "item_id": "F_EXT_012",
+      "gender_category": "female",
+      "category": "shirt",
+      "subcategory": "camisole",
+      "name": "Brown Polka Camisole",
+      "fit": "fitted",
+      "fabric": "viscose",
+      "pattern": "polka",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Chocolate Brown",
+      "primary_color": "#6B3E2E",
+      "image_path": "wardrobe/imported/female/F_EXT_012.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_012.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 26682,
+      "thumb_bytes": 6182,
+      "sha256": "69eeef479137b68d7d7bfc2f05f4dce78da3799555ece4a5c2cea648854d938f",
+      "phash": "000000002010305072b05064f1e2b3d2b192b392b15279d17dc1024060280200",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/t2.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_013": {
+      "item_id": "F_EXT_013",
+      "gender_category": "female",
+      "category": "shirt",
+      "subcategory": "blouse",
+      "name": "Ivory Textured Top",
+      "fit": "relaxed",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Ivory",
+      "primary_color": "#F4EFE6",
+      "image_path": "wardrobe/imported/female/F_EXT_013.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_013.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 25486,
+      "thumb_bytes": 5212,
+      "sha256": "5b92724fc74f680d03eb0e8e061e41d9769dc31aa810ddfab20a71d30bca460a",
+      "phash": "000000400000306036c036c0b28061806500614063206300fb00030041000100",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/t3.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_014": {
+      "item_id": "F_EXT_014",
+      "gender_category": "female",
+      "category": "shirt",
+      "subcategory": "blouse",
+      "name": "Ivory Peplum Blouse",
+      "fit": "relaxed",
+      "fabric": "cotton",
+      "pattern": "solid",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Ivory",
+      "primary_color": "#F3EFE7",
+      "image_path": "wardrobe/imported/female/F_EXT_014.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_014.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 16330,
+      "thumb_bytes": 3396,
+      "sha256": "d94746c8ac48a2f6e21fb1126a632ab4da02192ef5624aff81e22c6ad230af94",
+      "phash": "00000000000000000d4019203320b1206950fb58fac818c04000080000000000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/t4.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    },
+    "F_EXT_015": {
+      "item_id": "F_EXT_015",
+      "gender_category": "female",
+      "category": "shirt",
+      "subcategory": "blouse",
+      "name": "Olive Eyelet Blouse",
+      "fit": "relaxed",
+      "fabric": "cotton",
+      "pattern": "geometric",
+      "style": [
+        "casual"
+      ],
+      "occasion": [
+        "everyday"
+      ],
+      "color_name": "Olive Green",
+      "primary_color": "#6E7A2E",
+      "image_path": "wardrobe/imported/female/F_EXT_015.webp",
+      "thumb_path": "wardrobe/imported/female/thumbs/F_EXT_015.webp",
+      "width": 512,
+      "height": 768,
+      "bytes": 39826,
+      "thumb_bytes": 6632,
+      "sha256": "328cc72c968a7dd649b1e9cf3fffcc05e552bcf165c2686d4402cb44353a9315",
+      "phash": "00000200182023885f84b9223031f568f5307d20192458241820020008200000",
+      "source": "kyra-existing",
+      "source_file": "wardrobe/Female/t5.png",
+      "commercial_usage_verified": false,
+      "license_note": "Existing Kyra wardrobe photo; origin and rights not yet confirmed."
+    }
+  },
+  "untagged": [
+    "Female/1_ea853caa.png",
+    "Female/2_c6c44a3a.png",
+    "Female/3_14bc772e.png",
+    "Female/4_ad48c85d.png",
+    "Female/b1_c8ab3a8d.png",
+    "Female/b2_cbcb47b4.png",
+    "Female/f1_b67302d4.png",
+    "Female/f2_37db4fed.png",
+    "Female/f3_9b9d2576.png",
+    "Female/t1_261a6e49.png",
+    "Female/t2_26fd94e3.png",
+    "Female/t3_e273d22e.png",
+    "Female/t4_18409cbb.png",
+    "Female/t5_6d01f4dd.png"
+  ],
+  "duplicates_skipped": [
+    "Male/b1_8c48978f_8c48978f.png = Male/b1_8c48978f.png",
+    "Male/b2_d0da608e_d0da608e.png = Male/b2_d0da608e.png",
+    "Male/b3_e65de844_e65de844.png = Male/b3_e65de844.png",
+    "Male/o1_ea95c2bd_ea95c2bd.png = Male/o1_ea95c2bd.png",
+    "Male/o2_f83a79d9_f83a79d9.png = Male/o2_f83a79d9.png",
+    "Male/s1_26fd94e3_26fd94e3.png = Male/s1_26fd94e3.png"
+  ]
+}

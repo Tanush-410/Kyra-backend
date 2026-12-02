@@ -1,0 +1,6 @@
+# Development only: raw generated PNGs (re-encoding never pays twice) and Python caches.
+cache/
+__pycache__/
+.pytest_cache/
+*.tmp
+*.tmp.webp

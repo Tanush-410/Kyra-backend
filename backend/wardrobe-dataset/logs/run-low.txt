@@ -1,0 +1,211 @@
+Model gpt-image-1.5, quality low. 300 items selected, 6 already have images, 294 missing.
+To make this run: 294 (0 from cache, free; 294 new API calls).
+Estimated cost: $2.73 ($0.0093 per image, estimated from published token counts). Cap this run: $5.00.
+  M_WARM_002: ok, 50 KB, colour off by ΔE 14.2
+  M_WARM_003: ok, 63 KB, colour off by ΔE 8.9
+  M_WARM_004: ok, 80 KB, colour off by ΔE 9.4
+  M_WARM_005: ok, 116 KB, colour off by ΔE 5.0
+  M_WARM_006: ok, 99 KB, colour off by ΔE 8.0
+  M_WARM_007: ok, 82 KB, colour off by ΔE 5.1
+  M_WARM_008: ok, 65 KB, colour off by ΔE 9.3
+  M_WARM_009: ok, 210 KB, colour off by ΔE 3.4
+  M_WARM_010: ok, 182 KB, colour off by ΔE 29.1
+  M_WARM_011: ok, 88 KB, colour off by ΔE 7.4
+  M_WARM_012: ok, 70 KB, colour off by ΔE 5.2 (near-duplicate of M_WARM_003)
+  M_WARM_013: ok, 70 KB, colour off by ΔE 6.2
+  M_WARM_014: ok, 51 KB, colour off by ΔE 13.9
+  M_WARM_015: ok, 48 KB, colour off by ΔE 14.1
+  M_WARM_016: ok, 58 KB, colour off by ΔE 6.9
+  M_WARM_017: ok, 55 KB, colour off by ΔE 18.0
+  M_WARM_018: ok, 47 KB, colour off by ΔE 3.1
+  M_WARM_019: ok, 59 KB, colour off by ΔE 10.6
+  M_WARM_020: ok, 108 KB, colour off by ΔE 2.8
+  M_WARM_021: ok, 58 KB, colour off by ΔE 10.6 (near-duplicate of M_WARM_019)
+  M_WARM_022: ok, 116 KB, colour off by ΔE 6.9 (near-duplicate of M_WARM_020)
+  M_WARM_023: ok, 68 KB, colour off by ΔE 4.0
+  M_WARM_024: ok, 70 KB, colour off by ΔE 16.4
+  M_WARM_025: ok, 206 KB, colour off by ΔE 11.0
+  M_WARM_026: ok, 77 KB, colour off by ΔE 9.0
+  M_WARM_027: ok, 109 KB, colour off by ΔE 13.4
+  M_WARM_028: ok, 141 KB, colour off by ΔE 14.3
+  M_WARM_029: ok, 94 KB, colour off by ΔE 14.1
+  M_WARM_030: ok, 139 KB, colour off by ΔE 11.1
+  M_WARM_031: ok, 85 KB, colour off by ΔE 5.1
+  M_WARM_032: ok, 122 KB, colour off by ΔE 6.5
+  M_WARM_033: ok, 89 KB, colour off by ΔE 9.6
+  M_WARM_034: ok, 78 KB, colour off by ΔE 5.6
+  M_WARM_035: ok, 54 KB, colour off by ΔE 5.4
+  M_WARM_036: ok, 91 KB, colour off by ΔE 12.3
+  M_WARM_037: ok, 62 KB, colour off by ΔE 12.7
+  M_WARM_038: ok, 69 KB, colour off by ΔE 8.6
+  M_WARM_039: ok, 60 KB, colour off by ΔE 15.6
+  M_WARM_040: ok, 90 KB, colour off by ΔE 11.4
+  M_WARM_041: ok, 73 KB, colour off by ΔE 8.3
+  M_WARM_042: ok, 54 KB, colour off by ΔE 4.3 (near-duplicate of M_WARM_018)
+  M_WARM_043: ok, 71 KB, colour off by ΔE 3.4
+  M_WARM_044: ok, 93 KB, colour off by ΔE 17.0
+  M_WARM_045: ok, 93 KB, colour off by ΔE 6.3
+  M_WARM_046: ok, 85 KB, colour off by ΔE 24.0
+  M_WARM_047: ok, 71 KB, colour off by ΔE 5.4
+  M_WARM_048: ok, 70 KB, colour off by ΔE 2.5
+  M_WARM_049: ok, 139 KB, colour off by ΔE 18.0
+  M_WARM_050: ok, 116 KB, colour off by ΔE 18.2
+  M_COOL_002: ok, 50 KB, colour off by ΔE 4.7
+  M_COOL_003: ok, 71 KB, colour off by ΔE 6.2
+  M_COOL_004: ok, 67 KB, colour off by ΔE 8.3
+  M_COOL_005: ok, 72 KB, colour off by ΔE 4.9
+  M_COOL_006: ok, 70 KB, colour off by ΔE 14.7
+  M_COOL_007: ok, 103 KB, colour off by ΔE 3.7
+  M_COOL_008: ok, 72 KB, colour off by ΔE 5.5
+  M_COOL_009: ok, 192 KB, colour off by ΔE 5.9
+  M_COOL_010: ok, 162 KB, colour off by ΔE 20.1
+  M_COOL_011: ok, 89 KB, colour off by ΔE 6.7
+  M_COOL_012: ok, 53 KB, colour off by ΔE 9.7
+  M_COOL_013: ok, 61 KB, colour off by ΔE 2.7
+  M_COOL_014: ok, 48 KB, colour off by ΔE 8.2 (near-duplicate of M_WARM_019)
+  M_COOL_015: ok, 49 KB, colour off by ΔE 4.7 (near-duplicate of M_WARM_019)
+  M_COOL_016: ok, 69 KB, colour off by ΔE 2.8
+  M_COOL_017: ok, 61 KB, colour off by ΔE 2.2
+  M_COOL_018: ok, 58 KB, colour off by ΔE 5.8
+  M_COOL_019: ok, 78 KB, colour off by ΔE 9.3
+  M_COOL_020: ok, 57 KB, colour off by ΔE 14.6 (near-duplicate of M_WARM_019)
+  M_COOL_021: ok, 78 KB, colour off by ΔE 8.1 (near-duplicate of M_WARM_020)
+  M_COOL_022: ok, 77 KB, colour off by ΔE 9.2 (near-duplicate of M_WARM_019)
+  M_COOL_023: ok, 77 KB, colour off by ΔE 2.3
+  M_COOL_024: ok, 78 KB, colour off by ΔE 5.1
+  M_COOL_025: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_026: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_027: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_028: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_029: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_030: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_031: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_032: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_033: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_034: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_035: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_036: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_037: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_038: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_039: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_040: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_041: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_042: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_043: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_044: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_045: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_046: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_047: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_048: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_049: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_COOL_050: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_002: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_003: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_004: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_005: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_006: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_007: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_008: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_009: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_010: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_011: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_012: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_013: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_014: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_015: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_016: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_017: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_018: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_019: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_020: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_021: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_022: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_023: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_024: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_025: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_026: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_027: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_028: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_029: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_030: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_031: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_032: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_033: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_034: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_035: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_036: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_037: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_038: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_039: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_040: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_041: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_042: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_043: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_044: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_045: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_046: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_047: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_048: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_049: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  M_NEUTRAL_050: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_002: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_003: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_004: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_005: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_006: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_007: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_008: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_009: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_010: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_011: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_012: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_013: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_014: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_015: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_016: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_017: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_018: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_019: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_020: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_021: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_022: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_023: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_024: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_025: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_026: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_027: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_028: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_029: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_030: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_031: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_032: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_033: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_034: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_035: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_036: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_037: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_038: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_039: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_040: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_041: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_042: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_043: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_044: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_045: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_046: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_047: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_048: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_049: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_WARM_050: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_002: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_003: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_004: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_005: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_006: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_007: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_008: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_009: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_010: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_011: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_012: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)
+  F_COOL_013: failed (429: You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.)

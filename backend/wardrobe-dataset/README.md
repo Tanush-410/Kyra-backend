@@ -97,7 +97,7 @@ Python 3.9+ with Pillow (`pip install -r requirements.txt`).
 ```bash
 python tools/plan_items.py                       # the 405 planned garments -> plan/items.plan.json
 python tools/generate.py --dry-run               # what's missing and what it would cost; spends nothing
-python tools/generate.py --collection male/warm --max-usd 3 --env-file ../backend/.env
+python tools/generate.py --collection male/warm --max-usd 3 --env-file ../.env   # backend/.env (in the repo: backend/wardrobe-dataset)
 python tools/import_existing.py                  # the project's existing wardrobe photos (flagged unverified)
 python tools/build_catalogue.py                  # catalogue/catalogue.json + REPORT.md
 python -m pytest tests -q && node --test tests/api.test.mjs
