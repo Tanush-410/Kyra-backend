@@ -206,7 +206,7 @@ test("edit choices: the design's categories for women, neutral ones otherwise", 
   for (const gender of ["male", null]) {
     assert.ok(!editPieces(gender).some((p) => /women|dress|bag/.test(p.icon)), String(gender));
   }
-  assert.deepEqual(INTENTS.map((i) => i.label), ["Something similar", "Something different", "Suggest changes", "I know what I want"]);
+  assert.deepEqual(INTENTS.map((i) => i.label), ["Something similar", "Something different"], "the two the newer design shows");
 });
 
 test("suggestions keep every set: oldest first, the newest set's start, and where you are", () => {

@@ -77,7 +77,9 @@ const PREVIEWS = {
   "tryon-drag": () => <TryOnDragPreview />,
   "rate-open": () => <RateOpenPreview />,
   rate: () => <RateView now={new Date(2026, 10, 13, 15, 20)} weather={{ temperatureC: 14, kind: "cloudy" }} rating={SAMPLE_RATING} seen={new Set()} open={null} onOpen={noop} onClose={noop} photoFor={() => null} final={false} onFinal={noop} onDone={noop} onKeep={noop} />,
-  header: () => <AppHeader onBin={noop} onCart={noop} onFilter={noop} />,
+  header: () => <AppHeader onBack={noop} onBin={noop} onCart={noop} />,
+  "header-constant": () => <AppHeader onBack={noop} />,
+  "header-filter": () => <AppHeader onBack={noop} onBin={noop} onCart={noop} onFilter={noop} />,
   toast: () => (
     <>
       <AppHeader onBin={noop} onCart={noop} />
@@ -202,7 +204,7 @@ function FitPreview({ values = SAMPLE_FIT_VALUES, female = true, start = null, a
 }
 
 const TRYON_ACTIONS = { onMenu: noop, onRetry: noop, onAnother: noop, onSuggestions: noop };
-const EDIT_ACTIONS = { onPiece: noop, onIntent: noop, onListen: noop, onWords: noop, onBack: noop };
+const EDIT_ACTIONS = { onPiece: noop, onIntent: noop, onBack: noop };
 
 /** Whole screens (they draw their own .screen). */
 const SCREENS = {
@@ -235,11 +237,11 @@ const SCREENS = {
   "edit-piece": () => <EditView step="piece" gender="female" outfit="Editing “Olive weekend”" {...EDIT_ACTIONS} />,
   "edit-piece-male": () => <EditView step="piece" gender={null} outfit="Editing “Olive weekend”" {...EDIT_ACTIONS} />,
   "edit-intent": () => <EditView step="intent" {...EDIT_ACTIONS} />,
-  "edit-voice": () => <EditView step="voice" {...EDIT_ACTIONS} />,
   "edit-working": () => <EditView step="working" {...EDIT_ACTIONS} />,
   "edit-busy": () => <EditView step="intent" busy {...EDIT_ACTIONS} />,
-  account: () => <AccountView view={{ kind: "ready", qr: SAMPLE_QR }} onBack={noop} header={<AppHeader onBin={noop} />} />,
-  "account-waiting": () => <AccountView view={{ kind: "message", text: "Your skin tone and fit results appear here once Kyra has taken your photo." }} onBack={noop} header={<AppHeader onBin={noop} />} />,
+  account: () => <AccountView view={{ kind: "context", qr: SAMPLE_QR }} header={<AppHeader onBack={noop} />} />,
+  "account-results": () => <AccountView view={{ kind: "results", qr: { ...SAMPLE_QR, expiresAt: "2026-12-03T18:00:00Z" } }} header={<AppHeader onBack={noop} />} />,
+  "account-waiting": () => <AccountView view={{ kind: "message", text: "Your skin tone and fit results appear here once Kyra has taken your photo." }} header={<AppHeader onBack={noop} />} />,
   great: () => <EndScreen title="Great" text="You look beautiful today" onTap={noop} />,
   perfect: () => <EndScreen title="Perfect" text="You look gorgeous!" onTap={noop} />,
   bye: () => <EndScreen title="Bye" text="Have a nice day." />,

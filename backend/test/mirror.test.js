@@ -9,6 +9,7 @@ import { bundleFor, fakeSidecar, generatedImage, mirrorApp, waitFor, waitForRend
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tempDir } from './helpers.js';
+import { matchPercent, matchWhy } from '../src/lib/wardrobe.js';
 
 const DESIGN = {
   options: [
@@ -754,4 +755,69 @@ test('wardrobe: without a gender (or without the dataset) the AI designs, as bef
   await waitFor(async () => (await other.app.inject(`/api/v2/sessions/${id2}`)).json().rounds[0]?.options.length === 3);
   assert.equal(missing.callsOf('text').length, 1);
   await other.app.close();
+});
+
+test('wardrobe: % Match counts only what is known about the visitor, and says why', () => {
+  const item = {
+    primary_color: '#174AB5',
+    compatible_palettes: ['cool', 'neutral'],
+    mst_scores: { 3: 1, 9: 0.5 },
+    fit_recommended_for: { build: ['slim'], height: ['tall'], goals: ['longer'] }
+  };
+  const cobalt = [{ name: 'Cobalt', hex: '#1F4E9E' }];
+  // Everything known and everything fits: 100.
+  assert.equal(matchPercent(item, { palette: 'cool', mst: 3, build: 'slim', height: 'tall', goal: 'longer' }, [{ name: 'Cobalt', hex: '#174AB5' }]), 100);
+  // Nothing known but the undertone: only the undertone counts (made for it = all of it).
+  assert.equal(matchPercent(item, { palette: 'cool' }), 100);
+  assert.equal(matchPercent(item, { palette: 'neutral' }), 60, 'works with it, not made for it: 15 of 25');
+  assert.equal(matchPercent(item, { palette: 'warm' }), 0);
+  // A half-matching skin shade and a build it isn't for pull it down.
+  const mixed = matchPercent(item, { palette: 'cool', mst: 9, build: 'broad' });
+  assert.ok(mixed > 0 && mixed < 100, `mixed signals land in between (${mixed})`);
+  assert.equal(matchPercent(item, {}), null, 'nothing known: no number');
+  assert.match(matchWhy(item, { palette: 'cool', mst: 3 }, cobalt), /^Close to your cobalt\. Made for cool undertones$/);
+  assert.equal(matchWhy(item, { palette: 'warm' }), '', 'no reasons: no quote');
+});
+
+test('wardrobe: alternatives for one piece, best match first, with the outfit\'s other pieces to pair with', async () => {
+  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: WARDROBE_DIR, RENDER_ON_CAPTURE: 'false' } });
+  const id = (await startUpload(app, { imageDataUrl: await photo(), gender: 'female' })).json().sessionId;
+  await waitFor(async () => (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0]?.options.length === 3);
+  const outfit = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0].options[0];
+  const ask = (query) => app.inject(`/api/v2/sessions/${id}/alternatives?${query}`);
+
+  const answer = await ask('round=1&option=1&piece=top&limit=5');
+  assert.equal(answer.statusCode, 200);
+  const { available, piece, current, alternatives } = answer.json();
+  assert.equal(available, true);
+  assert.equal(piece, 'top');
+  assert.equal(current.wardrobeId, outfit.items.find((i) => i.category === 'top').wardrobeId, 'current: the top on screen');
+  assert.equal(alternatives.length, 5);
+  const inOutfit = new Set(outfit.items.map((i) => i.wardrobeId));
+  for (const alt of alternatives) {
+    assert.equal(alt.category, 'top');
+    assert.match(alt.wardrobeId, /^F_[A-Z]+_\d{3}$/, 'women\'s garments only');
+    assert.ok(!inOutfit.has(alt.wardrobeId), 'not a piece already in the outfit');
+    assert.ok(Number.isInteger(alt.match) && alt.match >= 0 && alt.match <= 100, `match 0-100 (${alt.match})`);
+    assert.equal(alt.image, `/wardrobe/${alt.wardrobeId}.webp`);
+    assert.deepEqual(alt.pairs.map((p) => p.category), ['bottom', 'shoes', 'accessory'], 'pairs with the other pieces');
+    assert.equal(alt.brand, undefined, 'no made-up brand');
+    assert.equal(alt.price, undefined, 'no made-up price');
+  }
+  const matches = alternatives.map((a) => a.match);
+  assert.deepEqual(matches, [...matches].sort((a, b) => b - a), 'best match first');
+  assert.equal((await app.inject(alternatives[0].image)).statusCode, 200, 'its picture is served');
+
+  assert.equal((await ask('round=1&option=1&piece=hat')).statusCode, 400);
+  assert.equal((await ask('round=9&option=1&piece=top')).statusCode, 404);
+  assert.equal((await app.inject('/api/v2/sessions/nope/alternatives?round=1&option=1&piece=top')).statusCode, 404);
+  await app.close();
+
+  // Without the wardrobe (the AI designs the outfits) there is nothing to offer.
+  const ai = await mirrorApp({ openai: mirrorOpenAI({ design: MIX_DESIGN }), sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { WARDROBE_OUTFITS: 'true', WARDROBE_DATASET_DIR: tempDir() } });
+  const aiId = (await startUpload(ai.app, { imageDataUrl: await photo(), gender: 'female' })).json().sessionId;
+  await waitFor(async () => (await ai.app.inject(`/api/v2/sessions/${aiId}`)).json().rounds[0]?.options.length === 3);
+  const none = (await ai.app.inject(`/api/v2/sessions/${aiId}/alternatives?round=1&option=1&piece=top`)).json();
+  assert.deepEqual({ available: none.available, alternatives: none.alternatives }, { available: false, alternatives: [] });
+  await ai.app.close();
 });

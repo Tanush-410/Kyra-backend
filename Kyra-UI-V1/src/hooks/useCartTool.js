@@ -6,7 +6,7 @@ import { cartCount } from "../state/sessionReducer.js";
 
 /**
  * The cart button for AppHeader, on every screen from the photo onwards (Skin Tone, Fit, Suggestions, the
- * look, Edit, Rate and changes, Your results): { onCart, cartCount, cartPulse }, spread into <AppHeader>.
+ * look, Edit, Rate and changes): { onCart, cartCount, cartPulse }, spread into <AppHeader>.
  * Empty when the shop is switched off (VITE_SHOP_DEMO=false).
  */
 export function useCartTool() {

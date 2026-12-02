@@ -70,7 +70,7 @@ export default function App() {
         <CameraProvider>
           <HandTrackingProvider>
             <ScreenFrame>
-              <PinchBack />
+              <PinchBack>
               <StillHereGuard>
               <Routes>
                 <Route path="/" element={<SplashScreen />} />
@@ -125,6 +125,7 @@ export default function App() {
                 )}
               </Routes>
               </StillHereGuard>
+              </PinchBack>
             </ScreenFrame>
             <StaffNotice />
           </HandTrackingProvider>

@@ -192,6 +192,16 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
     }
   });
 
+  // Other garments for one piece of an outfit (wardrobe dataset), each with a 0-100 match for this visitor.
+  app.get('/api/v2/sessions/:sessionId/alternatives', async (request, reply) => {
+    const { round, option, piece, limit } = request.query || {};
+    try {
+      return mirror.alternatives(request.params.sessionId, { round, option, piece, limit });
+    } catch (error) {
+      return fail(reply, error);
+    }
+  });
+
   // "Still here?": the visitor pressed Still here while the visit was about to end (session.leaving).
   app.post('/api/v2/sessions/:sessionId/still-here', async (request, reply) => {
     try {

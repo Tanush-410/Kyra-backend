@@ -74,6 +74,7 @@ body { font-family: var(--font-family); }
 .option-card[data-hand-hovered="true"] {
   background-color: #000000 !important; /* Your hover background color */
   border-color: #e74787 !important;     /* Your hover border color */
+  box-shadow: inset 0 0 0 6px #e74787;  /* the card has no border: a ring, or a black card vanishes on the black screen */
   transform: translateY(-2px);
   transition: background-color 0.15s ease, border-color 0.15s ease;
   /* color: #000000 !important; */
@@ -81,6 +82,7 @@ body { font-family: var(--font-family); }
 .option-card:hover {
   background-color: #000000 !important; /* Your hover background color */
   border-color: #e74787 !important;     /* Your hover border color */
+  box-shadow: inset 0 0 0 6px #e74787;
   transform: translateY(-2px);
   transition: background-color 0.15s ease, border-color 0.15s ease;
   /* color: #000000 !important; */
@@ -91,9 +93,11 @@ body { font-family: var(--font-family); }
   opacity: 0.4;
   cursor: default;
   transform: none;
+  box-shadow: none;
   background-color: var(--colour-gray-light-text) !important;
 }
 .option-card--w500 { width: 500px; }
+.option-card--w633 { width: 633px; }
 .option-card--w840 { width: 840px; }
 .option-card--auto { width: auto; }
 .option-card__icon { display: block; height: 200px; }

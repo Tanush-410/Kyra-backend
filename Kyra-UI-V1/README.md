@@ -77,8 +77,8 @@ Open it once with the token, `http://localhost:5173/Kyra-UI-V1/#token=<apiToken>
    this (the backend designs a new round from it and renders its first look).
    Edit outfit opens the edit flow (`screens/results/EditLookScreen`, Figma "Edit"): what to edit (the
    design's categories for women, neutral ones otherwise), what's on your mind (Something similar /
-   different, or say it: Suggest changes, I know what I want, with presets for visitors who'd rather not
-   speak), then "Let's find what you're looking for". The backend can't swap one piece, so the edit is
+   Something different: the newer Figma frame, "Surprise me" 2427:7455, dropped the spoken "Suggest changes" and
+   "I know what I want"), then "Let's find what you're looking for". The backend can't swap one piece, so the edit is
    sent as feedback that names the rest of the outfit to keep and the change (`src/lib/editFeedback.js`:
    under 200 characters, only characters the backend's prompt cleaner keeps). Each edit is a new set of
    three; Suggestions opens on it ("Is this what you were looking for?") and the earlier sets stay a swipe
@@ -125,9 +125,18 @@ Open it once with the token, `http://localhost:5173/Kyra-UI-V1/#token=<apiToken>
 - **Spoken words** stay in memory: they travel between screens in router state, never in the address (a
   browser keeps addresses in its history), and aren't logged. The browser's speech service (Google, in
   Chrome) turns them into text; the backend sends the text to OpenAI to design the looks.
-- **Your results** (the profile icon, `screens/shop/AccountScreen`, Figma "Account"): a QR to a temporary page
-  of the visit's undertone, colours, fit notes and any look taken home (backend `POST …/results`). Before the
-  photo, it says the results come after it.
+- **Header** (`components/AppHeader`, Figma "constant" and "only where necessary", late November): back on the
+  left, the Kyra star on the right, no profile icon; bin and cart under them where a screen has them. The back
+  arrow shows only where going back is allowed, by the same rules as a pinch on empty screen
+  (`lib/pinchBack.js`, `components/PinchBack.jsx` `useBack()`): never from the start or Bye, never back into
+  consent or onboarding once a visit has started. Screens are black (`--colour-screen-bg`), like the new frames.
+- **Account** (the Kyra star, `screens/shop/AccountScreen`, Figma "Account" 2295:8388): "Discover KYRA Context
+  and claim your tokens now" and a QR to the backend's `KYRA_CONTEXT_URL`. Without that setting it shows the
+  visit's own results QR instead (a temporary page of the undertone, colours, fit notes and any look taken
+  home, backend `POST …/results`); before the photo, it says the results come after it.
+- **Alternatives** for one piece (`kyraApi.alternatives`, backend `GET …/alternatives`): other garments from the
+  wardrobe dataset, best match first, each with a 0–100 match and a short why. For the Suggestions screen's
+  "tap a piece" design (not built into a screen yet). No brand or price: the dataset has none.
 - **Shop** (on by default; `VITE_SHOP_DEMO=false` turns it off): the friend's products, cart, filter, checkout
   and piece edits. The cart is in the header on every screen from the photo onwards (`hooks/useCartTool.js`).
   Prices, sizes, brands and stock are placeholders (`src/data/shopPlaceholders.js`) until a real feed exists.

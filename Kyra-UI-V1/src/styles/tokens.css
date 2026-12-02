@@ -4,7 +4,7 @@
   /* Figma: Colour/Gray/Light text */
   --colour-gray-light-text: #909090;
   /* Screen background. Sampled from the Figma preview, not a named token. Confirm with design. */
-  --colour-screen-bg: #2a2a2a;
+  --colour-screen-bg: #000; /* every Figma frame from late November is black (was #2a2a2a) */
   --colour-screen-border: rgba(255, 255, 255, 0.84);
   /* Figma: colour/gray/cards (dialogs, info cards) */
   --colour-gray-cards: #4d4d4d;

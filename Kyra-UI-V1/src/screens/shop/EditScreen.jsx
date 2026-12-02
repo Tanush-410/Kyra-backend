@@ -12,7 +12,6 @@ import {
   replacementProduct,
 } from "../../data/shopPlaceholders.js";
 import { useSessionGuard } from "../../hooks/useSessionGuard.js";
-import { useSpeechToText } from "../../hooks/useSpeechToText.js";
 import { useToast } from "../../hooks/useToast.js";
 import { RESULTS_PATH, SHOP_PATH } from "../../lib/shopRoutes.js";
 import { activeOption, editsForLook, keyOf } from "../../state/sessionReducer.js";
@@ -26,27 +25,14 @@ const CATEGORIES = [
   { key: "accessory", label: "Accessories", icon: "bag-women" },
 ];
 
+// Figma "What's on your mind?" (Demo Prototype "Surprise me", 2427:7455): two choices; the spoken
+// "Suggest changes" / "I know what I want" of the earlier frame are gone.
 const THOUGHTS = [
   { id: "similar", label: "Something similar" },
   { id: "different", label: "Something different" },
-  { id: "suggest", label: "Suggest changes" },
-  { id: "know", label: "I know what I want" },
 ];
 
-const PRESETS = ["More structured", "More colour", "More casual", "More minimal"];
-
 const SINGULAR = { top: "top", bottom: "bottom", onepiece: "dress", shoes: "shoe", accessory: "accessory" };
-
-function VoiceCapture({ onDone }) {
-  const speech = useSpeechToText({ onDone, noSpeechMs: 8000 });
-  if (speech.status === "unsupported") return <p className="edit__voice">Voice isn't available in this browser. Type or pick a suggestion.</p>;
-  if (speech.status === "error") return <p className="edit__voice">Voice stopped ({speech.error}). Type or pick a suggestion.</p>;
-  return (
-    <p className="edit__voice">
-      Listening… {speech.finalText} {speech.interim}
-    </p>
-  );
-}
 
 /** Figma: "Edit" — three steps per piece. Replacements are placeholders until the catalogue exists. */
 export default function EditScreen() {
@@ -61,9 +47,6 @@ export default function EditScreen() {
   const [category, setCategory] = useState(initialCategory);
   const [step, setStep] = useState(initialCategory ? 2 : 1);
   const [mode, setMode] = useState(null);
-  const [requestKind, setRequestKind] = useState(null);
-  const [text, setText] = useState("");
-  const [listening, setListening] = useState(false);
   const [variant, setVariant] = useState(0);
 
   const option = activeOption(session);
@@ -79,24 +62,17 @@ export default function EditScreen() {
         )
       : null);
   const variantOffset = mode === "different" ? 1 : 0;
-  const replacement = baseProduct ? replacementProduct(baseProduct, variant + variantOffset, text) : null;
+  const replacement = baseProduct ? replacementProduct(baseProduct, variant + variantOffset) : null;
 
   const chooseCategory = (key) => {
     setCategory(key);
     setMode(null);
-    setRequestKind(null);
     setVariant(0);
     setStep(2);
   };
 
   const chooseThought = (id) => {
     setVariant(0);
-    if (id === "suggest" || id === "know") {
-      setRequestKind(id);
-      setMode("request");
-      setStep("request");
-      return;
-    }
     setMode(id);
     setStep(3);
   };
@@ -111,23 +87,18 @@ export default function EditScreen() {
     navigate(SHOP_PATH);
   };
 
+  // The header's back arrow: a step back, and out to the look from the first step.
   const back = () => {
-    if (step === "request") {
-      setStep(2);
-      return;
-    }
-    if (step === 3) {
-      setStep(mode === "request" ? "request" : 2);
-      return;
-    }
-    setStep(1);
+    if (step === 3) setStep(2);
+    else if (step === 2) setStep(1);
+    else navigate(RESULTS_PATH);
   };
 
   if (!session) return <div className="screen" />;
 
   return (
     <div className="screen">
-      <ShopHeader />
+      <ShopHeader onBack={back} />
       <main className="screen__content shop">
         {step === 1 && (
           <>
@@ -156,78 +127,22 @@ export default function EditScreen() {
           <>
             <h1 className="title title--h4">What's on your mind?</h1>
             <p className="edit__intro">Editing: {categoryLabel(category)}</p>
-            <div className="option-grid">
+            <div className="edit__thoughts">
               {THOUGHTS.map((thought) => (
-                <OptionCard
-                  key={thought.id}
-                  label={thought.label}
-                  width="w500"
-                  onClick={() => chooseThought(thought.id)}
-                />
+                <OptionCard key={thought.id} label={thought.label} width="w633" onClick={() => chooseThought(thought.id)} />
               ))}
             </div>
-            <button type="button" className="shop-button shop-button--ghost" onClick={back}>
-              Back
-            </button>
           </>
         )}
 
-        {step === "request" && (
-          <>
-            <h1 className="title title--h4">
-              {requestKind === "know" ? "I know what I want" : "Suggest changes"}
-            </h1>
-            <p className="edit__intro">Tell us in your own words, or pick one of the prompts below.</p>
-            <div className="edit__request">
-              <textarea
-                className="edit__input"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="e.g. A softer fabric with a straighter cut"
-                rows={4}
-              />
-              <div className="edit__chips">
-                {PRESETS.map((preset) => (
-                  <button key={preset} type="button" className="shop__chip" onClick={() => setText(preset)}>
-                    {preset}
-                  </button>
-                ))}
-              </div>
-              {listening && (
-                <VoiceCapture
-                  onDone={(spoken) => {
-                    setText(spoken);
-                    setListening(false);
-                  }}
-                />
-              )}
-              <div className="shop__actions">
-                <button type="button" className="shop-button" onClick={() => setStep(3)}>
-                  Find a replacement
-                </button>
-                <button
-                  type="button"
-                  className="shop-button shop-button--ghost"
-                  onClick={() => setListening((current) => !current)}
-                >
-                  {listening ? "Stop listening" : "Use voice"}
-                </button>
-                <button type="button" className="shop-button shop-button--ghost" onClick={back}>
-                  Back
-                </button>
-              </div>
-            </div>
-          </>
-        )}
 
         {step === 3 && replacement && (
           <>
             <h1 className="title title--h4">A new {SINGULAR[category] || "piece"}</h1>
             <p className="edit__intro">
-              {mode === "request" ? "This is a placeholder based on what you asked for." : "This is a placeholder replacement for the piece in your look."}
+              This is a placeholder replacement for the piece in your look.
             </p>
             <ProductCard product={replacement} wide />
-            {text && <p className="edit__note">Your request: “{text}”</p>}
             <p className="edit__note">
               Replacement pieces are placeholders until the store catalogue is connected. Nothing is sent to a shop yet.
             </p>

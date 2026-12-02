@@ -183,7 +183,8 @@ events carry `holdMs` (how long to hold) next to `heldMs` (held so far).
    - `POST …/next` (another look), `…/rate {round, option, rating}`, `…/keep {round, option}` (returns a QR code
      and link), `…/redesign {feedback?}`, `…/profile {skinUndertone?…}` (correct the profile),
      `…/profile/confirm`, `DELETE …` (done, forget me).
-   - `POST …/results` ("Your results": a QR to a temporary page of the visit's undertone, colours, fit notes and any look taken home; like `keep`, private link, `KEEP_HOURS`).
+   - `POST …/results` ("Your results": a QR to a temporary page of the visit's undertone, colours, fit notes and any look taken home; like `keep`, private link, `KEEP_HOURS`). The account screen shows it when `KYRA_CONTEXT_URL` isn't set; with it, `GET /api/v2/kyra-context` gives that page's QR.
+   - `GET …/alternatives?round=&option=&piece=` (other wardrobe garments for one piece of an outfit, each with a 0–100 match for this visitor and a short why; `{ available: false }` without the wardrobe dataset).
    - Gestures (thumbs up, thumbs down, victory) are handled by the backend and also arrive as events.
 
 Minimal version:
@@ -327,8 +328,8 @@ Install exactly as in the [Quick start](#quick-start-run-it-on-your-machine-abou
 
 - **Not seen by this repo:** the Tauri app (if separate from Kyra-UI-V1), the wardrobe images, and any team
   backend changes after 5 November.
-- **Kiosk UI:** the "Pick a piece" choice steers the design ("built around a top"); there is no per-piece
-  catalogue yet. The profile icon in the header has no screen behind it.
+- **Kiosk UI:** the "Pick a piece" choice steers the design ("built around a top"); alternatives for one piece
+  come from the wardrobe dataset (`…/alternatives`), which has no brands or prices.
 - **Undertone:** without a grey card, about 80% right in the benchmark, and less reliable for skin near the
   cool/neutral boundary. The mirror asks visitors to confirm unless it is sure.
 - **Image cost:** about $0.07 a look at medium quality. Medium-quality renders haven't been reviewed with real

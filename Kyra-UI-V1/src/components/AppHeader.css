@@ -1,4 +1,5 @@
-/* Figma: "Frame 1410126071" (2043:13424): 18px padding, rows 1044px wide, each overlapping the next by 4px. */
+/* Figma: "constant" (2393:14200) and "only where necessary" (2393:14201): 18px padding, rows 1044px wide,
+   the top row overlapping the tools by 4px. */
 .app-header {
   /* Above the camera and its dark overlay (positioned), which would otherwise dim the icons */
   position: relative;
@@ -26,10 +27,19 @@
 .app-header--tools .app-header__row:not(:last-child) { margin-bottom: -4px; }
 .app-header__row--tools { padding-inline: 12px; }
 
-.app-header__kyra { width: 164px; height: 164px; }
-.app-header__kyra img { width: 106px; height: 106px; display: block; }
-.app-header__profile { width: 174px; height: 174px; }
-.app-header__profile img { width: 174px; height: 174px; display: block; }
+/* Back: famicons:arrow-back-circle, 125px, centred in a 174px box. The box stays when there is no way back,
+   so the star keeps its place on the right. */
+.app-header__back { display: flex; align-items: center; justify-content: center; width: 174px; height: 174px; border-radius: 50%; }
+.app-header__back img { display: block; }
+/* The Kyra star: 106px in a 164px box (Figma "Kyra logo" 2393:15225, 14.8px padding). */
+.app-header__kyra { width: 164px; height: 164px; border-radius: 50%; }
+.app-header__kyra img { display: block; }
+.app-header__back[data-hand-hovered="true"],
+.app-header__back:hover,
+.app-header__kyra[data-hand-hovered="true"],
+.app-header__kyra:hover { outline: 6px solid #e74787; outline-offset: -6px; }
+span.app-header__back { pointer-events: none; }
+span.app-header__back:hover { outline: none; }
 
 .app-header__tool { width: 156.6px; height: 156.6px; border-radius: 50%; }
 .app-header__tool img { display: block; }

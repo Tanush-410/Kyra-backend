@@ -27,6 +27,7 @@ import handheldRoutes from './routes/handheld.js';
 import jobRoutes from './routes/jobs.js';
 import mirrorRoutes from './routes/mirror.js';
 import privacyRoutes from './routes/privacy.js';
+import kyraContextRoutes from './routes/kyra-context.js';
 import productPhotoRoutes from './routes/product-photos.js';
 import wardrobeRoutes from './routes/wardrobe.js';
 import { loadWardrobe } from './lib/wardrobe.js';
@@ -269,6 +270,7 @@ export async function buildApp(config, { logger = true, fetchImpl, sidecarFetch,
   await app.register(jobRoutes, deps);
   await app.register(mirrorRoutes, deps);
   await app.register(privacyRoutes, deps);
+  await app.register(kyraContextRoutes, deps);
   await app.register(productPhotoRoutes, deps);
   await app.register(wardrobeRoutes, deps);
   await app.register(nfcRoutes, deps);

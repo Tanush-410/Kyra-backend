@@ -8,7 +8,8 @@ import QRCode from 'qrcode';
 // GET /api/v2/privacy      for the kiosk: { url, qrDataUrl }, or { url: null } when phones have no way to
 //                          reach a page (no PRIVACY_URL and no PUBLIC_BASE_URL), so the screen shows no QR.
 
-const webUrl = (value) => {
+/** The value as a web address (http or https only), or '' when it isn't one. */
+export const webUrl = (value) => {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
@@ -31,7 +32,7 @@ export function privacyPage(config) {
   // Out of view for ABSENT_AFTER_MS (the camera), then the kiosk's "Still here?" for LEAVE_GRACE_MS.
   const results =
     hours > 0
-      ? `If you scan the QR code on the profile screen, a page with your results (undertone, colours, fit notes, and any look you took home) is kept behind a private link and deleted after ${escapeHtml(hours)} hour${hours === 1 ? '' : 's'}. It holds no photo of you unless you took a look home.`
+      ? `If you scan the results QR code on the account screen, a page with your results (undertone, colours, fit notes, and any look you took home) is kept behind a private link and deleted after ${escapeHtml(hours)} hour${hours === 1 ? '' : 's'}. It holds no photo of you unless you took a look home.`
       : 'Your results cannot be taken home on this mirror.';
   const seconds = Math.round(((Number(config.absentAfterMs) || 0) + (Number(config.leaveGraceMs) || 0)) / 1000);
   const away = seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} minutes` : `${seconds} seconds`;

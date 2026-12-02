@@ -9,7 +9,7 @@ import { bufferToDataUrl, dataUrlToBuffer, HEX_COLOR, promptText } from './norma
 import { designOptions, enforceDesign, fallbackOptions, PIECES } from './outfit-design.js';
 import { analyseColourAndFit } from './analysis.js';
 import { fitReferenceFor, loadReference, referencePalette } from './reference.js';
-import { wardrobeFile, wardrobeOptions } from './wardrobe.js';
+import { wardrobeAlternatives, wardrobeFile, wardrobeOptions } from './wardrobe.js';
 import { readFileSync } from 'node:fs';
 import { buildPalette, fitGuidance, learnedHints, optionScore } from './palette.js';
 import { changesAsOption, normalizeRating, RATE_SCHEMA, ratePrompt } from './rate-look.js';
@@ -674,6 +674,29 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   // Rate and changes. The picks become a one-look round, so the usual render path draws it.
   // Returns { round, option } of the look to show. skipTryOn: the look is made and shown as a list of
   // pieces, with no picture (no OpenAI call and no try-on counted); trying the same picks on later renders it.
+  // Other garments for one piece of an outfit, from the wardrobe dataset, best match first (the Suggestions
+  // screen's alternatives). { available: false } when there is no wardrobe or the visitor's gender is unknown.
+  function alternatives(sessionId, { round: roundNumber, option: optionNumber, piece, limit } = {}) {
+    const session = get(sessionId);
+    if (!['top', 'bottom', 'shoes', 'accessory'].includes(piece)) {
+      throw new MirrorError('Unknown piece: top, bottom, shoes or accessory.', 400);
+    }
+    const outfit = session.rounds[Number(roundNumber) - 1]?.options.find((o) => o.option === Number(optionNumber));
+    if (!outfit) {
+      throw new MirrorError('No such outfit.', 404);
+    }
+    const answer = wardrobeAlternatives({
+      wardrobe,
+      profile: session.profile,
+      gender: session.gender,
+      palette: session.palette?.palette || [],
+      outfit,
+      piece,
+      limit
+    });
+    return answer ? { available: true, ...answer } : { available: false, piece, current: null, alternatives: [] };
+  }
+
   function mix(sessionId, { round: roundNumber, picks, skipTryOn = false }) {
     const session = get(sessionId);
     if (!session.capture) {
@@ -1474,6 +1497,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     },
     keep,
     mix: (sessionId, body) => mix(sessionId, body),
+    alternatives,
     correctProfile,
     confirmProfile,
     showNext,

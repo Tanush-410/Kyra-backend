@@ -230,6 +230,9 @@ export function loadConfig(env = process.env) {
     publicBaseUrl: env.PUBLIC_BASE_URL || '',
     // Where the consent screen's QR code leads: the venue's own privacy notice. Empty: this backend's
     // /privacy page, when PUBLIC_BASE_URL says how phones reach it; otherwise the screen shows no QR.
+    // The account screen's QR ("Discover KYRA Context and claim your tokens now"): the venue's KYRA Context
+    // page. Empty: the account screen shows the visit's results QR instead.
+    kyraContextUrl: env.KYRA_CONTEXT_URL || '',
     privacyUrl: env.PRIVACY_URL || '',
 
     // The team's kiosk UI (Kyra-UI-V1), built with `npm run build`, served at FRONTEND_PATH. FRONTEND_DIR=''

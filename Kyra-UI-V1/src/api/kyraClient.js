@@ -61,7 +61,8 @@ export const kyraApi = {
   /** corrections: any of { skinUndertone, skinDepth, heightCm, build } */
   correctProfile: (id, corrections) => request(`${session(id)}/profile`, { method: "POST", body: corrections }),
   endSession: (id, { keepalive = false } = {}) => request(session(id), { method: "DELETE", keepalive }),
-  /** "Your results" (profile screen): { url, qrDataUrl, expiresAt } of a temporary page of this visit. */
+  /** "Your results" (the account screen, when there's no KYRA Context link): { url, qrDataUrl, expiresAt } of a
+   *  temporary page of this visit. */
   results: (id) => request(`${session(id)}/results`, { method: "POST", body: {} }),
   /** Kyra tags (nfc/README.md): "I'm done", the visit is complete and a blank tag may now get its link.
    *  { armed, until } (armed false when the mirror has no tags). */
@@ -70,6 +71,15 @@ export const kyraApi = {
   stillHere: (id) => request(`${session(id)}/still-here`, { method: "POST", body: {} }),
   /** The consent screen's QR code: { url, qrDataUrl }, or { url: null } when phones can't reach a page. */
   privacy: () => request("/api/v2/privacy"),
+  /** The account screen's "Discover KYRA Context" QR: { url, qrDataUrl }, or { url: null } when KYRA_CONTEXT_URL
+   *  isn't set on the backend (the screen then shows the visit's results QR). */
+  kyraContext: () => request("/api/v2/kyra-context"),
+  /** Other garments for one piece of an outfit (wardrobe dataset), best match first:
+   *  { available, piece, current, alternatives: [{ wardrobeId, category, name, colorName, hex, fit, material, image,
+   *  thumb, match (0-100), why, pairs: [{ category, name, hex }] }] }. piece: top | bottom | shoes | accessory.
+   *  available false: no wardrobe on this mirror (or the visitor's gender isn't known). No brand or price. */
+  alternatives: (id, { round, option, piece, limit = 6 }) =>
+    request(`${session(id)}/alternatives?${new URLSearchParams({ round, option, piece, limit })}`),
   /** The venue's weather for the Rate and changes greeting: { weather: { temperatureC, kind } | null }. */
   context: () => request("/api/v2/context"),
   /** Product photos of an outfit's pieces: { enabled, photos: [{ index, key, ready, url }] }; the missing ones

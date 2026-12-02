@@ -139,6 +139,81 @@ export function wardrobeOptions({ wardrobe, profile, gender, palette = [], shown
   return options;
 }
 
+/**
+ * 0–100: how well one garment suits this visitor (the product card's "% Match"). Each signal the mirror
+ * knows about the visitor is worth points: skin shade (Monk Skin Tone score, 40), undertone (25: made for
+ * it, or 15: also works with it), build, height and Fit Analysis goal (20 between them), and how close the
+ * colour is to the visitor's palette (15, ΔE00 under 30 counts). A signal that isn't known for this visitor
+ * doesn't count against the garment: the total is out of what could be known. null when nothing is known.
+ */
+export function matchPercent(item, who, palette = []) {
+  let got = 0;
+  let out = 0;
+  if (who.mst) {
+    out += 40;
+    got += 40 * clamp01(item.mst_scores?.[String(who.mst)] ?? 0);
+  }
+  if (who.palette) {
+    const suits = item.compatible_palettes || [];
+    out += 25;
+    got += suits[0] === who.palette ? 25 : suits.includes(who.palette) ? 15 : 0;
+  }
+  const body = [['build', who.build], ['height', who.height], ['goals', who.goal]].filter(([, value]) => value);
+  for (const [axis, value] of body) {
+    out += 20 / 3;
+    if ((item.fit_recommended_for?.[axis] || []).includes(value)) got += 20 / 3;
+  }
+  if (palette.length && /^#[0-9a-f]{6}$/i.test(item.primary_color || '')) {
+    out += 15;
+    got += 15 * clamp01(1 - nearestColor(item.primary_color, palette).distance / 30);
+  }
+  return out ? Math.round((100 * got) / out) : null;
+}
+
+/** A line or two on why a garment suits this visitor (the product card's quote), from the strongest signals. */
+export function matchWhy(item, who, palette = []) {
+  const reasons = [];
+  const near = palette.length && /^#[0-9a-f]{6}$/i.test(item.primary_color || '') ? nearestColor(item.primary_color, palette) : null;
+  if (near?.color?.name && near.distance < 15) reasons.push(`Close to your ${near.color.name.toLowerCase()}`);
+  if (who.palette && item.compatible_palettes?.[0] === who.palette) reasons.push(`Made for ${who.palette} undertones`);
+  else if (who.palette && item.compatible_palettes?.includes(who.palette)) reasons.push(`Works with your ${who.palette} undertone`);
+  if (who.mst && (item.mst_scores?.[String(who.mst)] ?? 0) >= 0.8) reasons.push('Flatters your skin tone');
+  if (who.goal && item.fit_recommended_for?.goals?.includes(who.goal)) reasons.push(`Helps ${GOAL_TEXT[who.goal]}`);
+  return reasons.slice(0, 2).join('. ');
+}
+
+/**
+ * Other garments for one piece of an outfit (the Suggestions screen's "swipe through alternatives"), best
+ * match first. outfit: { items } as shown (pieces from toPiece, or the AI's pieces without a wardrobeId).
+ * -> { piece, current, alternatives }, or null without a wardrobe, for an unknown piece or gender.
+ * Each entry is the piece as the kiosk shows it plus match (0–100), why, and pairs (the outfit's other
+ * pieces). current is the piece now in the outfit (its match only when it came from the wardrobe).
+ */
+export function wardrobeAlternatives({ wardrobe, profile, gender, palette = [], outfit, piece, limit = 6 }) {
+  if (!wardrobe || !SOURCES[piece] || (gender !== 'female' && gender !== 'male')) {
+    return null;
+  }
+  const who = wardrobeProfile(profile, gender);
+  const items = outfit?.items || [];
+  const shown = items.find((item) => item.category === piece) || null;
+  const pairs = items.filter((item) => item !== shown).map(({ category, name, hex }) => ({ category, name, hex }));
+  const inOutfit = new Set(items.map((item) => item.wardrobeId).filter(Boolean));
+  const card = (item) => ({ ...toPiece(piece, item), match: matchPercent(item, who, palette), why: matchWhy(item, who, palette), pairs });
+
+  const ranked = wardrobe
+    .query({ gender, category: SOURCES[piece][gender], verifiedOnly: true, limit: 0 })
+    .items.filter((item) => !inOutfit.has(item.item_id))
+    .map((item) => ({ item, match: matchPercent(item, who, palette) ?? 0 }))
+    .sort((a, b) => b.match - a.match || a.item.item_id.localeCompare(b.item.item_id))
+    .slice(0, Math.max(1, Math.min(20, Number(limit) || 6)));
+
+  const own = shown?.wardrobeId ? wardrobe.get(shown.wardrobeId) : null;
+  const current = shown ? (own ? card(own) : { ...shown, match: null, why: '', pairs }) : null;
+  return { piece, current, alternatives: ranked.map(({ item }) => card(item)) };
+}
+
+const clamp01 = (n) => Math.max(0, Math.min(1, Number(n) || 0));
+
 // 0 to 0.5: how close a piece's colour is to the nearest of the visitor's colours (ΔE00 under 30 counts).
 function closeness(hex, palette) {
   if (!palette.length || !/^#[0-9a-f]{6}$/i.test(hex || '')) {

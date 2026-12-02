@@ -1,21 +1,56 @@
-/* Figma: "Account" (2043:18468). The title box is the frame's ("Account", 952 x 143 at (64, 394));
-   the QR and its caption are in "Component 81" (840 x 1245 at (120, 374)), whose insides aren't in the
-   saved layout data. EXPORT-2: their positions below are measured from a low-resolution screenshot of the
-   frame; check them against the Account export. The frame's left/right arrows are left out (one QR). */
+/* Figma: "Account" (2295:8388). "Component 81" sits at y 374, its content 930px wide: the title box (930 x 411,
+   30px padding top and bottom, Lexend Bold 90 / 1.3, centred), then 494px below its top the QR block: the QR
+   (525px) and, 30px under it, the caption (475px wide, Inter Semi Bold 44). Positions are px from the top left.
+
+   One change from the frame: there the QR block hangs at the left of the card (x 75); here it is centred
+   under the title, as the handoff's earlier Account frame (2043:18468) had it. */
 .account { color: var(--colour-white-100); }
-.account .account__title { position: absolute; top: 394px; left: 120px; width: 840px; }
-.account__qr {
+.account__card { position: absolute; top: 374px; left: 75px; width: 930px; }
+.account .account__title {
+  margin: 0;
+  padding: 30px 0;
+  font-weight: 700;
+  font-size: var(--type-h4-size);
+  line-height: var(--type-line-height);
+  text-align: center;
+}
+.account__qr-block {
   position: absolute;
-  top: 787px; /* EXPORT-2: measured from the screenshot */
-  left: 278px;
+  top: 494px;
+  left: 0;
+  width: 930px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+.account__qr {
   display: block;
   background: #fff;
   border-radius: 24px;
   image-rendering: pixelated;
 }
 .account__caption {
+  width: 475px;
+  margin: 0;
+  font-family: "Inter", var(--font-family);
+  font-weight: 600;
+  font-size: var(--type-p3-size);
+  line-height: normal;
+  text-align: center;
+}
+/* Only with the visit's results: when that page is deleted (not in the frame) */
+.account__expiry {
+  width: 840px;
+  margin: 0;
+  font-weight: 300;
+  font-size: var(--type-p3-size);
+  text-align: center;
+  color: #aaa;
+}
+.account__message {
   position: absolute;
-  top: 1426px; /* EXPORT-2: measured from the screenshot */
+  top: 900px;
   left: 120px;
   width: 840px;
   margin: 0;
@@ -24,17 +59,3 @@
   font-size: var(--type-p3-size);
   line-height: var(--type-line-height);
 }
-.account__caption--message { top: 900px; }
-/* Not in the frame: when the page is deleted */
-.account__expiry {
-  position: absolute;
-  top: 1620px;
-  left: 120px;
-  width: 840px;
-  margin: 0;
-  text-align: center;
-  font-weight: 300;
-  font-size: var(--type-p3-size);
-  color: #aaa;
-}
-.account__back { position: absolute; top: 1820px; left: 174.5px; }

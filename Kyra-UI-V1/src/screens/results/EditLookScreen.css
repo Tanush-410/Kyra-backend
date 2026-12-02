@@ -9,21 +9,20 @@
   line-height: var(--type-line-height);
   color: #aaa;
 }
-.edit__presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; width: 900px; }
-.edit .listening__transcript ~ .edit__presets { position: absolute; top: 2500px; left: 90px; }
-.edit__preset {
-  padding: 14px 40px;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-  background: #3a3a3a;
-  color: var(--colour-white-100);
-  font-family: var(--font-family);
-  font-size: 44px;
-  cursor: pointer;
+/* "What's on your mind?" (Demo Prototype "Surprise me", 2427:7455): under the header (362.6) and a 166px gap,
+   the title (952 wide, 286 high: two lines of 110px) at y 528.6; 300px below it the two 633 x 112 buttons,
+   26px apart. */
+.edit .edit__intent-title { position: absolute; top: 528.6px; left: 64px; width: 952px; }
+.edit__intent-actions {
+  position: absolute;
+  top: 1114.6px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
 }
-.edit__preset:hover,
-.edit__preset[data-hand-hovered="true"] { border-color: #e74787; }
-.edit__preset:disabled { opacity: 0.4; cursor: default; }
 .edit__busy {
   position: absolute;
   top: 2900px;
@@ -35,4 +34,3 @@
   font-size: var(--type-p3-size);
   color: #aaa;
 }
-.edit__back { position: absolute; top: 3060px; left: 174.5px; }

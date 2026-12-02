@@ -31,12 +31,14 @@ export function editPieces(gender) {
   ];
 }
 
-/** Figma "What's on your mind?". words: the visitor says what they want (voice). */
+/**
+ * Figma "What's on your mind?" (Demo Prototype "Surprise me", 2427:7455): two choices. The handoff's
+ * earlier frame (2043:17872) also had "Suggest changes" and "I know what I want" (spoken); the newer design
+ * drops them. editFeedback still takes words, for any caller that has them.
+ */
 export const INTENTS = [
-  { key: "similar", label: "Something similar", words: false },
-  { key: "different", label: "Something different", words: false },
-  { key: "suggest", label: "Suggest changes", words: true },
-  { key: "know", label: "I know what I want", words: true },
+  { key: "similar", label: "Something similar" },
+  { key: "different", label: "Something different" },
 ];
 
 const PIECE_WORDS = {

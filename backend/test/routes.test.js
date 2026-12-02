@@ -253,6 +253,22 @@ test('privacy: the consent QR leads to PRIVACY_URL, else to /privacy when phones
   assert.equal((await qrFor({ PRIVACY_URL: 'javascript:alert(1)' })).url, null, 'only web addresses');
 });
 
+test('kyra context: the account screen\'s QR leads to KYRA_CONTEXT_URL, or nowhere when it isn\'t set', async () => {
+  const qrFor = async (env) => {
+    const { app } = await testApp({ env: { API_TOKEN: 'kiosk', ...env } });
+    const response = await app.inject({ url: '/api/v2/kyra-context', headers: { authorization: 'Bearer kiosk' } });
+    const unauthorised = (await app.inject('/api/v2/kyra-context')).statusCode;
+    await app.close();
+    return { ...response.json(), unauthorised };
+  };
+  const set = await qrFor({ KYRA_CONTEXT_URL: 'https://context.example/claim' });
+  assert.equal(set.url, 'https://context.example/claim');
+  assert.match(set.qrDataUrl, /^data:image\/png;base64,/);
+  assert.equal(set.unauthorised, 401, 'the kiosk token, like every /api route');
+  assert.deepEqual(await qrFor({}).then((r) => r.url), null, 'not set: the screen shows the visit\'s results QR instead');
+  assert.equal((await qrFor({ KYRA_CONTEXT_URL: 'javascript:alert(1)' })).url, null, 'only web addresses');
+});
+
 test('privacy: /privacy is public and says how long a kept look stays', async () => {
   const { app } = await testApp({ env: { API_TOKEN: 'kiosk', KEEP_HOURS: '24', ALLOWED_HOSTS: 'mirror.example' } });
   const page = await app.inject({ url: '/privacy', headers: { host: 'mirror.example' } });
