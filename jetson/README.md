@@ -85,6 +85,24 @@ With an OpenAI key: put `OPENAI_API_KEY=sk-...` in `backend/.env` and run `./jet
 | Speed | console: `window.__kyraHandStats`, `window.__kyraPose` | `avgMs` ~50 or less |
 | Measurements | backend log after a scan | `Kyra-EtoE measured the photo` with `heightCm`, `mst`, `fit: true` |
 
+## Kyra-EtoE on a Mac (development)
+
+Height and Monk Skin Tone run on an Apple-silicon Mac too; the body measurements (HMR, Python 3.7 +
+TensorFlow 1.15) don't, so leave `HMR_PYTHON` unset and Kyra-EtoE answers without them. Versions that work
+(Python 3.12, checked 2 Dec 2026): the skin module needs OpenCV's **contrib** build (`cv2.mcc`) and the height
+module MediaPipe's `mp.solutions`, which newer MediaPipe releases removed.
+
+```bash
+cd Kyra-EtoE
+python3.12 -m venv .venv
+.venv/bin/pip install fastapi uvicorn python-multipart scikit-image "mediapipe==0.10.21" "tifffile<2024.9"
+KYRA_ROTATE=none .venv/bin/uvicorn src.height.api.controller:app --host 127.0.0.1 --port 5055
+# backend: ETOE_ENABLED=true ETOE_URL=http://127.0.0.1:5055 (used for uploaded photos, i.e. the browser camera)
+```
+
+The height calibration file is the Jetson camera's, so heights on another camera come back flagged unreliable,
+and the mirror then ignores them (it uses Kyra-EtoE's height only when Kyra-EtoE calls it reliable).
+
 ## Recalibrating the height (A4 sheet)
 
 ```bash

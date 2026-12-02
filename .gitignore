@@ -28,3 +28,9 @@ backend/.runtime/
 
 # Figma exports dropped in for reference (the same files live in Kyra-UI-V1/design/, also ignored)
 KYRA Mirror/
+
+# Separate repos and local copies, never part of this one:
+# Kyra-EtoE (the teammate's measurement service; its SMPL body model is research-only and must not be redistributed)
+Kyra-EtoE/
+# the team's Kyra-backend copy, merged into this repo on 2 Dec 2026 (branch integrate-team-work)
+Kyra-backend/

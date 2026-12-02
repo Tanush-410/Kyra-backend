@@ -675,6 +675,20 @@ test('Kyra-EtoE down or refusing: the visit carries on with the sidecar readings
   }
 });
 
+test('Kyra-EtoE calling its own height unreliable: the sidecar\'s height is used, its skin tone still counts', async () => {
+  const answer = { ...ETOE_ANSWER, height_cm: 183.5, height_reliable: false, warnings: ['Person was not on the calibrated spot; height may be off.'] };
+  const etoe = fakeEtoe({ answer });
+  const sidecar = fakeSidecar({ bundle: () => bundleFor({ heightCm: 150 }) });
+  const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar, etoeFetch: etoe.fetchImpl, env: { ETOE_ENABLED: 'true' } });
+  const created = await startUpload(app, { imageDataUrl: await photo() });
+  const { session } = await waitForRender(app, created.json().sessionId);
+  assert.equal(session.profile.heightCm, 150, 'not the unreliable 183.5');
+  assert.equal(session.profile.heightSource, 'calibrated-camera');
+  assert.equal(session.profile.skinDepth, 'tan', 'MST still sets the skin depth');
+  assert.equal(session.profile.kyraEtoe.heightReliable, false);
+  await app.close();
+});
+
 test('Kyra-EtoE off (the default): it is never called', async () => {
   const etoe = fakeEtoe();
   const { app } = await mirrorApp({ openai: mirrorOpenAI(), sidecar: fakeSidecar({ bundle: () => bundleFor() }), etoeFetch: etoe.fetchImpl });

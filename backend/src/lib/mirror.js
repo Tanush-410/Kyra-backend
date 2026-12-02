@@ -230,10 +230,11 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   function profileFrom(session, measured) {
     const skin = measured?.skin;
     const usableSkin = skin && skin.confidence !== 'low' ? skin : null;
-    // Kyra-EtoE (uploads on the Jetson): its A4-calibrated height wins over the sidecar's, if plausible,
+    // Kyra-EtoE (uploads on the Jetson): its A4-calibrated height wins over the sidecar's, if plausible and
+    // Kyra-EtoE itself calls it reliable (off the calibrated spot, or a photo of another size, it says not),
     // and its Monk Skin Tone category sets the skin depth. The undertone stays the sidecar's.
     const kyraEtoe = measured?.kyraEtoe || null;
-    const etoeHeight = kyraEtoe?.heightCm >= 90 && kyraEtoe?.heightCm <= 230 ? kyraEtoe.heightCm : null;
+    const etoeHeight = kyraEtoe?.heightReliable && kyraEtoe.heightCm >= 90 && kyraEtoe.heightCm <= 230 ? kyraEtoe.heightCm : null;
     const heightCm = session.heightCm || etoeHeight || measured?.height?.cm || null;
     const heightSource = session.heightCm
       ? 'visitor'
