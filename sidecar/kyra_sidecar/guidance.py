@@ -27,8 +27,9 @@ MESSAGES = {
 }
 
 
-def evaluate(analysis: FrameAnalysis, motion: float = 0.0, mirrored: bool = True) -> dict:
-    state = _state(analysis, motion, mirrored)
+def evaluate(analysis: FrameAnalysis, motion: float = 0.0, mirrored: bool = True, require_full_body: bool = True) -> dict:
+    """require_full_body=False (REQUIRE_FULL_BODY=false, laptop testing): feet out of the picture are accepted."""
+    state = _state(analysis, motion, mirrored, require_full_body)
     return {"state": state, "message": MESSAGES[state], "ready": state == "ready"}
 
 
@@ -55,12 +56,12 @@ class GuidanceSmoother:
         return self.current
 
 
-def _state(a: FrameAnalysis, motion: float, mirrored: bool) -> str:
+def _state(a: FrameAnalysis, motion: float, mirrored: bool, require_full_body: bool = True) -> str:
     if not a.present:
         return "no_person"
     if a.luminance < MIN_LUMINANCE or a.extras.get("faceLuminance", 255) < MIN_FACE_LUMINANCE:
         return "too_dark"
-    if a.head_cut or a.feet_cut:
+    if a.head_cut or (a.feet_cut and require_full_body):
         return "too_close"
     if (a.pixel_height or 0) < MIN_PIXEL_HEIGHT:
         return "too_far"

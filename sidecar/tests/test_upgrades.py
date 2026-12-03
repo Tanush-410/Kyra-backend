@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from kyra_sidecar.camera import CameraLoop, crop_to_aspect
+from kyra_sidecar.camera import CameraLoop, crop_to_aspect, screen_view
 from kyra_sidecar.perception import refine_mask
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
@@ -50,9 +50,22 @@ def test_preview_crop_keeps_the_centre_strip_at_full_resolution():
     assert tall.shape[:2] == (608, 1080), "a portrait camera on a landscape screen keeps the full width"
 
 
+def test_only_what_the_screen_shows_is_analysed():
+    frame = np.zeros((1080, 1920, 3), np.uint8)
+    frame[:, :200] = 255  # someone at the edge of the camera's view, beside the screen
+    view = screen_view(frame, 1080 / 3840)
+    assert view.shape[:2] == (1080, 304), "the screen's strip, full height (heights and the foot line unchanged)"
+    assert view.max() == 0, "a person beside the screen is not in it"
+    assert screen_view(frame, None) is frame, "no screen has asked yet: the whole frame"
+    portrait = np.zeros((1920, 1080, 3), np.uint8)
+    assert screen_view(portrait, 16 / 9) is portrait, "never cuts the top or bottom (a screen wider than the camera)"
+    assert screen_view(portrait, 1080 / 3840).shape[:2] == (1920, 540)
+
+
 def test_preview_crop_is_encoded_once_per_frame_and_shape():
     loop = CameraLoop.__new__(CameraLoop)
-    loop._preview_bgr, loop._preview_seq, loop._crop_cache = None, 0, {}
+    loop.config = SimpleNamespace(analyse_screen_view=True)
+    loop._preview_bgr, loop._preview_seq, loop._crop_cache, loop._view_aspect = None, 0, {}, None
     assert loop.preview_crop_jpeg(0.28, 1080) is None, "nothing before the first frame"
     loop._preview_bgr, loop._preview_seq = np.full((1080, 1920, 3), 128, np.uint8), 1
     first = loop.preview_crop_jpeg(0.28, 1080)
@@ -61,6 +74,10 @@ def test_preview_crop_is_encoded_once_per_frame_and_shape():
     loop._preview_seq = 2
     assert loop.preview_crop_jpeg(0.28, 1080)[0] == 2, "a new frame is encoded again"
     assert all(entry[0] == 2 for entry in loop._crop_cache.values()), "old frames are dropped"
+    assert loop._view_aspect == 0.28, "the screen's shape is what the camera loop analyses from now on"
+    loop.config.analyse_screen_view = False
+    loop.preview_crop_jpeg(0.5, 1080)
+    assert loop._view_aspect == 0.28, "ANALYSE_SCREEN_VIEW=false: the screen's shape is not followed"
 
 
 def test_gesture_must_be_held_then_cools_down():

@@ -42,6 +42,19 @@ class Config:
     analysis_width: int = field(default_factory=lambda: int(_number("ANALYSIS_WIDTH", 960)))
     target_fps: float = field(default_factory=lambda: _number("TARGET_FPS", 15))
 
+    # The visitor must be seen head to toe before the photo (the kiosk's full-length camera). REQUIRE_FULL_BODY=false
+    # (the same setting as the backend's) accepts a photo with the feet out of the picture, for testing on a
+    # laptop camera, which can't see a standing person's feet: the head must still be in, and the height is
+    # then left unmeasured.
+    require_full_body: bool = field(default_factory=lambda: _flag("REQUIRE_FULL_BODY", True))
+
+    # Only the part of the camera's view that the screen shows is analysed: a portrait kiosk shows a narrow
+    # strip of a wider camera, and someone outside that strip (beside the camera, or at the laptop) must not be
+    # taken for the visitor. The strip is analysed at full resolution, so a person further back stays big
+    # enough to be found. The screen's shape is learned from its preview request (?aspect=); until a screen
+    # asks, the whole frame is analysed. ANALYSE_SCREEN_VIEW=false analyses the whole frame always.
+    analyse_screen_view: bool = field(default_factory=lambda: _flag("ANALYSE_SCREEN_VIEW", True))
+
     # Auto-capture: how long the visitor must hold a "ready" pose, and how many frames feed skin averaging.
     # 3 s matches the kiosk UI's 3-2-1 countdown (Kyra-UI-V1). The sharpest ready frame is still the one captured.
     ready_hold_ms: int = field(default_factory=lambda: int(_number("READY_HOLD_MS", 3000)))

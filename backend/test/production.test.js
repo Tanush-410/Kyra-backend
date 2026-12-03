@@ -326,6 +326,8 @@ test('the sidecar process gets only its own settings, never the OpenAI key or th
   );
   assert.deepEqual(env, { PATH: '/bin', HOME: '/h', CAMERA_INDEX: '1', SKIN_FRAMES: '15', SIDECAR_TOKEN: 'fresh', SIDECAR_PORT: '8765' });
   assert.equal(sidecarEnv({ COMPOSE_HANDS: 'true' }, { port: 1 }).COMPOSE_HANDS, 'true', 'render-finishing settings reach the sidecar');
+  assert.equal(sidecarEnv({ REQUIRE_FULL_BODY: 'false' }, { port: 1 }).REQUIRE_FULL_BODY, 'false', 'the camera\'s head-to-toe check follows the backend\'s setting');
+  assert.equal(sidecarEnv({ ANALYSE_SCREEN_VIEW: 'false' }, { port: 1 }).ANALYSE_SCREEN_VIEW, 'false');
 });
 
 test('kept looks need HTTPS when phones reach the backend over the network', async () => {

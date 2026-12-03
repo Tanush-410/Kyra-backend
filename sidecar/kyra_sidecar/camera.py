@@ -31,6 +31,18 @@ ROTATIONS = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_9
 PREVIEW_CROP_QUALITY = 85
 
 
+def screen_view(image: np.ndarray, aspect: float | None) -> np.ndarray:
+    """The part of a frame a screen of this shape (width / height) shows: the centre strip, full height, when
+    the frame is wider than the screen; the whole frame otherwise. Full height is kept so that heights, the
+    foot line and the height calibration (fractions of the frame's height) mean the same as before."""
+    h, w = image.shape[:2]
+    if not aspect or w / h <= aspect:
+        return image
+    cw = max(1, round(h * aspect))
+    x = (w - cw) // 2
+    return image[:, x:x + cw]
+
+
 def crop_to_aspect(image: np.ndarray, aspect: float, max_height: int) -> np.ndarray:
     """The centre of the image in the shape of a screen (width / height = aspect), at most max_height tall.
     A portrait kiosk shows only a strip of a landscape camera: cut from the full-resolution frame, that strip
@@ -67,6 +79,7 @@ class CameraLoop:
         self._preview_bgr: np.ndarray | None = None  # the latest full-resolution frame, for cropped previews
         self._preview_seq = 0
         self._crop_cache: dict = {}
+        self._view_aspect: float | None = None  # the screen's shape (screen_view); None: the whole frame
         self.state: dict = {"state": "no_person", "message": "", "ready": False}
 
         self._armed_for: str | None = None
@@ -91,6 +104,7 @@ class CameraLoop:
         self._face_sent_score: float | None = None  # score of the face that went with this visit's capture
         # Multiple people: the nearest one is the subject, tracked across frames.
         self._tracker = SubjectTracker()
+        self._analysed_aspect: float | None = None
         self._subject_id: int | None = None
         # Lighting: the empty room is learned as a reference; the visit's correction is smoothed.
         self._room = lighting.RoomLight()
@@ -139,6 +153,8 @@ class CameraLoop:
         if bgr is None:
             return None
         key = (round(aspect, 4), int(max_height))
+        if self.config.analyse_screen_view and key[0] != self._view_aspect:
+            self._view_aspect = key[0]  # what the visitor sees is what gets analysed (screen_view)
         cached = self._crop_cache.get(key)
         if cached and cached[0] == seq:
             return cached
@@ -233,7 +249,13 @@ class CameraLoop:
             bgr = cv2.rotate(bgr, ROTATIONS[self.config.camera_rotation])
         if self.config.camera_mirror:
             bgr = cv2.flip(bgr, 1)
-        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        view = self._view_aspect
+        if view != self._analysed_aspect:
+            # Positions are now fractions of a different picture: whoever is seen next is found afresh.
+            self._analysed_aspect = view
+            self._tracker.reset()
+            self._previous_points = None
+        rgb = cv2.cvtColor(screen_view(bgr, view), cv2.COLOR_BGR2RGB)
 
         scale = self.config.analysis_width / rgb.shape[1]
         small = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else rgb
@@ -242,7 +264,7 @@ class CameraLoop:
         self._track_subject(analysis)
         self._update_motion(analysis)
         face_px = face_width_px(analysis, rgb.shape[1])
-        raw = evaluate(analysis, self._motion, self.config.camera_mirror)
+        raw = evaluate(analysis, self._motion, self.config.camera_mirror, self.config.require_full_body)
         guidance = self._smoother.update(raw)
         now = time.monotonic()
         self._frame_count += 1

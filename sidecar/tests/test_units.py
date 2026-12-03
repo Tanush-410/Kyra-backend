@@ -87,6 +87,14 @@ def test_guidance_priorities(overrides, motion, expected):
     assert evaluate(standing_person(**overrides), motion)["state"] == expected
 
 
+def test_guidance_feet_out_of_picture_allowed_when_full_body_not_required():
+    # A laptop camera: the head is in, the feet are below the picture (REQUIRE_FULL_BODY=false).
+    laptop = standing_person(feet_cut=True)
+    assert evaluate(laptop)["state"] == "too_close"
+    assert evaluate(laptop, require_full_body=False)["state"] == "ready"
+    assert evaluate(standing_person(head_cut=True), require_full_body=False)["state"] == "too_close", "the head still counts"
+
+
 def test_guidance_rejects_sitting():
     sitting = standing_person()
     sitting.landmarks[[27, 28], 1] = 0.55
