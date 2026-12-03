@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useKyraSession } from "../context/KyraSessionContext.jsx";
-import { OWN_CLICK, PINCH_EMPTY_EVENT, pinchBackTarget } from "../lib/pinchBack.js";
+import { PINCH_EMPTY_EVENT, pinchBackTarget } from "../lib/pinchBack.js";
 import { phaseOf } from "../state/sessionReducer.js";
 
 export { PINCH_EMPTY_EVENT };
@@ -19,9 +19,8 @@ export function useBack() {
 }
 
 /**
- * "Back": the header's arrow, and a pinch, click or tap anywhere that isn't a button. Keeps its own list of
- * the screens visited (the browser's history can't be read) so it can tell where back would land, and
- * refuses where that would break a visit (lib/pinchBack.js).
+ * "Back": tracks the screens visited (the browser's history can't be read) so the header's back arrow
+ * can tell where back would land, and refuses where that would break a visit (lib/pinchBack.js).
  */
 export default function PinchBack({ children = null }) {
   const navigate = useNavigate();
@@ -65,30 +64,6 @@ export default function PinchBack({ children = null }) {
     },
     [navigate],
   );
-
-  useEffect(() => {
-    const onEmptyPinch = () => goBack("pinch on empty screen");
-
-    // A click or tap on empty screen does the same. Not a click that ends a swipe (the cart's card).
-    let down = null;
-    const onDown = (e) => (down = { x: e.clientX, y: e.clientY });
-    const onClick = (e) => {
-      const swiped = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12;
-      down = null;
-      if (!e.isTrusted || e.button !== 0 || swiped) return; // a pinch's own clicks are handled by the pinch
-      if (!(e.target instanceof Element) || e.target.closest(OWN_CLICK)) return;
-      goBack("click on empty screen");
-    };
-
-    window.addEventListener(PINCH_EMPTY_EVENT, onEmptyPinch);
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener(PINCH_EMPTY_EVENT, onEmptyPinch);
-      document.removeEventListener("pointerdown", onDown, true);
-      document.removeEventListener("click", onClick);
-    };
-  }, [goBack]);
 
   // A dialog isn't counted here: while one is open the header behind it can't be pressed anyway.
   const target = useMemo(
