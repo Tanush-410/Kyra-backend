@@ -3,6 +3,9 @@ import { test } from "node:test";
 import {
   createSwipeDetector,
   pinchMeansBack,
+  slideFraction,
+  slideIndex,
+  slideThumbLeft,
   pinchStep,
   dragStep,
   dropTargetAt,
@@ -195,4 +198,20 @@ test("a pinch on empty screen only means back from a raised hand, not one restin
   assert.equal(pinchMeansBack(0.4), true);
   assert.equal(pinchMeansBack(0.7), true);
   assert.equal(pinchMeansBack(0.85), false);
+});
+
+test("pinch and slide: the hand's place along the bar picks the item, overshooting either end is the end", () => {
+  const bar = { left: 124.5, width: 831 };
+  assert.equal(slideFraction(bar, 124.5), 0);
+  assert.equal(slideFraction(bar, 124.5 + 831), 1);
+  assert.equal(slideFraction(bar, 0), 0, "past the left end");
+  assert.equal(slideFraction(bar, 2000), 1, "past the right end");
+  assert.equal(slideFraction({ left: 0, width: 0 }, 50), 0, "a bar not laid out yet");
+  // 4 outfits: each a quarter of the bar
+  assert.deepEqual([0, 0.24, 0.26, 0.5, 0.74, 0.99, 1].map((f) => slideIndex(f, 4)), [0, 0, 1, 2, 2, 3, 3]);
+  assert.equal(slideIndex(0.7, 0), 0);
+  // the thumb follows the hand, centred on it, never off the track
+  assert.equal(slideThumbLeft(0.5, 4), 0.375);
+  assert.equal(slideThumbLeft(0, 4), 0);
+  assert.equal(slideThumbLeft(1, 4), 0.75);
 });

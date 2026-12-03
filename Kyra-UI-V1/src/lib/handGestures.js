@@ -190,6 +190,32 @@ export function dragStep(state, { hand, pinching, now, releaseFrames = RELEASE_F
   return state.openFrames >= releaseFrames ? "drop" : "continue";
 }
 
+// ---- Pinch and slide (the position bar) ----
+
+/**
+ * Where x is along a slider (screen pixels): 0 at its left end, 1 at its right, clamped, so the hand can
+ * overshoot either end. rect: { left, width } (getBoundingClientRect).
+ */
+export function slideFraction(rect, x) {
+  if (!rect || !(rect.width > 0)) return 0;
+  return Math.min(1, Math.max(0, (x - rect.left) / rect.width));
+}
+
+/** Which of total equal steps a fraction (slideFraction) is on: 0 .. total - 1. */
+export function slideIndex(fraction, total) {
+  if (!(total > 0)) return 0;
+  return Math.min(total - 1, Math.max(0, Math.floor(fraction * total)));
+}
+
+/**
+ * The thumb's left edge (0..1 of the track) while it follows the hand: centred on the fraction, kept on the
+ * track. Its width is one step (1 / total), as when it rests on an item.
+ */
+export function slideThumbLeft(fraction, total) {
+  const width = 1 / Math.max(1, total);
+  return Math.min(1 - width, Math.max(0, fraction - width / 2));
+}
+
 // ---- Fewer accidental pinches ----
 
 export const PINCH_FRAMES = 2; // the fingers must look closed this many camera frames running to start a pinch

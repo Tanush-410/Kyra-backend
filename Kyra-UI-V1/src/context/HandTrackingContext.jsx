@@ -420,6 +420,7 @@ export function HandTrackingProvider({ children, mirror }) {
     let history = []; // recent { t, x, y } of the pointer, for "is the hand steady?"
     let hold = null; // { el, start }: pinch and hold on [data-pinch-hold] (the bin)
     let drag = null; // pinch and drag from [data-pinch-drag] (an outfit to the cart or bin): see beginDrag
+    let slide = null; // pinch and slide along a [data-pinch-slide] (the position bar): see beginSlide
     // The end of a pinch-and-hold on [data-pinch-hold] (the bin). Restored: commit 779a420 removed this
     // function but still calls it, so the first frame without a hand threw "endHold is not defined" and
     // stopped hand tracking for good.
@@ -566,9 +567,46 @@ export function HandTrackingProvider({ children, mirror }) {
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
 
+    // ---- Pinch and slide ----
+    // Pinch on a [data-pinch-slide] element (the position bar) and move sideways: it gets "pinchslide"
+    // events, detail { phase: "start" | "move" | "end", x, y } in screen pixels, and does the rest itself
+    // (components/PositionBar.jsx). Letting go, or the hand leaving the camera's view for more than a
+    // moment, ends it. No swipes while sliding: the sideways move is the slide.
+    const sendSlide = (phase, x, y) => {
+      slide.el.dispatchEvent(new CustomEvent("pinchslide", { bubbles: true, detail: { phase, x, y } }));
+    };
+    const beginSlide = (el, x, y) => {
+      slide = { el, x, openFrames: 0, lostAt: null };
+      console.log("[hand] slide started at", Math.round(x));
+      sendSlide("start", x, y);
+    };
+    const moveSlide = (x, y) => {
+      if (Math.abs(x - slide.x) < 1) return; // only when the hand has moved: the bar may re-render
+      slide.x = x;
+      sendSlide("move", x, y);
+    };
+    const endSlide = (x, y) => {
+      if (!slide) return;
+      sendSlide("end", x ?? slide.x, y ?? 0);
+      console.log("[hand] slide ended at", Math.round(x ?? slide.x));
+      slide = null;
+    };
+
     // Development only: a pinch-drag from one point to another without a camera (browser checks of pick and
     // drop). The same steps as a hand: pick up, move pinched, let go (open for a few frames).
     if (import.meta.env.DEV) {
+      // window.__kyraSlide(x0, y, x1): pinch on the bar at x0, slide to x1, let go (screen pixels).
+      window.__kyraSlide = async (x0, y, x1, { steps = 12 } = {}) => {
+        const el = targetAt(x0, y)?.closest("[data-pinch-slide]") || targetAt(x0, y, "[data-pinch-slide]");
+        if (!el) return "no slider there";
+        beginSlide(el, x0, y);
+        for (let i = 1; i <= steps; i += 1) {
+          moveSlide(x0 + ((x1 - x0) * i) / steps, y);
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        endSlide(x1, y);
+        return "slid";
+      };
       window.__kyraDrag = async (x0, y0, x1, y1, { steps = 12, holdOpenFrames = RELEASE_FRAMES } = {}) => {
         const target = targetAt(x0, y0);
         if (!target?.hasAttribute("data-pinch-drag")) return "nothing draggable there";
@@ -721,7 +759,7 @@ export function HandTrackingProvider({ children, mirror }) {
 
           // Swipes, only while a screen listens (Suggestions).
           // Not while dragging or holding: a sideways drag to the cart isn't "next outfit".
-          if (swipeHandlers.current.size && !drag && !hold) {
+          if (swipeHandlers.current.size && !drag && !hold && !slide) {
             const direction = swipe.feed({ t: now, ...palmPoint(lm, { mirror: flip }) });
             if (direction) {
               lastSwipeAt = now;
@@ -732,12 +770,16 @@ export function HandTrackingProvider({ children, mirror }) {
           }
           history = [...history.filter((h) => now - h.t <= 300), { t: now, x: px, y: py }];
 
-          if (pinching && !wasPinching && !drag) {
+          if (pinching && !wasPinching && !drag && !slide) {
             // A pinch while the hand sweeps (a swipe) presses nothing.
             const ignored = !steadyForPinch(history, now, { lastSwipeAt });
             const target = ignored ? null : targetAt(sx, sy);
+            // The position bar: its tap areas are buttons, but a pinch there grabs the whole bar.
+            const slider = ignored ? null : target ? target.closest("[data-pinch-slide]") : targetAt(sx, sy, "[data-pinch-slide]");
             if (ignored) {
               console.log("[hand] pinch ignored: the hand is moving");
+            } else if (slider) {
+              beginSlide(slider, sx, sy);
             } else if (target?.hasAttribute("data-pinch-hold")) {
               hold = { el: target, start: now }; // the bin: hold to confirm
               target.setAttribute("data-holding", "");
@@ -758,6 +800,8 @@ export function HandTrackingProvider({ children, mirror }) {
             if (pinching) updateDrag(sx, sy);
             if (dragStep(drag, { hand: true, pinching, now }) === "drop") finishDrag("drop");
           }
+          // Let go of the bar: it stays where the hand left it (the place decided while still pinched).
+          if (slide && dragStep(slide, { hand: true, pinching, now }) === "drop") endSlide();
         } else {
           pinching = false;
           closeFrames = 0;
@@ -766,6 +810,7 @@ export function HandTrackingProvider({ children, mirror }) {
           endHold(false);
           // A drag survives the hand leaving the camera's view for a moment.
           if (drag && dragStep(drag, { hand: false, pinching: false, now: performance.now() }) === "cancel") finishDrag("cancel");
+          if (slide && dragStep(slide, { hand: false, pinching: false, now: performance.now() }) === "cancel") endSlide();
           swipe.feed(null);
           history = [];
           hideCursor();
@@ -782,6 +827,7 @@ export function HandTrackingProvider({ children, mirror }) {
         sy += (ty - sy) * SMOOTHING;
         drawCursor();
         if (drag?.ghost && pinching) placeGhost(drag.ghost, sx, sy, drag.over ? 0.6 : 1);
+        if (slide && pinching) moveSlide(sx, sy); // the bar's thumb glides with the cursor
       }
 
       raf = requestAnimationFrame(tick);
@@ -810,6 +856,7 @@ export function HandTrackingProvider({ children, mirror }) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      if (slide?.el.isConnected) endSlide();
       clearHover();
       landmarker?.close();
     };

@@ -3,6 +3,10 @@
 .posbar {
   position: absolute;
   height: 36px;
+  /* Above the header (z-index 2), whose box reaches down over the Suggestions bar: a finger or mouse reaches it */
+  z-index: 3;
+  touch-action: none; /* a finger drags the thumb instead of scrolling */
+  cursor: grab;
 }
 .posbar__track {
   position: absolute;
@@ -19,6 +23,13 @@
   background: #fff;
   transition: left 220ms ease;
 }
+/* Pinched or pressed: the thumb follows the hand directly (no easing) and glows, "you're holding it" */
+.posbar--dragging { cursor: grabbing; }
+.posbar--dragging .posbar__thumb {
+  transition: none;
+  box-shadow: 0 0 0 6px rgba(231, 71, 135, 0.55), 0 0 24px rgba(255, 255, 255, 0.6);
+}
+
 /* The tap targets: each item's stretch of the track, taller than the bar so a hand can hit it */
 .posbar__seg {
   position: absolute;
@@ -28,7 +39,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  cursor: pointer;
+  cursor: inherit;
 }
 .posbar__seg:hover,
 .posbar__seg[data-hand-hovered="true"] {
