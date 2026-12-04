@@ -10,7 +10,6 @@ body { font-family: var(--font-family); }
   overflow: hidden;
   background: var(--colour-screen-bg);
   color: var(--colour-white-100);
-  border: 1px solid var(--colour-screen-border);
   font-family: var(--font-family);
 }
 .screen__text {
