@@ -90,9 +90,18 @@ export function OutfitItems({ items }) {
   );
 }
 
-// Where the outfit is laid out: under the position bar, above the hint and the buttons (y 2420), between the
-// side chevrons (lib/flatLay.js stackLayout scales and centres it in here).
-const LAY_AREA = { left: 100, top: 430, width: 880, height: 1950 };
+// The header's icons reach y ~505 on the kiosk (bin and cart to 346, the filter under the cart to ~503), so
+// the position bar sits below them at 540 (the Figma frame's 337 put it across the icons).
+const BAR_TOP = 540;
+// Where the outfit is laid out: under the bar, above the hint and the buttons (y 2420), well inside the side
+// chevrons, never bigger than its pieces' own size (lib/flatLay.js stackLayout scales and centres it here).
+const LAY_AREA = { left: 160, top: 640, width: 760, height: 1720 };
+const LAY_FIT = { maxScale: 1 };
+// The side chevrons, at the outfit's middle
+const CHEVRON_TOP = LAY_AREA.top + LAY_AREA.height / 2 - 37;
+// Isolation (a piece on its own): everything 140 lower than the frame, clear of the header's icons too
+const ISO_CHEVRON_TOP = 1452;
+const ISO_BAR_TOP = 2020;
 
 /**
  * A piece's picture, or its colour with its category icon and name until the picture is made. trim: the
@@ -134,7 +143,7 @@ export function FlatLay({ items, photoFor = () => null, onPiece = null, isolated
   const shapes = Object.fromEntries(placed.map(({ slot }, i) => [slot, trims[urls[i]]?.shape]));
   return (
     <div className={`flatlay${isolated ? " flatlay--hidden" : ""}`} aria-hidden={isolated ? "true" : undefined}>
-      {stackLayout(placed, shapes, LAY_AREA).map(({ item, index, slot, box }, i) => {
+      {stackLayout(placed, shapes, LAY_AREA, LAY_FIT).map(({ item, index, slot, box }, i) => {
         const style = { left: box.left, top: box.top, width: box.width, height: box.height };
         const label = `${categoryOf(item).label}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`;
         if (item.category === isolated) return null;
@@ -239,11 +248,11 @@ function Isolation({ list, at, onMove, onCart, onClose, photoRef, loading, note 
       </button>
       {list.length > 1 && (
         <>
-          <Chevron side="left" top={1312} label="Previous option" onClick={() => onMove(-1)} disabled={at === 0} />
-          <Chevron side="right" top={1312} label="Next option" onClick={() => onMove(1)} disabled={at >= list.length - 1} />
+          <Chevron side="left" top={ISO_CHEVRON_TOP} label="Previous option" onClick={() => onMove(-1)} disabled={at === 0} />
+          <Chevron side="right" top={ISO_CHEVRON_TOP} label="Next option" onClick={() => onMove(1)} disabled={at >= list.length - 1} />
         </>
       )}
-      <PositionBar total={list.length} index={at} onSelect={(i) => onMove(i - at)} top={1880} left={124.5} width={831} label="Options for this piece" />
+      <PositionBar total={list.length} index={at} onSelect={(i) => onMove(i - at)} top={ISO_BAR_TOP} left={124.5} width={831} label="Options for this piece" />
       <p className="isolation__note" aria-live="polite">
         {loading ? "Finding other options…" : list.length > 1 ? `${at + 1} of ${list.length} · swipe for other options` : "No other options for this piece on this mirror"}
         {note && (
@@ -274,7 +283,7 @@ export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, i
         </div>
       ) : (
         <>
-          {!isolated && <PositionBar total={total} index={at} onSelect={(i) => onMove(i - at)} top={337} left={124.5} width={831} label="Outfits" />}
+          {!isolated && <PositionBar total={total} index={at} onSelect={(i) => onMove(i - at)} top={BAR_TOP} left={124.5} width={831} label="Outfits" />}
           {!isolated && at > 0 && <span className="suggest__shade suggest__shade--left" aria-hidden="true" />}
           {!isolated && at < total - 1 && <span className="suggest__shade suggest__shade--right" aria-hidden="true" />}
           <div className="suggest__outfit">
@@ -282,8 +291,8 @@ export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, i
           </div>
           {!isolated && total > 1 && (
             <>
-              <Chevron side="left" top={1016} label="Previous outfit" onClick={() => onMove(-1)} disabled={at === 0} />
-              <Chevron side="right" top={1016} label="Next outfit" onClick={() => onMove(1)} disabled={at >= total - 1} />
+              <Chevron side="left" top={CHEVRON_TOP} label="Previous outfit" onClick={() => onMove(-1)} disabled={at === 0} />
+              <Chevron side="right" top={CHEVRON_TOP} label="Next outfit" onClick={() => onMove(1)} disabled={at >= total - 1} />
             </>
           )}
           {isolation ? (
