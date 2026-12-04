@@ -15,7 +15,8 @@ import { useHandSwipe, usePinchDrop } from "../../hooks/useHandSwipe.js";
 import { useProductPhotos } from "../../hooks/useProductPhotos.js";
 import { useResultsSession } from "../../hooks/useResultsSession.js";
 import { useToast } from "../../hooks/useToast.js";
-import { flatLay } from "../../lib/flatLay.js";
+import { flatLay, stackLayout } from "../../lib/flatLay.js";
+import { usePhotoTrims } from "../../hooks/usePhotoTrims.js";
 import { carouselOutfits, firstOfRound, isolationList, MIX_PIECES, swappedItems, tryOnRequest } from "../../lib/outfitCarousel.js";
 import { BYE_PATH, LOOK_PATH } from "../../lib/shopRoutes.js";
 import { isDesigning, keyOf } from "../../state/sessionReducer.js";
@@ -89,12 +90,28 @@ export function OutfitItems({ items }) {
   );
 }
 
-// lib/flatLay.js has the export-2 frame's boxes (the outfit from y 731); the late-November Suggestion frame
-// (2440:14516) draws the same flat lay 264px higher, just under the position bar.
-const LAY_SHIFT = -264;
+// Where the outfit is laid out: under the position bar, above the hint and the buttons (y 2420), between the
+// side chevrons (lib/flatLay.js stackLayout scales and centres it in here).
+const LAY_AREA = { left: 100, top: 430, width: 880, height: 1950 };
 
-/** A piece's picture, or its colour with its category icon and name until the picture is made. */
-function PiecePicture({ item, url }) {
+/**
+ * A piece's picture, or its colour with its category icon and name until the picture is made. trim: the
+ * picture's visible part (hooks/usePhotoTrims.js): the picture is drawn so that part fills the piece's box,
+ * so pieces touch instead of being kept apart by empty margins. "measuring": nothing yet (so it doesn't
+ * jump); null or left out: the whole picture, fitted (the isolated piece, or one that couldn't be measured).
+ */
+function PiecePicture({ item, url, trim = null }) {
+  if (url && trim === "measuring") return null;
+  if (url && trim) {
+    const { x0, y0, x1, y1 } = trim.crop;
+    const style = {
+      width: `${100 / (x1 - x0)}%`,
+      height: `${100 / (y1 - y0)}%`,
+      left: `${(-100 * x0) / (x1 - x0)}%`,
+      top: `${(-100 * y0) / (y1 - y0)}%`,
+    };
+    return <img className="flatlay__photo flatlay__photo--trimmed" src={url} alt="" style={style} />;
+  }
   return url ? (
     <img className="flatlay__photo" src={url} alt="" />
   ) : (
@@ -106,14 +123,19 @@ function PiecePicture({ item, url }) {
 }
 
 /**
- * The outfit as a flat lay (lib/flatLay.js), each piece a button: tap it to isolate it. photoFor(index):
- * the piece's picture or null. isolated: the category on its own (the rest fades, and it isn't drawn here).
+ * The outfit as a flat lay, the pieces touching and overlapping (lib/flatLay.js stackLayout), each piece a
+ * button: tap it to isolate it. photoFor(index): the piece's picture or null. isolated: the category shown
+ * on its own (<Isolation>): the rest of the outfit is hidden meanwhile.
  */
 export function FlatLay({ items, photoFor = () => null, onPiece = null, isolated = null, draggable = false }) {
+  const placed = flatLay(items);
+  const urls = placed.map(({ index }) => photoFor(index));
+  const trims = usePhotoTrims(urls);
+  const shapes = Object.fromEntries(placed.map(({ slot }, i) => [slot, trims[urls[i]]?.shape]));
   return (
-    <div className={`flatlay${isolated ? " flatlay--faded" : ""}`} aria-hidden={isolated ? "true" : undefined}>
-      {flatLay(items).map(({ item, index, slot, box }) => {
-        const style = { left: box.left, top: box.top + LAY_SHIFT, width: box.width, height: box.height };
+    <div className={`flatlay${isolated ? " flatlay--hidden" : ""}`} aria-hidden={isolated ? "true" : undefined}>
+      {stackLayout(placed, shapes, LAY_AREA).map(({ item, index, slot, box }, i) => {
+        const style = { left: box.left, top: box.top, width: box.width, height: box.height };
         const label = `${categoryOf(item).label}: ${item.colorName ? `${item.colorName} ` : ""}${item.name}`;
         if (item.category === isolated) return null;
         return (
@@ -128,7 +150,7 @@ export function FlatLay({ items, photoFor = () => null, onPiece = null, isolated
             onClick={() => onPiece?.(item.category, index)}
             tabIndex={isolated ? -1 : undefined}
           >
-            <PiecePicture item={item} url={photoFor(index)} />
+            <PiecePicture item={item} url={urls[i]} trim={urls[i] && !(urls[i] in trims) ? "measuring" : trims[urls[i]]} />
           </button>
         );
       })}

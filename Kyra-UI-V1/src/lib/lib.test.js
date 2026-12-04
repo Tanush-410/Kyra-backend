@@ -251,6 +251,37 @@ test("the flat lay puts each piece in its Figma place", async () => {
   assert.deepEqual(flatLay([]), []);
 });
 
+test("the flat lay's pieces touch and overlap, and fit the space", async () => {
+  const { flatLay, stackLayout, trimBox } = await import("./flatLay.js");
+  const piece = (category, name = category) => ({ category, name });
+  const area = { left: 100, top: 430, width: 880, height: 1950 };
+  const boxes = (items, shapes) => Object.fromEntries(stackLayout(flatLay(items), shapes, area).map((p) => [p.slot, p.box]));
+  const overlap = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const inside = (b) => b.left >= area.left - 0.5 && b.top >= area.top - 0.5 && b.left + b.width <= area.left + area.width + 0.5 && b.top + b.height <= area.top + area.height + 0.5;
+  const full = [piece("top"), piece("bottom", "trousers"), piece("shoes"), piece("accessory", "bag"), piece("accessory", "bracelet")];
+  const lay = boxes(full);
+  assert.ok(overlap(lay.top, lay.bottom), "the top's hem over the waistband");
+  assert.ok(overlap(lay.bottom, lay.shoes), "the shoes over the hem");
+  assert.ok(overlap(lay.bottom, lay.sideBig), "the bag over the trousers");
+  assert.ok(overlap(lay.top, lay.sideSmall), "the bracelet over the top");
+  assert.ok(Object.values(lay).every(inside), "all of it in the space between the bar and the buttons");
+  // A short skirt: the shoes come up to its hem, not down where trousers would end
+  const skirt = boxes(full, { bottom: 1.3 });
+  assert.ok(overlap(skirt.bottom, skirt.shoes));
+  assert.ok(skirt.shoes.top < lay.shoes.top + 0.1 * area.height || skirt.bottom.height < lay.bottom.height / 2);
+  // A dress with shoes; nothing at all
+  const dress = boxes([piece("onepiece"), piece("shoes")]);
+  assert.ok(overlap(dress.onepiece, dress.shoes) && inside(dress.onepiece));
+  assert.deepEqual(stackLayout([], {}, area), []);
+  // The visible part of a picture: its non-transparent pixels
+  const w = 10;
+  const h = 8;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 2; y < 6; y += 1) for (let x = 3; x < 8; x += 1) rgba[(y * w + x) * 4 + 3] = 255;
+  assert.deepEqual(trimBox(rgba, w, h), { x0: 0.3, y0: 0.25, x1: 0.8, y1: 0.75 });
+  assert.equal(trimBox(new Uint8ClampedArray(w * h * 4), w, h), null, "nothing shows");
+});
+
 test("Rate my outfit starts a rate visit", async () => {
   const { visitIntent } = await import("./visitIntent.js");
   assert.deepEqual(visitIntent({ category: "rate" }), { style: "Rate my outfit", gender: null, piece: null, mode: "rate" });
