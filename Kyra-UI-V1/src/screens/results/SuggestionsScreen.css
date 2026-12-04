@@ -7,7 +7,7 @@
 .suggest__outfit { position: absolute; inset: 0; pointer-events: none; }
 .suggest__outfit .flatlay__piece { pointer-events: auto; }
 
-/* "Option indicators": the next and previous outfits peeking in, 62 x 1443 at x -32 and 1050, y 668 */
+/* "Option indicators": the next and previous outfits peeking in, pulled in toward the outfit (62 x 1443, y 668) */
 .suggest__shade {
   position: absolute;
   top: 668px;
@@ -17,8 +17,8 @@
   background: #2b2b2b;
   pointer-events: none;
 }
-.suggest__shade--left { left: -32px; }
-.suggest__shade--right { left: 1050px; }
+.suggest__shade--left { left: 40px; }
+.suggest__shade--right { left: 978px; }
 
 /* "Swipe Arroes": 46 x 74 chevrons at x 79 and 1001.4 (y from the screen: 1016 for outfits) */
 .suggest__arrow {

@@ -176,7 +176,11 @@ class CameraLoop:
     # ---- loop -----------------------------------------------------------------------------------
 
     def _open(self):
-        backend = cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_ANY
+        backend = (
+            cv2.CAP_AVFOUNDATION if sys.platform == "darwin"
+            else cv2.CAP_DSHOW if sys.platform == "win32"
+            else cv2.CAP_ANY
+        )
         capture = cv2.VideoCapture(self.config.camera_index, backend)
         capture.set(cv2.CAP_PROP_FRAME_WIDTH, self.config.camera_width)
         capture.set(cv2.CAP_PROP_FRAME_HEIGHT, self.config.camera_height)

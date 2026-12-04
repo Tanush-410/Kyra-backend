@@ -7,7 +7,7 @@ import PositionBar from "../../components/PositionBar.jsx";
 import PrivacyExitDialog from "../../components/PrivacyExitDialog.jsx";
 import ShopHeader from "../../components/ShopHeader.jsx";
 import Toast from "../../components/Toast.jsx";
-import { SHOP_DEMO, SKIP_TRYON } from "../../config.js";
+import { SHOP_DEMO } from "../../config.js";
 import { useKyraSession } from "../../context/KyraSessionContext.jsx";
 import { firstAvailableSize, formatPrice, productFromItem } from "../../data/shopPlaceholders.js";
 import { useAlternatives } from "../../hooks/useAlternatives.js";
@@ -262,7 +262,7 @@ function Isolation({ list, at, onMove, onCart, onClose, photoRef, loading, note 
  * position bar under the header and the arrows and side shades when there are more outfits that way.
  * Tapping a piece isolates it (isolation: the props for <Isolation>). Pure: the dev previews use it.
  */
-export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, isolation = null, onTryOn, onSkipTryOn = null, onMore, more = "Show me new outfits", busy = "", header, draggable = false }) {
+export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, isolation = null, onTryOn, onMore, more = "Show me new outfits", busy = "", header, draggable = false }) {
   const isolated = isolation ? isolation.category : null;
   return (
     <div className="screen suggest">
@@ -292,7 +292,6 @@ export function SuggestionsView({ total, at, onMove, items, photoFor, onPiece, i
             <div className="suggest__actions">
               <p className="suggest__hint">Tap a piece to see it on its own and swipe through other options.</p>
               <OptionCard label="Try this on" width="w840" onClick={onTryOn} />
-              {onSkipTryOn && <OptionCard label="Skip try-on, just show my outfit" width="w840" onClick={onSkipTryOn} />}
               <button type="button" className="outline-button suggest__more" onClick={onMore} disabled={more !== "Show me new outfits"}>
                 {more}
               </button>
@@ -482,7 +481,6 @@ export default function SuggestionsScreen() {
           onPiece={(category, index) => setIsolated({ category, index })}
           isolation={isolation}
           onTryOn={() => putOn()}
-          onSkipTryOn={SKIP_TRYON ? () => putOn({ skipTryOn: true }) : null}
           onMore={more}
           more={designing ? "Designing new outfits…" : "Show me new outfits"}
           busy={asked ? "Designing new outfits…" : ""}

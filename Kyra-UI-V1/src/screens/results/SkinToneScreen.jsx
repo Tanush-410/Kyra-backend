@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppHeader from "../../components/AppHeader.jsx";
 import KyraLoader from "../../components/KyraLoader.jsx";
@@ -40,6 +40,16 @@ function ColorCard({ color, index, distance, selected, onSelect }) {
   );
 }
 
+/** The screen's heading, which shows for two seconds when the results appear and then goes. */
+function SkinToneTitle() {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+  return shown ? <h1 className="title">Skin Tone Analysis</h1> : null;
+}
+
 /**
  * Skin Tone Analysis (Minal's design, Kyra-UI-V1 master "skin tone analysis"): a plain screen, the pills
  * (Monk Skin Tone, undertone, depth, clarity) and the five colours as a fan of cards. Tapping a card raises
@@ -76,7 +86,7 @@ export function SkinToneView({ view, depth, mst = null, shortcut, onKnowFit, sel
     <div className="screen">
       <AppHeader />
       <div className="screen__content screen__content--result">
-        <h1 className="title">Skin Tone Analysis</h1>
+        <SkinToneTitle />
 
         <section className="skin-panel">
           <h2 className="skin-panel__title">Colors that complement you</h2>

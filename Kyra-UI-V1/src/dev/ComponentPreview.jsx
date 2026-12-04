@@ -216,7 +216,6 @@ function SuggestionsPreview({ options = SAMPLE_OPTIONS, photo = () => null, star
       }}
       isolation={isolation}
       onTryOn={noop}
-      onSkipTryOn={noop}
       onMore={noop}
       busy={busy}
       header={<AppHeader onBin={noop} onCart={noop} onBack={iso ? () => setIso(null) : noop} />}

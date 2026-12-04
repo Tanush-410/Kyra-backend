@@ -8,6 +8,11 @@
   flex-direction: column;
   width: 100%;
   padding-block: 18px;
+  pointer-events: none;
+}
+.app-header button,
+.app-header a {
+  pointer-events: auto;
 }
 .app-header button {
   display: flex;
