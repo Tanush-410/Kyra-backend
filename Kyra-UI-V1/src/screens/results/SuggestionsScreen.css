@@ -216,7 +216,7 @@
 .flatlay__piece {
   position: absolute;
   /* As each picture is measured the outfit settles: glide there, don't jump */
-  transition: left 250ms ease, top 250ms ease, width 250ms ease, height 250ms ease;
+  transition: left 250ms ease, top 250ms ease, width 250ms ease, height 250ms ease, opacity 200ms ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -227,6 +227,10 @@
   font-family: var(--font-family);
   cursor: pointer;
   touch-action: none;
+}
+.flatlay:has(.flatlay__piece:hover, .flatlay__piece[data-hand-hovered="true"])
+  .flatlay__piece:not(:hover):not([data-hand-hovered="true"]) {
+  opacity: 0.22;
 }
 .flatlay__piece:hover,
 .flatlay__piece[data-hand-hovered="true"] { outline: 6px solid #e74787; outline-offset: 6px; }
