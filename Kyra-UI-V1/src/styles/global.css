@@ -70,30 +70,10 @@ body { font-family: var(--font-family); }
   cursor: pointer;
   overflow: hidden;
 }
-.option-card[data-hand-hovered="true"] {
-  background-color: #000000 !important; /* Your hover background color */
-  border-color: #e74787 !important;     /* Your hover border color */
-  box-shadow: inset 0 0 0 6px #e74787;  /* the card has no border: a ring, or a black card vanishes on the black screen */
-  transform: translateY(-2px);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  /* color: #000000 !important; */
-}
-.option-card:hover {
-  background-color: #000000 !important; /* Your hover background color */
-  border-color: #e74787 !important;     /* Your hover border color */
-  box-shadow: inset 0 0 0 6px #e74787;
-  transform: translateY(-2px);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  /* color: #000000 !important; */
-}
-.option-card:disabled,
-.option-card:disabled:hover,
-.option-card:disabled[data-hand-hovered="true"] {
+/* The button the hand is latched onto grows a little (context/HandTrackingContext.jsx); it keeps its colours. */
+.option-card:disabled {
   opacity: 0.4;
   cursor: default;
-  transform: none;
-  box-shadow: none;
-  background-color: var(--colour-gray-light-text) !important;
 }
 .option-card--w500 { width: 500px; }
 .option-card--w633 { width: 633px; }
@@ -139,8 +119,6 @@ body { font-family: var(--font-family); }
   white-space: nowrap;
   cursor: pointer;
 }
-.outline-button:hover,
-.outline-button[data-hand-hovered="true"] { border-color: #e74787; background: #000; }
 
 /* ---------- Results screens: the mirror (camera) under the design's 66% overlay ---------- */
 .results-backdrop {

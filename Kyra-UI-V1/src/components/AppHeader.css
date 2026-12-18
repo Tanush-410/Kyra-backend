@@ -39,18 +39,11 @@
 /* The Kyra star: 106px in a 164px box (Figma "Kyra logo" 2393:15225, 14.8px padding). */
 .app-header__kyra { width: 164px; height: 164px; border-radius: 50%; }
 .app-header__kyra img { display: block; }
-.app-header__back[data-hand-hovered="true"],
-.app-header__back:hover,
-.app-header__kyra[data-hand-hovered="true"],
-.app-header__kyra:hover { outline: 6px solid #e74787; outline-offset: -6px; }
 span.app-header__back { pointer-events: none; }
-span.app-header__back:hover { outline: none; }
 
 .app-header__tool { width: 156.6px; height: 156.6px; border-radius: 50%; }
 .app-header__tool img { display: block; }
 .app-header__tool--end { margin-left: auto; }
-.app-header__tool[data-hand-hovered="true"],
-.app-header__tool:hover { outline: 6px solid #e74787; outline-offset: 4px; }
 
 /* "The cart icon starts vibrating to catch attention" when something is added. */
 .app-header__tool--pulse { animation: app-header-shake 0.6s ease-in-out 2; }

@@ -224,7 +224,28 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useCamera } from "./CameraContext.jsx";
-import { createSwipeDetector, dragStep, dropTargetAt, dropZonesFor, holdStep, mainHand, palmPoint, pinchMeansBack, pinchStep, RELEASE_FRAMES, steadyForPinch } from "../lib/handGestures.js";
+import {
+  createSwipeDetector,
+  dragStep,
+  dropTargetAt,
+  dropZonesFor,
+  edgeDistance,
+  growFactor,
+  holdStep,
+  latchHeld,
+  MAGNET_KEEP,
+  MAGNET_RADIUS,
+  MAGNET_SWITCH_PX,
+  magnetPick,
+  magnetPoint,
+  mainHand,
+  palmPoint,
+  pinchMeansBack,
+  pinchStep,
+  RELEASE_FRAMES,
+  steadyForPinch,
+  TAP_AREA_REACH,
+} from "../lib/handGestures.js";
 import { PINCH_EMPTY_EVENT } from "../lib/pinchBack.js";
 import { pickDelegate } from "../lib/mediapipeDelegate.js";
 
@@ -246,63 +267,70 @@ const HAND_MAX_WAIT_MS = 300;  // ...but never longer than this
 
 const HandTrackingContext = createContext(null);
 
-const CLICK_TOLERANCE = 40; // px around a button that still counts as a hit
-const CLICKABLE = 'button, a[href], [role="button"], [data-pinch]';
+const CLICK_TOLERANCE = 40; // px around a header icon that still counts as dropping on it
+// What the hand can latch onto: everything pinchable, and the position bar itself.
+const TARGETS = 'button, a[href], [role="button"], [data-pinch], [data-pinch-slide]';
+const GROW_MS = 160; // the latched button growing, and shrinking back
 const DRAG_PX = 60; // a pinch that moves further than this before opening is a drag, not a click
 
-/** Is (x, y) on el, within the click tolerance? */
-function near(el, x, y) {
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return false;
-  return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) <= CLICK_TOLERANCE;
-}
+/** Screen pixels per kiosk pixel: the 1080-wide frame is scaled to the display (ScreenFrame). */
+const kioskScale = () => (document.querySelector(".screen")?.getBoundingClientRect().width || 1080) / 1080;
 
-/** The pinchable element drawn on top at (x, y), if any: overlapping cards (the colour fan), or a button
- *  inside a larger pinchable area, go to the one the visitor sees under the hand. */
-function topmostAt(x, y, selector = CLICKABLE) {
-  const el = document.elementFromPoint?.(x, y)?.closest(selector);
-  return el && !el.disabled && !el.closest("[inert]") ? el : null;
-}
+/** Can it be pinched: on the page, not greyed out, not behind an open dialog (marked inert)? */
+const usable = (el) => Boolean(el?.isConnected) && !el.disabled && el.getAttribute("aria-disabled") !== "true" && !el.closest("[inert]");
 
-/** The pinchable element nearest (x, y), within tolerance, that isn't greyed out or behind a dialog. */
-function targetAt(x, y, selector = CLICKABLE) {
-  const top = topmostAt(x, y, selector);
-  if (top) return top;
-  let best = null;
-  let bestDist = Infinity;
-  document.querySelectorAll(selector).forEach((el) => {
-    // Greyed-out buttons, and anything behind an open dialog (marked inert), can't be pinched.
-    if (el.disabled || el.closest("[inert]")) return;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) return;
-    const dx = Math.max(r.left - x, 0, x - r.right);
-    const dy = Math.max(r.top - y, 0, y - r.bottom);
-    const dist = Math.hypot(dx, dy);
-    if (dist <= CLICK_TOLERANCE && dist < bestDist) {
-      best = el;
-      bestDist = dist;
-    }
+/** Can the visitor see el from where the hand is? Tried at its point nearest (x, y), halfway in and its centre:
+ *  a round button's nearest point can be a corner of its box, which isn't on the button. */
+function inSight(el, rect, x, y) {
+  const near = magnetPoint(rect, x, y, 2);
+  const cx = (rect.left + rect.right) / 2;
+  const cy = (rect.top + rect.bottom) / 2;
+  return [near, { x: (near.x + cx) / 2, y: (near.y + cy) / 2 }, { x: cx, y: cy }].some((p) => {
+    const hit = document.elementFromPoint(p.x, p.y);
+    return Boolean(hit) && el.contains(hit);
   });
-  return best;
 }
 
 /**
- * Real .click() on the clickable element nearest the pinch point (within tolerance). Away from every button:
+ * The magnet: the element a hand at (x, y) is latched onto, or null. The one drawn on top right under the hand
+ * wins (overlapping cards; a button inside a larger pinchable area); else the nearest visible one within reach
+ * (lib/handGestures.js magnetPick). current: the one latched now, which is kept until another is clearly nearer.
+ */
+function pickTarget(x, y, current = null) {
+  const at = document.elementFromPoint?.(x, y);
+  const top = at?.closest(TARGETS);
+  if (usable(top)) return top;
+  const scale = kioskScale();
+  // Where a pinch off every button does something itself (it closes the open change card), reach less far.
+  const radius = (at?.closest("[data-pinch-tap]") ? TAP_AREA_REACH : MAGNET_RADIUS) * scale;
+  const candidates = [];
+  document.querySelectorAll(TARGETS).forEach((el) => {
+    if (!usable(el)) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0 || edgeDistance(rect, x, y) > radius * MAGNET_KEEP) return;
+    if (inSight(el, rect, x, y)) candidates.push({ key: el, rect });
+  });
+  return magnetPick(candidates, x, y, { current, radius, switchPx: MAGNET_SWITCH_PX * scale });
+}
+
+/**
+ * Real .click() on target, the element the hand is latched onto. With nothing latched:
  *  - inside an element marked data-pinch-tap, it taps whatever is under it, like a finger (the open change
  *    card in Rate and changes: a pinch off the card closes it);
  *  - anywhere else it means "back": PinchBack (components/PinchBack.jsx) goes back one screen where that's
  *    safe. A stray pinch never taps a screen that moves on when tapped anywhere (the start screen).
  */
-function clickAt(x, y, { back = true } = {}) {
-  const best = targetAt(x, y);
-  if (best) {
-    console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> clicking", best.textContent?.trim() || best.tagName);
-    best.click();
+function clickAt(x, y, target, { back = true } = {}) {
+  if (target) {
+    console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> clicking", target.textContent?.trim() || target.tagName);
+    // An SVG shape has no .click(): the same event by hand.
+    if (target.click) target.click();
+    else target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
     return true;
   }
   const under = document.elementFromPoint(x, y);
   if (under && under.closest("[data-pinch-tap]") && !under.closest("[inert]")) {
-    console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> no button within", CLICK_TOLERANCE, "px; tapping", under.className || under.tagName);
+    console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> no button near; tapping", under.className || under.tagName);
     // A real click event (an SVG icon has no .click()); it bubbles like a finger's tap.
     under.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
     return true;
@@ -311,13 +339,13 @@ function clickAt(x, y, { back = true } = {}) {
     console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> no button, hand low in the picture: ignored");
     return false;
   }
-  console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> no button within", CLICK_TOLERANCE, "px: back");
+  console.log("[hand] pinch at", Math.round(x), Math.round(y), "-> no button near: back");
   window.dispatchEvent(new CustomEvent(PINCH_EMPTY_EVENT, { detail: { x, y } }));
   return false;
 }
 
 // Development only: fire a pinch at a point without a camera (browser checks of pinch behaviour).
-if (import.meta.env.DEV && typeof window !== "undefined") window.__kyraPinchAt = clickAt;
+if (import.meta.env.DEV && typeof window !== "undefined") window.__kyraPinchAt = (x, y, options) => clickAt(x, y, pickTarget(x, y), options);
 
 async function assertServed(url) {
   let res;
@@ -410,7 +438,11 @@ export function HandTrackingProvider({ children, mirror }) {
     let ty = null;
     let sx = null; // smoothed pointer position drawn on screen
     let sy = null;
-    let hovered = null; // the button currently marked data-hand-hovered
+    let hovered = null; // the button the hand is latched onto, marked data-hand-hovered: a pinch presses it
+    let grown = null; // { el, animation }: the latched button's growth
+    const latch = { closingSince: null }; // latchHeld
+    let ox = 0; // how far the cursor is drawn from the hand: snapped onto the latched button
+    let oy = 0;
     let lastStatus = "";
     let warnedMissing = false;
     const stats = { delegate: null, loadMs: 0, firstCallMs: 0, calls: 0, avgMs: 0, lastMs: 0, waitMs: HAND_INTERVAL_MS };
@@ -597,7 +629,7 @@ export function HandTrackingProvider({ children, mirror }) {
     if (import.meta.env.DEV) {
       // window.__kyraSlide(x0, y, x1): pinch on the bar at x0, slide to x1, let go (screen pixels).
       window.__kyraSlide = async (x0, y, x1, { steps = 12 } = {}) => {
-        const el = targetAt(x0, y)?.closest("[data-pinch-slide]") || targetAt(x0, y, "[data-pinch-slide]");
+        const el = pickTarget(x0, y)?.closest("[data-pinch-slide]");
         if (!el) return "no slider there";
         beginSlide(el, x0, y);
         for (let i = 1; i <= steps; i += 1) {
@@ -608,7 +640,7 @@ export function HandTrackingProvider({ children, mirror }) {
         return "slid";
       };
       window.__kyraDrag = async (x0, y0, x1, y1, { steps = 12, holdOpenFrames = RELEASE_FRAMES } = {}) => {
-        const target = targetAt(x0, y0);
+        const target = pickTarget(x0, y0);
         if (!target?.hasAttribute("data-pinch-drag")) return "nothing draggable there";
         beginDrag(target, x0, y0);
         let ghostSeen = false;
@@ -640,8 +672,13 @@ export function HandTrackingProvider({ children, mirror }) {
     const drawCursor = () => {
       const el = cursorRef.current;
       if (!el || sx === null) return;
+      // Latched: the cursor sits on the button. Free while dragging or sliding, where the hand itself matters.
+      const free = drag || slide || !hovered?.isConnected;
+      const goal = free ? { x: sx, y: sy } : magnetPoint(hovered.getBoundingClientRect(), sx, sy);
+      ox += (goal.x - sx - ox) * SMOOTHING;
+      oy += (goal.y - sy - oy) * SMOOTHING;
       el.style.display = "block";
-      el.style.transform = `translate(${sx - 24}px, ${sy - 24}px) scale(${pinching ? 0.2 : 0.5})`;
+      el.style.transform = `translate(${sx + ox - 24}px, ${sy + oy - 24}px) scale(${pinching ? 0.2 : 0.5})`;
       el.style.backgroundColor = pinching ? "#010d01" : "#f6ecf0";
     };
     // The hand moving from one button to another is a mouse moving there too: React's onMouseEnter and
@@ -652,25 +689,49 @@ export function HandTrackingProvider({ children, mirror }) {
       from?.dispatchEvent(new MouseEvent("mouseout", { ...init, relatedTarget: to }));
       to?.dispatchEvent(new MouseEvent("mouseover", { ...init, relatedTarget: from }));
     };
-    // Marks the button under the pointer (data-hand-hovered, styled in global.css). Touches the DOM only
-    // when the hovered button changes, and clears it when the hand leaves.
-    const updateHover = (x, y) => {
-      let hit = topmostAt(x, y);
-      if (!hit) for (const btn of document.querySelectorAll(CLICKABLE)) {
-        const r = btn.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-          hit = btn;
-          break;
-        }
-      }
+    // The latched button grows a little, on the CSS `scale` property so it adds to whatever transform or
+    // animation the element has of its own. The position bar only thickens: its length is what the hand reads.
+    const currentScale = (el) => {
+      const scale = getComputedStyle(el).scale;
+      return !scale || scale === "none" ? "1" : scale;
+    };
+    const shrink = () => {
+      if (!grown) return;
+      const { el, animation } = grown;
+      grown = null;
+      const from = currentScale(el);
+      animation.cancel();
+      if (el.isConnected) el.animate([{ scale: from }, { scale: "1" }], { duration: GROW_MS, easing: "ease-out" });
+    };
+    const grow = (hit) => {
+      const bar = hit?.closest("[data-pinch-slide]");
+      const el = bar || hit;
+      if (el === grown?.el) return; // another step of the same bar
+      shrink();
+      if (!(el instanceof HTMLElement)) return; // SVG shapes (the body sections) light up by themselves
+      const r = el.getBoundingClientRect();
+      const k = kioskScale();
+      const factor = growFactor(r.width / k, r.height / k);
+      const to = bar ? "1 1.4" : String(factor);
+      if (!bar && factor === 1) return;
+      const animation = el.animate([{ scale: currentScale(el) }, { scale: to }], { duration: GROW_MS, easing: "ease-out", fill: "forwards" });
+      grown = { el, animation };
+    };
+    // Latches the hand onto a button (data-hand-hovered). held: the fingers are closing or closed, keep the one
+    // that is showing. Touches the DOM only when the latched button changes.
+    const updateHover = (x, y, held = false) => {
+      if (held && usable(hovered)) return;
+      const hit = pickTarget(x, y, hovered);
       if (hit === hovered) return;
       hovered?.removeAttribute("data-hand-hovered");
       hit?.setAttribute("data-hand-hovered", "true");
+      grow(hit);
       pointerMoved(hovered, hit, x, y);
       hovered = hit;
     };
     const clearHover = () => {
       hovered?.removeAttribute("data-hand-hovered");
+      shrink();
       pointerMoved(hovered, null, 0, 0);
       hovered = null;
     };
@@ -753,7 +814,7 @@ export function HandTrackingProvider({ children, mirror }) {
           ({ pinching, closeFrames } = pinchStep({ pinching, closeFrames }, ratio, { on: PINCH_ON, off: PINCH_OFF }));
 
           handVisible = true;
-          updateHover(sx, sy);
+          updateHover(sx, sy, latchHeld(latch, { pinching, ratio, open: PINCH_OFF, now }));
           say(pinching ? "Pinching" : "Hand detected: pinch to click");
           frameHandlers.current.forEach((fn) => fn({ landmarks: lm }));
 
@@ -773,9 +834,9 @@ export function HandTrackingProvider({ children, mirror }) {
           if (pinching && !wasPinching && !drag && !slide) {
             // A pinch while the hand sweeps (a swipe) presses nothing.
             const ignored = !steadyForPinch(history, now, { lastSwipeAt });
-            const target = ignored ? null : targetAt(sx, sy);
+            const target = ignored ? null : hovered;
             // The position bar: its tap areas are buttons, but a pinch there grabs the whole bar.
-            const slider = ignored ? null : target ? target.closest("[data-pinch-slide]") : targetAt(sx, sy, "[data-pinch-slide]");
+            const slider = target?.closest("[data-pinch-slide]");
             if (ignored) {
               console.log("[hand] pinch ignored: the hand is moving");
             } else if (slider) {
@@ -787,11 +848,12 @@ export function HandTrackingProvider({ children, mirror }) {
               beginDrag(target, sx, sy); // maybe a drag to the cart or bin
             } else {
               handlers.current.forEach((fn) => fn({ x: sx, y: sy }));
-              clickAt(sx, sy, { back: pinchMeansBack(py) }); // a pinch is a click: fires the element's normal onClick
+              clickAt(sx, sy, target, { back: pinchMeansBack(py) }); // a pinch is a click: fires the element's normal onClick
             }
           }
           if (hold) {
-            const step = holdStep(hold, { pinching, inside: near(hold.el, sx, sy), now });
+            const inside = edgeDistance(hold.el.getBoundingClientRect(), sx, sy) <= MAGNET_RADIUS * MAGNET_KEEP * kioskScale();
+            const step = holdStep(hold, { pinching, inside, now });
             if (step.done) endHold(true);
             else if (step.cancelled) endHold(false);
             else hold.el.style.setProperty("--hold-progress", step.progress.toFixed(3));
@@ -807,6 +869,8 @@ export function HandTrackingProvider({ children, mirror }) {
           closeFrames = 0;
           handVisible = false;
           tx = ty = sx = sy = null;
+          ox = oy = 0;
+          latch.closingSince = null;
           endHold(false);
           // A drag survives the hand leaving the camera's view for a moment.
           if (drag && dragStep(drag, { hand: false, pinching: false, now: performance.now() }) === "cancel") finishDrag("cancel");

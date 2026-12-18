@@ -38,8 +38,6 @@
 .suggest__arrow--left { left: 79px; }
 .suggest__arrow--right { left: 1001.4px; }
 .suggest__arrow:disabled { opacity: 0; pointer-events: none; }
-.suggest__arrow:not(:disabled):hover,
-.suggest__arrow[data-hand-hovered="true"] { outline: 4px solid #e74787; }
 
 /* Not in the frame (it ends at the outfit): how to try it on, and more outfits. Under the outfit (2354). */
 .suggest__actions {
@@ -94,8 +92,6 @@
   touch-action: none;
 }
 .isolation__piece .flatlay__tile { width: 70%; height: 80%; }
-.isolation__piece:hover,
-.isolation__piece[data-hand-hovered="true"] { outline: 6px solid #e74787; outline-offset: 8px; }
 .isolation__note { position: absolute; top: 2090px; left: 120px; width: 840px; margin: 0; text-align: center; font-weight: 300; font-size: 32px; line-height: 1.4; color: #bdbdbd; }
 
 /* The isolated piece's card (Figma "top after click": brand, name and price; chips and the cart; the "why";
@@ -131,8 +127,6 @@
   cursor: pointer;
 }
 .piece-card__cart img { width: 44px; height: 44px; }
-.piece-card__cart:hover,
-.piece-card__cart[data-hand-hovered="true"] { outline: 4px solid #e74787; outline-offset: 4px; }
 .piece-card__quote { margin: 0; padding: 16px 22px; border-left: 6px solid #e6e6e6; border-radius: 8px; background: #2e2e2e; font-size: 30px; line-height: 1.35; }
 .piece-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .piece-card__pairs > span { display: block; margin-bottom: 10px; font-size: 24px; color: #d0d0d0; }
@@ -232,8 +226,6 @@
   .flatlay__piece:not(:hover):not([data-hand-hovered="true"]) {
   opacity: 0.22;
 }
-.flatlay__piece:hover,
-.flatlay__piece[data-hand-hovered="true"] { outline: 6px solid #e74787; outline-offset: 6px; }
 .flatlay__photo {
   display: block;
   width: 100%;

@@ -33,7 +33,6 @@
   object-fit: cover;
   transform: translateX(-50%);
 }
-.tryon__look[data-hand-hovered="true"] { outline: 6px solid #e74787; outline-offset: -6px; }
 .tryon__preview { object-fit: cover; filter: blur(18px); opacity: 0.6; }
 
 /* Not in the frame: the actions are a tap away (the design uses gestures and a menu) */

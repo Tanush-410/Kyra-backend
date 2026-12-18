@@ -27,7 +27,7 @@
 .posbar--dragging { cursor: grabbing; }
 .posbar--dragging .posbar__thumb {
   transition: none;
-  box-shadow: 0 0 0 6px rgba(231, 71, 135, 0.55), 0 0 24px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.6);
 }
 
 /* The tap targets: each item's stretch of the track, taller than the bar so a hand can hit it */
@@ -40,11 +40,6 @@
   border-radius: 999px;
   background: transparent;
   cursor: inherit;
-}
-.posbar__seg:hover,
-.posbar__seg[data-hand-hovered="true"] {
-  outline: 4px solid #e74787;
-  outline-offset: -22px;
 }
 
 @media (prefers-reduced-motion: reduce) {

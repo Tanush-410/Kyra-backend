@@ -17,7 +17,6 @@
 /* The cart, under the date and weather (z-index: above the camera's shade) */
 .rate__cart { position: absolute; z-index: 3; top: 300px; right: 60px; width: 156.6px; height: 156.6px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .rate__cart img { display: block; }
-.rate__cart[data-hand-hovered="true"], .rate__cart:hover { outline: 6px solid #e74787; outline-offset: 4px; }
 
 .rate__score { position: absolute; top: 330px; left: 0; width: 100%; margin: 0; text-align: center; font-weight: 700; font-size: 100px; line-height: 1.2; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
 .rate__lede { position: absolute; top: 460px; left: 212px; width: 656px; margin: 0; text-align: center; font-size: 44px; line-height: 1.3; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); white-space: pre-line; }
@@ -40,7 +39,6 @@
   cursor: pointer;
 }
 .rate__icon img, .rate__icon svg { width: 54px; height: 54px; object-fit: contain; }
-.rate__icon:hover, .rate__icon[data-hand-hovered="true"] { outline: 5px solid #e74787; outline-offset: 4px; }
 
 /* A change: the card and its photo, stacked (card first for shoes; photo first for jewellery, hair, tops) */
 .rate__change { position: absolute; top: 1220px; left: 0; width: 1080px; display: flex; flex-direction: column; align-items: center; gap: 110px; z-index: 1; }

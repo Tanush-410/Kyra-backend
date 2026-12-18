@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  CLOSING_HOLD_MS,
   createSwipeDetector,
+  edgeDistance,
+  growFactor,
+  latchHeld,
+  MAGNET_RADIUS,
+  magnetPick,
+  magnetPoint,
   pinchMeansBack,
   slideFraction,
   slideIndex,
@@ -214,4 +221,57 @@ test("pinch and slide: the hand's place along the bar picks the item, overshooti
   assert.equal(slideThumbLeft(0.5, 4), 0.375);
   assert.equal(slideThumbLeft(0, 4), 0);
   assert.equal(slideThumbLeft(1, 4), 0.75);
+});
+
+// ---- The magnet ----
+const box = (left, top, w, h) => ({ left, top, right: left + w, bottom: top + h });
+const A = { key: "a", rect: box(0, 0, 100, 100) };
+const B = { key: "b", rect: box(0, 200, 100, 100) };
+
+test("magnet: distance is measured to the button's edge", () => {
+  assert.equal(edgeDistance(A.rect, 50, 50), 0);
+  assert.equal(edgeDistance(A.rect, 50, 130), 30);
+  assert.equal(edgeDistance(A.rect, 130, 140), 50);
+});
+
+test("magnet: the nearest button within reach, none beyond it, and the one under the hand first", () => {
+  assert.equal(magnetPick([A, B], 50, 130), "a");
+  assert.equal(magnetPick([A, B], 50, 170), "b");
+  assert.equal(magnetPick([A], 50, 100 + MAGNET_RADIUS + 1), null);
+  assert.equal(magnetPick([], 50, 50), null);
+  // Overlapping: "a" is listed first, "b" is drawn on top
+  assert.equal(magnetPick([A, { ...A, key: "b", under: true }], 50, 50, { current: "a" }), "b");
+});
+
+test("magnet: a latch doesn't flicker between two buttons or at the edge of its reach", () => {
+  assert.equal(magnetPick([A, B], 50, 155, { current: "a" }), "a"); // b is 10 px nearer: not enough
+  assert.equal(magnetPick([A, B], 50, 180, { current: "a" }), "b"); // clearly nearer
+  assert.equal(magnetPick([A], 50, 100 + MAGNET_RADIUS * 1.2, { current: "a" }), "a");
+  assert.equal(magnetPick([A], 50, 100 + MAGNET_RADIUS * 1.4, { current: "a" }), null);
+  assert.equal(magnetPick([B], 50, 170, { current: "gone" }), "b");
+});
+
+test("magnet: the cursor snaps onto the button, and follows the hand once on it", () => {
+  assert.deepEqual(magnetPoint(A.rect, 50, 180), { x: 50, y: 84 });
+  assert.deepEqual(magnetPoint(A.rect, 40, 60), { x: 40, y: 60 });
+  assert.deepEqual(magnetPoint(box(0, 0, 10, 10), 90, 90), { x: 5, y: 5 }); // tiny: its middle
+});
+
+test("magnet: the latch is frozen while the fingers close and while pinched", () => {
+  const state = {};
+  const at = (ratio, now, pinching = false) => latchHeld(state, { pinching, ratio, open: 0.4, now });
+  assert.equal(at(0.9, 0), false);
+  assert.equal(at(0.3, 100), true);
+  assert.equal(at(0.2, 5000, true), true);
+  assert.equal(at(0.9, 5100), false);
+  assert.equal(at(0.35, 5200), true); // a hand resting half closed
+  assert.equal(at(0.35, 5200 + CLOSING_HOLD_MS + 1), false);
+});
+
+test("magnet: about 6% bigger, visible on a small icon, never off the screen, not for a full-screen picture", () => {
+  assert.equal(growFactor(600, 100), 1.06);
+  assert.ok(growFactor(74, 74) * 74 - 74 >= 11.9);
+  assert.ok(growFactor(990, 112) * 990 <= 1041);
+  assert.equal(growFactor(1080, 2475), 1);
+  assert.equal(growFactor(0, 0), 1);
 });

@@ -235,3 +235,77 @@ export function pinchStep(state, ratio, { on = 0.25, off = 0.4, frames = PINCH_F
 
 /** Does a pinch on empty screen count as "back"? Not from a hand low in the picture (resting on a desk). */
 export const pinchMeansBack = (py, maxY = BACK_MAX_Y) => py <= maxY;
+
+// ---- The magnet: the hand latches onto the nearest button ----
+// Distances are kiosk px (the 1080-wide frame); HandTrackingContext scales them to the display.
+
+export const MAGNET_RADIUS = 120; // how far from a button's edge the hand still latches onto it
+export const MAGNET_KEEP = 1.35; // a latch, once made, is kept out to this many times the reach
+export const MAGNET_SWITCH_PX = 36; // another button must be this much nearer to take the latch over
+export const TAP_AREA_REACH = 40; // the reach inside [data-pinch-tap], where a pinch off every button means something
+export const CLOSING_HOLD_MS = 700; // fingers closing: the latch is frozen at most this long before the pinch
+
+/** Distance from (x, y) to a rect's edge; 0 inside it. */
+export function edgeDistance(rect, x, y) {
+  return Math.hypot(Math.max(rect.left - x, 0, x - rect.right), Math.max(rect.top - y, 0, y - rect.bottom));
+}
+
+/**
+ * Which button the hand at (x, y) latches onto. candidates: [{ key, rect, under }], under: the button drawn on
+ * top right at (x, y). Directly under the hand wins; else the nearest within radius. The current one is kept a
+ * little further out, and until another is clearly nearer, so the latch doesn't flicker between two. -> key or null
+ */
+export function magnetPick(candidates, x, y, { current = null, radius = MAGNET_RADIUS, keep = MAGNET_KEEP, switchPx = MAGNET_SWITCH_PX } = {}) {
+  const under = candidates.find((c) => c.under);
+  if (under) return under.key;
+  let best = null;
+  let bestDist = Infinity;
+  let currentDist = Infinity;
+  for (const c of candidates) {
+    const d = edgeDistance(c.rect, x, y);
+    if (c.key === current) currentDist = d;
+    if (d <= radius && d < bestDist) {
+      best = c.key;
+      bestDist = d;
+    }
+  }
+  if (current != null && currentDist <= radius * keep && bestDist > currentDist - switchPx) return current;
+  return best;
+}
+
+/** Where the cursor is drawn for a hand at (x, y) latched onto rect: on the button, at least inset from its edge
+ *  (or at its middle, if it is smaller than that); where the hand is, when the hand is already that far in. */
+export function magnetPoint(rect, x, y, inset = 16) {
+  const ix = Math.min(inset, (rect.right - rect.left) / 2);
+  const iy = Math.min(inset, (rect.bottom - rect.top) / 2);
+  return {
+    x: Math.min(rect.right - ix, Math.max(rect.left + ix, x)),
+    y: Math.min(rect.bottom - iy, Math.max(rect.top + iy, y)),
+  };
+}
+
+/**
+ * Is the latch frozen this frame? Yes while pinched, and while the fingers are closing (ratio below `open`): that
+ * moves the fingertips, and the pinch must press the button that was showing. A hand that just rests half closed
+ * gets the latch back after holdMs. Mutates state ({ closingSince }).
+ */
+export function latchHeld(state, { pinching, ratio, open, now, holdMs = CLOSING_HOLD_MS }) {
+  if (pinching) return true;
+  if (ratio >= open) {
+    state.closingSince = null;
+    return false;
+  }
+  state.closingSince ??= now;
+  return now - state.closingSince <= holdMs;
+}
+
+/**
+ * How much the latched button grows, as a scale factor: about 6%, but at least 12 kiosk px, so a small icon
+ * visibly changes, and at most 50, so a wide card stays on the screen. Something nearly as big as the screen
+ * itself (the try-on picture) doesn't grow. w, h: its size in kiosk px.
+ */
+export function growFactor(w, h) {
+  const side = Math.max(w, h);
+  if (!(side > 0) || w >= 1000 || h >= 1500) return 1;
+  return 1 + Math.min(50, Math.max(12, side * 0.06)) / side;
+}
