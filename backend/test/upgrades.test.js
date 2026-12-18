@@ -248,7 +248,7 @@ test('real token usage is recorded per call, priced per token, and charged to th
     }
     return new Response(JSON.stringify({ output_text: JSON.stringify(DESIGN), usage: { input_tokens: 1000, output_tokens: 500 } }), { status: 200 });
   };
-  const { app } = await mirrorApp({ openai: { fetchImpl: usageFetch }, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { FINAL_QUALITY: 'low' } });
+  const { app } = await mirrorApp({ openai: { fetchImpl: usageFetch }, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { FINAL_QUALITY: 'low', OPENAI_IMAGE_MODEL: 'gpt-image-1.5' } }); // a model with a known price
   const id = (await start(app)).json().sessionId;
   await waitForRender(app, id);
   const metrics = (await app.inject('/api/v2/metrics')).json();
@@ -271,7 +271,7 @@ test('quality A/B test: visitors alternate between low and medium finals; likes 
     }
     return new Response(JSON.stringify({ output_text: JSON.stringify(DESIGN) }), { status: 200 });
   };
-  const { app } = await mirrorApp({ openai: { fetchImpl }, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { FINAL_QUALITY_EXPERIMENT: 'low,medium' } });
+  const { app } = await mirrorApp({ openai: { fetchImpl }, sidecar: fakeSidecar({ bundle: () => bundleFor() }), env: { FINAL_QUALITY_EXPERIMENT: 'low,medium', OPENAI_IMAGE_MODEL: 'gpt-image-1.5' } }); // a model with a known price
   const ids = [];
   for (let i = 0; i < 4; i += 1) {
     const id = (await start(app)).json().sessionId;

@@ -91,7 +91,7 @@ export function loadConfig(env = process.env) {
     // The .env.example placeholder counts as no key, so /ready says so instead of the first render failing.
     openaiApiKey: /^(your_|sk-\.\.\.|changeme)/i.test(env.OPENAI_API_KEY || '') ? '' : env.OPENAI_API_KEY || '',
     openaiModel: env.OPENAI_MODEL || 'gpt-5.2',
-    openaiImageModel: env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5',
+    openaiImageModel: env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-flare',
     openaiTimeoutMs: numberFrom(env.OPENAI_TIMEOUT_MS, 120_000),
     openaiMaxRetries: numberFrom(env.OPENAI_MAX_RETRIES, 3),
 
