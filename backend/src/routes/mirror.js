@@ -101,14 +101,14 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
     }
   });
 
-  // Mix and match: { round, picks: { top?, bottom?, shoes?, accessory? }, skipTryOn? } (each an option number
-  // of that round, or { wardrobeId } for one of the piece's alternatives, GET .../alternatives). Renders the
+  // Mix and match: { round, picks: { top?, bottom?, onepiece?, outerwear?, shoes?, accessory? }, skipTryOn? }
+  // (each an option number of that round, or { wardrobeId } for one of the piece's alternatives). Renders the
   // picked pieces on the visitor; returns { round, option } of the look.
   // skipTryOn: true makes the look and shows it as a list of pieces, with no picture (no OpenAI call).
   app.post('/api/v2/sessions/:sessionId/mix', { config: { rateLimit } }, async (request, reply) => {
     const body = request.body || {};
     const picks = {};
-    for (const category of ['top', 'bottom', 'shoes', 'accessory']) {
+    for (const category of ['top', 'bottom', 'onepiece', 'outerwear', 'shoes', 'accessory']) {
       const raw = body.picks?.[category];
       if (raw && typeof raw === 'object' && typeof raw.wardrobeId === 'string' && raw.wardrobeId.length <= 20) {
         picks[category] = { wardrobeId: raw.wardrobeId };
@@ -120,7 +120,7 @@ export default async function mirrorRoutes(app, { config, mirror, sidecar, event
       }
     }
     if (!Object.keys(picks).length) {
-      return reply.code(400).send({ error: 'Pick at least one of top, bottom, shoes, accessory.' });
+      return reply.code(400).send({ error: 'Pick at least one outfit piece.' });
     }
     try {
       return reply.code(202).send(mirror.mix(request.params.sessionId, { round: Number(body.round) || 1, picks, skipTryOn: body.skipTryOn === true }));

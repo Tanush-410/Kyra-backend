@@ -19,7 +19,7 @@ import { normalizeHex, normalizeString } from './normalize.js';
 //
 // A missing or broken file is skipped with a warning; the built-in rules cover what's missing.
 
-export const UNDERTONES = ['warm', 'cool', 'neutral'];
+export const UNDERTONES = ['warm', 'cool', 'neutral', 'olive'];
 export const ROLES = ['Core', 'Supporting', 'Accent'];
 export const FIT_CLASSES = {
   shoulders: ['v_taper', 'balanced', 'straight', 'general'],
@@ -131,8 +131,8 @@ export function mstLevel(profile) {
  * Null when the reference has nothing for this undertone (then the rules are used).
  */
 export function referencePalette(reference, profile, avoidColors = []) {
-  const undertone = UNDERTONES.includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral';
-  const levels = reference?.colour?.[undertone];
+  const undertone = profile?.olive ? 'olive' : UNDERTONES.includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral';
+  const levels = reference?.colour?.[undertone] || (undertone === 'olive' ? reference?.colour?.neutral : null);
   if (!levels) {
     return null;
   }

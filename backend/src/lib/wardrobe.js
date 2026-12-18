@@ -35,33 +35,46 @@ export async function loadWardrobe(dir, log) {
 const SOURCES = {
   top: { female: ['top', 't-shirt', 'shirt', 'sweater'], male: ['t-shirt', 'shirt', 'sweater'] },
   bottom: { female: ['trousers', 'jeans', 'skirt'], male: ['trousers', 'jeans', 'shorts'] },
+  onepiece: { female: ['dress', 'jumpsuit', 'ethnic'], male: [] },
+  outerwear: { female: ['jacket', 'formal'], male: ['jacket', 'formal'] },
   shoes: { female: ['footwear'], male: ['footwear'] },
   accessory: { female: ['accessory'], male: ['accessory'] }
 };
-const PIECE_ORDER = ['top', 'bottom', 'shoes', 'accessory'];
+
+const SEPARATES_ORDER = ['top', 'bottom', 'shoes', 'accessory'];
+const ONEPIECE_ORDER = ['onepiece', 'outerwear', 'shoes', 'accessory'];
 
 // Option 1 relaxed, 2 smart, 3 a bolder statement (like the AI's brief). family: a colourful or a neutral piece.
 const LOOKS = [
-  { title: 'Easy everyday', style: ['casual'], family: { top: 'colour', bottom: 'neutral', shoes: 'neutral' } },
-  { title: 'Smart edit', style: ['smart-casual', 'formal'], family: { bottom: 'neutral', shoes: 'neutral' } },
-  { title: 'Bold statement', style: ['casual', 'smart-casual', 'evening'], family: { top: 'colour', accessory: 'colour' } }
+  { title: 'Easy everyday', kind: 'onepiece', style: ['casual', 'smart-casual'], family: { onepiece: 'colour', shoes: 'neutral' } },
+  { title: 'Smart edit', kind: 'separates', style: ['smart-casual', 'formal'], family: { bottom: 'neutral', shoes: 'neutral' } },
+  { title: 'Bold statement', kind: 'separates', style: ['casual', 'smart-casual', 'evening'], family: { top: 'colour', accessory: 'colour' } }
 ];
 
 // The kiosk's Fit Analysis goal (lib/fitAnalysis.js) in the dataset's words (config/fit_rules.json).
 const GOAL = { lengthen: 'longer', balance_shoulders: 'balance', balance_hips: 'balance', add_shape: 'add', streamline: 'reduce' };
 const GOAL_TEXT = { longer: 'lengthen your line', balance: 'balance your proportions', add: 'add shape', reduce: 'keep lines clean' };
+const GOAL_WHY = {
+  balance_shoulders: 'Balances broader shoulders',
+  balance_hips: 'Balances fuller hips',
+  lengthen: 'Helps lengthen your line',
+  add_shape: 'Adds shape and definition',
+  streamline: 'Keeps lines clean and streamlined'
+};
 
 /** What the wardrobe needs to know about a visitor, from the session's profile. */
 export function wardrobeProfile(profile, gender) {
   const values = fitValues(profile);
   const measured = Object.values(values).some((v) => v != null);
+  const fitGoalKey = measured ? fitGoal(values, gender) : null;
   return {
     gender,
-    palette: profile?.olive ? 'neutral' : ['warm', 'cool', 'neutral'].includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral',
+    palette: profile?.olive ? 'olive' : ['warm', 'cool', 'neutral'].includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral',
     mst: mstLevel(profile),
     build: ['slim', 'medium', 'broad'].includes(profile?.build) ? profile.build : null,
     height: ['petite', 'average', 'tall'].includes(profile?.heightImpression) ? profile.heightImpression : null,
-    goal: measured ? GOAL[fitGoal(values, gender)] || null : null
+    goal: fitGoalKey ? GOAL[fitGoalKey] || null : null,
+    goalKey: fitGoalKey
   };
 }
 
@@ -79,10 +92,14 @@ export function wardrobeOptions({ wardrobe, profile, gender, palette = [], shown
   const used = new Set(shown);
 
   const pick = (piece, look) => {
-    const base = { gender, category: SOURCES[piece][gender], verifiedOnly: true, limit: 0 };
+    const categories = SOURCES[piece]?.[gender] || [];
+    if (!categories.length) {
+      return null;
+    }
+    const base = { gender, category: categories, verifiedOnly: true, limit: 0 };
     // Strictest first; each step drops one filter.
     const steps = [
-      { compatibleWith: who.palette, mst: who.mst, build: who.build, height: who.height, goal: who.goal, style: look.style, colorFamily: look.family[piece] },
+      { compatibleWith: who.palette, mst: who.mst, build: who.build, height: who.height, goal: who.goal, style: look.style, colorFamily: look.family?.[piece] },
       { compatibleWith: who.palette, mst: who.mst, build: who.build, height: who.height, goal: who.goal, style: look.style },
       { compatibleWith: who.palette, mst: who.mst, build: who.build, height: who.height, goal: who.goal },
       { compatibleWith: who.palette, mst: who.mst, build: who.build, height: who.height },
@@ -107,22 +124,31 @@ export function wardrobeOptions({ wardrobe, profile, gender, palette = [], shown
 
   const options = [];
   for (const look of LOOKS) {
+    const wantsOnepiece = look.kind === 'onepiece' && gender === 'female';
+    const order = wantsOnepiece ? ONEPIECE_ORDER : SEPARATES_ORDER;
     const items = [];
-    for (const piece of PIECE_ORDER) {
+    for (const piece of order) {
       const item = pick(piece, look);
       if (item) {
         used.add(item.item_id);
         items.push(toPiece(piece, item));
       }
     }
-    if (!items.some((i) => i.category === 'top') || !items.some((i) => i.category === 'bottom')) {
+
+    const onepiece = items.find((i) => i.category === 'onepiece');
+    const top = items.find((i) => i.category === 'top');
+    const bottom = items.find((i) => i.category === 'bottom');
+    const hasBody = onepiece || (top && bottom);
+    if (!hasBody) {
       continue;
     }
-    const [top, bottom] = [items.find((i) => i.category === 'top'), items.find((i) => i.category === 'bottom')];
+
+    const lead = onepiece || top;
+    const pair = onepiece ? items.find((i) => i.category === 'outerwear') || items.find((i) => i.category === 'shoes') : bottom;
     options.push({
       option: options.length + 1,
       title: look.title,
-      summary: `${described(top)} with ${lower(described(bottom))}.`.slice(0, 160),
+      summary: (pair ? `${described(lead)} with ${lower(described(pair))}.` : `${described(lead)}.`).slice(0, 160),
       reasoning: `Picked for your ${who.palette} undertone and skin tone${who.goal ? `, to ${GOAL_TEXT[who.goal]}` : ''}.`,
       source: 'wardrobe',
       items
@@ -178,7 +204,7 @@ export function matchWhy(item, who, palette = []) {
   if (who.palette && item.compatible_palettes?.[0] === who.palette) reasons.push(`Made for ${who.palette} undertones`);
   else if (who.palette && item.compatible_palettes?.includes(who.palette)) reasons.push(`Works with your ${who.palette} undertone`);
   if (who.mst && (item.mst_scores?.[String(who.mst)] ?? 0) >= 0.8) reasons.push('Flatters your skin tone');
-  if (who.goal && item.fit_recommended_for?.goals?.includes(who.goal)) reasons.push(`Helps ${GOAL_TEXT[who.goal]}`);
+  if (who.goal && item.fit_recommended_for?.goals?.includes(who.goal)) reasons.push(GOAL_WHY[who.goalKey] || `Helps ${GOAL_TEXT[who.goal]}`);
   return reasons.slice(0, 2).join('. ');
 }
 
@@ -211,6 +237,12 @@ export function wardrobeAlternatives({ wardrobe, profile, gender, palette = [], 
   const current = shown ? (own ? card(own) : { ...shown, match: null, why: '', pairs }) : null;
   return { piece, current, alternatives: ranked.map(({ item }) => card(item)) };
 }
+
+const allowedCategoriesFor = (piece, gender) => {
+  const byGender = SOURCES[piece]?.[gender];
+  if (byGender?.length) return byGender;
+  return [...new Set([...(SOURCES[piece]?.female || []), ...(SOURCES[piece]?.male || [])])];
+};
 
 const clamp01 = (n) => Math.max(0, Math.min(1, Number(n) || 0));
 
@@ -256,7 +288,7 @@ export function wardrobePiece({ wardrobe, gender, piece, id }) {
     return null;
   }
   const item = wardrobe.get(String(id));
-  const allowed = gender === 'female' || gender === 'male' ? SOURCES[piece][gender] : [...new Set([...SOURCES[piece].female, ...SOURCES[piece].male])];
+  const allowed = allowedCategoriesFor(piece, gender);
   if (!item || !allowed.includes(item.category)) {
     return null;
   }

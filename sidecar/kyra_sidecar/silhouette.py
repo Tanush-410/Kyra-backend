@@ -60,6 +60,23 @@ def _clean_outline(mask: np.ndarray, notch: float = CLEAN_PX) -> np.ndarray:
     return cv2.GaussianBlur(binary.astype(np.float32), (0, 0), sigmaX=1.0, sigmaY=sigma_y) > 0.5
 
 
+def _looks_wide_lower(original_mask: np.ndarray, generated_mask: np.ndarray, top: int, bottom: int) -> bool:
+    """True when the generated lower half is much wider than the original (skirts/dresses/wide trousers)."""
+    h = original_mask.shape[0]
+    t = max(0, top)
+    b = min(h, bottom)
+    if b - t < 20:
+        return False
+    mid = t + int((b - t) * 0.55)
+    org = (original_mask[mid:b] > 0.5).sum(axis=1)
+    gen = (generated_mask[mid:b] > 0.5).sum(axis=1)
+    org_med = float(np.median(org)) if org.size else 0.0
+    gen_med = float(np.median(gen)) if gen.size else 0.0
+    if org_med < 10:
+        return False
+    return (gen_med / org_med) > 1.18
+
+
 def _blend_rows(values: np.ndarray, weight: np.ndarray, sigma: float) -> tuple[np.ndarray, np.ndarray]:
     """Normalized vertical Gaussian: fills rows between stretches from their neighbours."""
     size = int(6 * sigma) | 1
@@ -79,6 +96,9 @@ def match_silhouette(generated: np.ndarray, generated_mask: np.ndarray, original
     """
     h, w = generated_mask.shape
     top, bottom = max(0, top), min(h, bottom)
+    # Skip clamping when the render intentionally has a wider lower silhouette (skirt/dress/wide leg).
+    if _looks_wide_lower(original_mask, generated_mask, top, bottom):
+        return generated, {"applied": False, "reason": "wide_lower_garment"}
     # Holes in the visitor's outline are segmentation errors, not body shape, so they are closed.
     gen_bin, org_bin = _clean_outline(generated_mask), _clean_outline(original_mask, NOTCH_PX)
 

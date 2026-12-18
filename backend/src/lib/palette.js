@@ -124,7 +124,7 @@ export function learnedHints(scores, minVotes = 3) {
 }
 
 // Cut and proportion rules from height and build, passed to the designer as constraints.
-export function fitGuidance({ heightImpression, build }) {
+export function fitGuidance({ heightImpression, build, fitGoal: goal }) {
   const lines = [];
   if (heightImpression === 'petite') {
     lines.push('Petite: high-rise bottoms, cropped or waist-length jackets, tonal or monochrome looks, avoid oversized lengths.');
@@ -135,6 +135,11 @@ export function fitGuidance({ heightImpression, build }) {
     lines.push('Slim build: layers and textured fabrics add dimension; structured shoulders and straight cuts.');
   } else if (build === 'broad') {
     lines.push('Broad build: V-necks and open collars, vertical lines, structured but not tight fits, avoid heavy shoulder details.');
+  }
+  if (goal === 'balance_shoulders') {
+    lines.push('Broader shoulders: prefer V/necks and open necklines, keep shoulders clean, add volume or interest at the lower body.');
+  } else if (goal === 'balance_hips') {
+    lines.push('Fuller hips: add structure or detail at the shoulder/top, keep waist defined, choose cleaner lines through the hip.');
   }
   return lines;
 }

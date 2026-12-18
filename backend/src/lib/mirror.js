@@ -283,12 +283,13 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   // Palette, fit rules and learned preferences for a profile.
   function designContext(session, profile) {
     const scores = insights?.colourScores(profile.skinUndertone, config.learnMinRatings) || null;
+    const fitGoalKey = profile?.build === 'broad' ? 'balance_shoulders' : null;
     return {
-      profile,
+      profile: { ...profile, fitGoal: fitGoalKey },
       scores,
       hints: learnedHints(scores),
       palette: paletteFor(session, profile, scores),
-      fitLines: fitGuidance(profile)
+      fitLines: fitGuidance({ ...profile, fitGoal: fitGoalKey })
     };
   }
 
@@ -691,8 +692,8 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   // screen's alternatives). { available: false } when there is no wardrobe or the visitor's gender is unknown.
   function alternatives(sessionId, { round: roundNumber, option: optionNumber, piece, limit } = {}) {
     const session = get(sessionId);
-    if (!['top', 'bottom', 'shoes', 'accessory'].includes(piece)) {
-      throw new MirrorError('Unknown piece: top, bottom, shoes or accessory.', 400);
+    if (!['top', 'bottom', 'onepiece', 'outerwear', 'shoes', 'accessory'].includes(piece)) {
+      throw new MirrorError('Unknown piece.', 400);
     }
     const outfit = session.rounds[Number(roundNumber) - 1]?.options.find((o) => o.option === Number(optionNumber));
     if (!outfit) {
@@ -740,6 +741,13 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       }
       chosen.push({ category, option: pick, item });
     }
+    // Don't mix a onepiece with separates; onepiece replaces top+bottom.
+    const hasOnepiece = chosen.some((c) => c.category === 'onepiece');
+    if (hasOnepiece) {
+      for (let i = chosen.length - 1; i >= 0; i -= 1) {
+        if (chosen[i].category === 'top' || chosen[i].category === 'bottom') chosen.splice(i, 1);
+      }
+    }
     if (!chosen.length) {
       throw new MirrorError('Pick at least one piece to try on.', 400);
     }
@@ -777,7 +785,9 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     if (!skipTryOn && tryOnLimitReached(session)) {
       throw new MirrorError(`That's ${config.tryOnMaxPerVisit} try-ons for this visit. Your looks so far are still here.`, 429, 'tryon_limit');
     }
-    const all = PIECES.every((category) => chosen.some((c) => c.category === category));
+    const all = hasOnepiece
+      ? ['onepiece', 'shoes', 'accessory'].every((category) => chosen.some((c) => c.category === category))
+      : ['top', 'bottom', 'shoes', 'accessory'].every((category) => chosen.some((c) => c.category === category));
     const look = newRound(session, '', sessionContext(session));
     look.source = 'mix';
     look.options = [

@@ -526,9 +526,9 @@ EYE_CORNERS = (33, 263)
 def head_mask(analysis: FrameAnalysis, width: int, height: int, person: np.ndarray | None) -> np.ndarray:
     """Face and hair only, at width x height. uint8 0/255.
 
-    The face oval (grown slightly so the jaw line blends) plus the person's pixels above the eye line
-    around the head, i.e. the hair. The neck and collar are left to the render, so pieces of the old
-    shirt never get pasted back. person is a uint8 0-255 person mask at the same size, or None.
+    The face oval (grown slightly so the jaw line blends) plus the person's pixels around the head,
+    including long hair that falls below the eyes. The region is limited to the head/upper-neck area
+    so old clothing is not pasted back. person is a uint8 0-255 person mask at the same size, or None.
     """
     mask = np.zeros((height, width), dtype=np.uint8)
     if analysis.face_landmarks is None:
@@ -536,15 +536,21 @@ def head_mask(analysis: FrameAnalysis, width: int, height: int, person: np.ndarr
     points = (analysis.face_landmarks * [width, height]).astype(np.int32)
     cv2.fillConvexPoly(mask, cv2.convexHull(points[FACE_OVAL]), 255)
     x0, x1 = points[:, 0].min(), points[:, 0].max()
-    grow = max(3, int((x1 - x0) * 0.06))
+    y0, y1 = points[:, 1].min(), points[:, 1].max()
+    face_w = max(1, x1 - x0)
+    face_h = max(1, y1 - y0)
+    grow = max(3, int(face_w * 0.06))
     mask = cv2.dilate(mask, np.ones((grow, grow), np.uint8))
     if person is None:
         return mask
 
-    margin = int((x1 - x0) * 0.35)
-    eye_y = int(points[list(EYE_CORNERS), 1].mean())
+    margin_x = int(face_w * 0.75)
+    top = max(0, y0 - int(face_h * 0.8))
+    chin_y = int(points[CHIN, 1])
+    # Keep long hair around cheeks/shoulders, but don't reach deep into torso where old clothes are.
+    bottom = min(height, chin_y + int(face_h * 0.9))
     region = np.zeros_like(mask)
-    region[:max(0, eye_y), max(0, x0 - margin):min(width, x1 + margin)] = 255
+    region[top:bottom, max(0, x0 - margin_x):min(width, x1 + margin_x)] = 255
     return np.maximum(mask, np.where(person > 127, region, 0).astype(np.uint8))
 
 
