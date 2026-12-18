@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { BudgetExceededError } from './budget.js';
 import { blackBackground, pasteOriginalHead } from './compose.js';
 import { checkImageQuality } from './image-analysis.js';
@@ -117,6 +117,8 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     const session = {
       sessionId: randomUUID(),
       sessionToken,
+      // Groups a visit's corrections in the tuning log (one visit, one vote), unrelated to its ids.
+      insightKey: randomBytes(6).toString('hex'),
       createdAt: Date.now(),
       lastActivity: Date.now(),
       status: 'created',
@@ -260,6 +262,8 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       skinUndertone: usableSkin?.skinUndertone || 'neutral',
       skinUndertoneSource: usableSkin ? 'measured' : 'fallback',
       olive: Boolean(usableSkin?.warmCool?.olive),
+      // A reading on the boundary between two undertones: the palette blends in the neighbour's colours.
+      undertoneLean: usableSkin?.warmCool?.olive ? null : usableSkin?.warmCool?.lean || null,
       skinDepth: kyraEtoe?.mst?.depth || usableSkin?.skinDepth || null,
       skinMeasurement: skin || null,
       heightCm,
@@ -272,7 +276,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
   }
 
   // Two profiles that lead to the same design: same palette, same fit rules.
-  const profileKey = (profile) => [profile.skinUndertone, profile.skinDepth, profile.heightImpression, profile.build].join('|');
+  const profileKey = (profile) => [profile.skinUndertone, profile.undertoneLean || '', profile.skinDepth, profile.heightImpression, profile.build].join('|');
   // Early designs are keyed on what decides the palette (undertone and depth group): height and build
   // readings jitter while the visitor moves, and redesigning for each jitter wasted design calls live.
   const skinKey = (profile) => {
@@ -304,7 +308,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       const colours = fromReference.colours;
       const neutrals = rules.neutrals.filter((n) => !colours.some((c) => c.hex === n.hex));
       return {
-        basis: { ...rules.basis, undertone: fromReference.undertone, mst: fromReference.level, source: 'reference' },
+        basis: { ...rules.basis, undertone: fromReference.undertone, lean: fromReference.lean || undefined, mst: fromReference.level, source: 'reference' },
         palette: colours,
         neutrals,
         allowed: [...colours, ...neutrals]
@@ -1155,12 +1159,16 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
 
   // What was measured, logged next to a correction or confirmation: hue angle for the legacy thresholds,
   // L*a*b* for fitting the undertone detector's warm/cool anchors.
-  const measurementLog = (skin) => ({
+  const measurementLog = (skin, session) => ({
+    visit: session?.insightKey ?? null,
     measuredHueAngle: skin?.hueAngle ?? null,
     measuredIta: skin?.ita ?? null,
     measuredLab: skin?.lab ?? null,
     method: skin?.method ?? null,
-    whiteBalance: skin?.whiteBalance ?? null
+    whiteBalance: skin?.whiteBalance ?? null,
+    measuredConfidence: skin?.confidence ?? null,
+    // Read in light the sidecar could not trust: kept in the log, left out of tuning.
+    badLight: Boolean(skin && skin.whiteBalance !== 'calibrated' && (skin.mixedLight || skin.lightingUncertain))
   });
 
   // The visitor says the measurement is wrong ("I'm warm, not cool"): rebuild the palette, design again,
@@ -1175,12 +1183,12 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
     Object.assign(session.profile, after, { heightImpression: heightImpression(after.heightCm), corrected: true });
     if (corrections.skinUndertone) {
       // The visitor picked warm, neutral or cool themselves, so the measured olive cast no longer applies.
-      Object.assign(session.profile, { skinUndertoneSource: 'visitor', olive: false });
+      Object.assign(session.profile, { skinUndertoneSource: 'visitor', olive: false, undertoneLean: null });
     }
     if (corrections.heightCm) {
       session.profile.heightSource = 'visitor';
     }
-    insights?.recordCorrection({ before, after, ...measurementLog(session.profile.skinMeasurement) });
+    insights?.recordCorrection({ before, after, ...measurementLog(session.profile.skinMeasurement, session) });
     metrics.count('profile_corrections');
 
     applyContext(session, designContext(session, session.profile));
@@ -1198,7 +1206,7 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       throw new MirrorError('No profile yet for this session.', 409);
     }
     const measured = { skinUndertone: session.profile.skinUndertone, skinDepth: session.profile.skinDepth, heightCm: session.profile.heightCm, build: session.profile.build };
-    insights?.recordCorrection({ before: measured, after: measured, confirmed: true, ...measurementLog(session.profile.skinMeasurement) });
+    insights?.recordCorrection({ before: measured, after: measured, confirmed: true, ...measurementLog(session.profile.skinMeasurement, session) });
     metrics.count('profile_confirmations');
     publish(session, 'session.profile.confirmed', {});
     return { confirmed: true };
@@ -1514,6 +1522,9 @@ export function createMirror({ config, openai, sidecar, etoe = null, events, met
       events.publish({ type: 'camera', status: event.status, error: event.error || '' });
     } else if (event.type === 'gesture') {
       onGesture(event.gesture);
+    } else if (event.type === 'flash' && ['dark', 'light', 'off'].includes(event.phase)) {
+      // Screen flash (sidecar flash.py, SKIN_SCREEN_FLASH): the kiosk turns the whole screen black, then white.
+      events.publish({ type: 'flash', phase: event.phase });
     }
   }
 

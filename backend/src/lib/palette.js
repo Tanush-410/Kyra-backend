@@ -80,23 +80,36 @@ const toColors = (pairs) => pairs.map(([name, hex]) => ({ name, hex }));
 // scores: optional { colourName: { score } } learned from likes; the palette is then ordered so
 // the colours people with this undertone liked come first (unrated colours sit at a neutral 0.5).
 // olive: the undertone detector found a clear green-yellow offset; it gets its own palette.
-export function buildPalette({ skinUndertone, skinDepth, skinUndertoneSource, olive }, avoidTerms = [], scores = null) {
+export function buildPalette({ skinUndertone, skinDepth, skinUndertoneSource, olive, undertoneLean }, avoidTerms = [], scores = null) {
   const undertone = olive ? 'olive' : PALETTES[skinUndertone] ? skinUndertone : 'neutral';
+  const lean = !olive && undertoneLean !== undertone && PALETTES[undertoneLean] && ['warm', 'cool', 'neutral'].includes(undertone) ? undertoneLean : null;
   const group = depthGroup(skinDepth);
   const keep = (color) => !matchesAvoided(color, avoidTerms);
   const learned = (color) => scores?.[color.name]?.score ?? 0.5;
 
-  const palette = toColors(PALETTES[undertone][group]).filter(keep);
+  const own = toColors(PALETTES[undertone][group]).filter(keep);
+  const palette = lean ? blendColours(own, toColors(PALETTES[lean][group]).filter(keep)) : own;
   if (scores) {
     palette.sort((a, b) => learned(b) - learned(a));
   }
   const neutrals = toColors(NEUTRALS[undertone]).filter(keep);
   return {
-    basis: { undertone, depthGroup: group, assumed: !PALETTES[skinUndertone] || skinUndertoneSource === 'fallback', learned: Boolean(scores) },
+    basis: { undertone, ...(lean ? { lean } : {}), depthGroup: group, assumed: !PALETTES[skinUndertone] || skinUndertoneSource === 'fallback', learned: Boolean(scores) },
     palette,
     neutrals,
     allowed: [...palette, ...neutrals.filter((n) => !palette.some((p) => p.hex === n.hex))]
   };
+}
+
+/**
+ * A reading on the boundary between two undertones (the sidecar's warmCool.lean): the measured undertone's
+ * best colours first, then the neighbour's best two, then the rest of the measured palette. Either reading
+ * gets colours that suit it, instead of the palette flipping wholesale on a few degrees of hue.
+ */
+export function blendColours(own, neighbour, { head = 4, borrowed = 2 } = {}) {
+  const seen = new Set(own.map((c) => c.hex));
+  const borrow = neighbour.filter((c) => !seen.has(c.hex) && !own.some((o) => o.name === c.name)).slice(0, borrowed);
+  return [...own.slice(0, head), ...borrow, ...own.slice(head)];
 }
 
 // Mean learned like-rate of an option's colours; used to order options 2 and 3.

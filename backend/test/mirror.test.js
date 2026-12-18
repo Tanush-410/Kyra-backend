@@ -9,7 +9,9 @@ import { bundleFor, fakeSidecar, generatedImage, mirrorApp, waitFor, waitForRend
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tempDir } from './helpers.js';
-import { matchPercent, matchWhy } from '../src/lib/wardrobe.js';
+import { loadWardrobe, matchPercent, matchWhy, wardrobeOptions, wardrobeProfile } from '../src/lib/wardrobe.js';
+import { blendColours } from '../src/lib/palette.js';
+import { loadReference, referencePalette } from '../src/lib/reference.js';
 
 const DESIGN = {
   options: [
@@ -864,4 +866,43 @@ test('wardrobe: alternatives for one piece, best match first, with the outfit\'s
   const none = (await ai.app.inject(`/api/v2/sessions/${aiId}/alternatives?round=1&option=1&piece=top`)).json();
   assert.deepEqual({ available: none.available, alternatives: none.alternatives }, { available: false, alternatives: [] });
   await ai.app.close();
+});
+
+test('wardrobe: olive skin is matched with the neutral pieces (the catalogue has no olive tag) and told olive', async () => {
+  const who = wardrobeProfile({ olive: true, skinUndertone: 'warm' }, 'female');
+  assert.equal(who.palette, 'neutral', 'catalogue key');
+  assert.equal(who.undertone, 'olive', 'what the visitor is told');
+  const wardrobe = await loadWardrobe(WARDROBE_DIR);
+  const options = wardrobeOptions({ wardrobe, profile: { olive: true, skinUndertone: 'warm', skinDepth: 'medium' }, gender: 'female' });
+  assert.equal(options.length, 3);
+  assert.match(options[0].reasoning, /your olive undertone/);
+  const pieces = options.flatMap((o) => o.items).map((i) => wardrobe.get(i.wardrobeId));
+  assert.ok(pieces.every((item) => item.compatible_palettes.includes('neutral')), 'every piece suits a neutral palette: the filter is used, not dropped');
+  assert.equal(matchWhy({ compatible_palettes: ['neutral'] }, who), 'Works with your olive undertone');
+});
+
+test('palette: a reading on the boundary blends in the neighbouring undertone\'s best colours', () => {
+  const own = buildPalette({ skinUndertone: 'warm', skinDepth: 'medium' });
+  const leaning = buildPalette({ skinUndertone: 'warm', skinDepth: 'medium', undertoneLean: 'neutral' });
+  const neutral = buildPalette({ skinUndertone: 'neutral', skinDepth: 'medium' });
+  assert.equal(leaning.basis.undertone, 'warm');
+  assert.equal(leaning.basis.lean, 'neutral');
+  assert.equal(own.basis.lean, undefined);
+  assert.deepEqual(leaning.palette.slice(0, 4), own.palette.slice(0, 4), 'the measured undertone leads');
+  const borrowed = neutral.palette.filter((c) => !own.palette.some((o) => o.name === c.name || o.hex === c.hex)).slice(0, 2);
+  assert.deepEqual(leaning.palette.slice(4, 6), borrowed, 'then the neighbour\'s best two it doesn\'t already have');
+  assert.equal(leaning.palette.length, own.palette.length + 2);
+  assert.ok(leaning.allowed.some((c) => c.hex === borrowed[0].hex), 'the designer may use them');
+  // Olive keeps its own palette; an unknown lean is ignored.
+  assert.equal(buildPalette({ skinUndertone: 'warm', olive: true, undertoneLean: 'neutral' }).basis.lean, undefined);
+  assert.equal(buildPalette({ skinUndertone: 'warm', undertoneLean: 'purple' }).basis.lean, undefined);
+  assert.deepEqual(blendColours([{ name: 'A', hex: '#1' }], [{ name: 'A', hex: '#1' }, { name: 'B', hex: '#2' }]).map((c) => c.name), ['A', 'B'], 'no colour twice');
+
+  const reference = loadReference(new URL('../reference', import.meta.url).pathname);
+  const plain = referencePalette(reference, { skinUndertone: 'cool', skinDepth: 'light' });
+  const blended = referencePalette(reference, { skinUndertone: 'cool', skinDepth: 'light', undertoneLean: 'neutral' });
+  const theirs = referencePalette(reference, { skinUndertone: 'neutral', skinDepth: 'light' });
+  assert.equal(blended.lean, 'neutral');
+  assert.deepEqual(blended.colours.slice(0, 4), plain.colours.slice(0, 4));
+  assert.ok(theirs.colours.slice(0, 3).some((c) => blended.colours.slice(4, 6).some((b) => b.hex === c.hex)), 'the neighbour\'s best colours come next');
 });

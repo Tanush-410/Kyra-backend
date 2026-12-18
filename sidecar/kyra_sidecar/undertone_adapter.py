@@ -44,8 +44,13 @@ MAX_DARKER_THAN_CHEEKS = 14.0
 MIN_REGION_PIXELS = 40
 # Lighting confidence below this means the light's colour was a guess (no card, no room model, eyes not seen).
 LIGHTING_TRUSTED = 0.3
-LIGHTING_HINT = ("The room's light could not be measured reliably, so colours may be off. Face the mirror with "
-                 "your eyes open; for best results keep a grey card in view.")
+# Mixed or coloured light: the light cues (room, background, eye whites) disagree by more than this in
+# log-chromaticity (0.12 is the fusion's outlier scale), so whichever is right, the colours are a guess.
+MIXED_LIGHT_UV = 0.2
+BAD_LIGHT_HINT = ("The light here is mixed or too coloured to read your undertone reliably, so we've used colours "
+                  "that suit everyone. Tell us if you know yours.")
+# Borderline: the warm/cool score is this close to the edge of the neutral band (score units, band 0.25).
+BORDER_MARGIN = 0.1
 # Shine: pixels this many L* above their region's median and with under this fraction of its chroma.
 SHINE_BRIGHTER = 10.0
 SHINE_CHROMA = 0.6
@@ -184,6 +189,31 @@ def _lighting_confidence(frame: dict) -> float:
     return float((frame.get("lighting") or {}).get("confidence", 1.0))
 
 
+def _cue_disagreement(report: dict) -> float | None:
+    """Largest distance between one frame's light cues (log-chromaticity), or None with fewer than two cues."""
+    cues = [np.asarray(c["uv"], dtype=float) for c in (report.get("cues") or {}).values() if c.get("uv") is not None]
+    if len(cues) < 2:
+        return None
+    return max(float(np.linalg.norm(a - b)) for i, a in enumerate(cues) for b in cues[i + 1:])
+
+
+def _lean(position: dict, config: AnalysisConfig) -> str | None:
+    """The neighbouring undertone when the reading sits on a boundary, else None.
+
+    Near the edge of the neutral band (or with a 95% interval crossing it) the label could as well be the
+    neighbour, so the palette blends in the neighbour's colours instead of flipping between the two."""
+    score, band, label = float(position["score"]), float(config.neutral_band), position["label"]
+    low, high = position.get("score_ci95") or (score, score)
+    near_edge = abs(abs(score) - band) < BORDER_MARGIN
+    # (The detector's own "stable" flag is False for every neutral reading, so the interval is checked here.)
+    crosses = (high > band or low < -band) if label == "neutral" else (low < band if label == "warm" else high > -band)
+    if not (near_edge or crosses):
+        return None
+    if label == "neutral":
+        return "warm" if score > 0 else "cool"
+    return "neutral"
+
+
 def _lighting_summary(frames: list[dict]) -> dict | None:
     """What light was detected and removed over the visit."""
     reports = [f["lighting"] for f in frames if f.get("lighting")]
@@ -191,12 +221,14 @@ def _lighting_summary(frames: list[dict]) -> dict | None:
         return None
     uv = np.median([r["castUV"] for r in reports], axis=0)
     methods = [r["method"] for r in reports]
+    disagreements = [d for d in (_cue_disagreement(r) for r in reports) if d is not None]
     return {
         "method": max(set(methods), key=methods.count),
         "confidence": round(float(np.median([r["confidence"] for r in reports])), 3),
         "cast": lighting.describe_cast(uv),
         "castUV": [round(float(v), 4) for v in uv],
         "exposure": round(float(np.median([r["exposure"] for r in reports])), 3),
+        "cueDisagreement": round(float(np.median(disagreements)), 3) if disagreements else None,
     }
 
 
@@ -215,6 +247,12 @@ def _swatch(L: float, a: float, b: float, position: dict) -> dict:
 def aggregate(frames: list[dict], config: AnalysisConfig) -> dict | None:
     """Combine a visit's per-frame results into one skin measurement (same shape the pipeline uses)."""
     measured = [f for f in frames if f and "lab" in f]
+    # Screen-flash samples (flash.py) read the undertone in the screen's light alone; their lightness depends on
+    # the screen's brightness, so depth still comes from the ordinary frames.
+    flashed = [f for f in measured if f.get("screenFlash") and f["ok"]
+               and _lighting_confidence(f) >= LIGHTING_TRUSTED]
+    flash_tried = next((f for f in reversed(frames) if f and f.get("screenFlash")), None)
+    measured = [f for f in measured if not f.get("screenFlash")] or flashed
     if not measured:
         return None
     usable = [f for f in measured if f["ok"]] or measured
@@ -226,12 +264,20 @@ def aggregate(frames: list[dict], config: AnalysisConfig) -> dict | None:
     L, a, b = np.median(labs, axis=0)
     hues = np.array([f["hue"] for f in usable])
     hue = circular_mean_deg(hues)
+    ambient_hue = float(hue)
     # Uncertainty: spread across frames when there are several, else the spread across face regions.
     if len(usable) >= 3:
         hue_std = circular_std_deg(hues)
     else:
         within = [f["hueStd"] for f in usable if np.isfinite(f["hueStd"])]
         hue_std = float(np.mean(within)) if within else float("nan")
+    if flashed and usable is not flashed:
+        # The flash decides the undertone: its hue, at the ordinary frames' chroma (a*, b* turned to that hue).
+        hue = circular_mean_deg(np.array([f["hue"] for f in flashed]))
+        within = [f["hueStd"] for f in flashed if np.isfinite(f["hueStd"])]
+        hue_std = float(np.mean(within)) if within else float("nan")
+        chroma = float(np.hypot(a, b))
+        a, b = chroma * np.cos(np.radians(hue)), chroma * np.sin(np.radians(hue))
     n_regions = int(np.median([f["regions"] for f in usable]))
     position = warm_cool_position(hue, config, L=L, a=a, b=b, hue_std=hue_std if np.isfinite(hue_std) else None,
                                   n_regions=max(n_regions, len(usable)))
@@ -251,6 +297,15 @@ def aggregate(frames: list[dict], config: AnalysisConfig) -> dict | None:
     failures = sorted({code for f in measured for code in f["failures"]}) if not ok_frames else []
     lighting_summary = _lighting_summary(usable)
     lighting_uncertain = bool(lighting_summary and lighting_summary["confidence"] < LIGHTING_TRUSTED)
+    # Without a grey card, a light that could not be measured or whose cues disagree (a coloured lamp, window
+    # light mixed with bulbs) makes the undertone a guess: rated low, so the mirror uses the neutral palette
+    # (suits the widest range) and says so, instead of being confidently wrong.
+    mixed_light = bool(lighting_summary and (lighting_summary.get("cueDisagreement") or 0) > MIXED_LIGHT_UV)
+    # The flash measured the face in the screen's light alone, so the room's light no longer matters.
+    bad_light = not flashed and usable[0]["whiteBalance"] != "calibrated" and (lighting_uncertain or mixed_light)
+    if bad_light:
+        confidence = "low"
+    lean = None if bad_light else _lean(position, config)
     olive = bool(position.get("is_olive"))
     palette_key = "olive" if olive else position["label"]
     styling = styling_recommendations(palette_key, depth_from_ita(ita))
@@ -270,11 +325,22 @@ def aggregate(frames: list[dict], config: AnalysisConfig) -> dict | None:
             "stable": stable,
             "olive": olive,
             "calibrated": bool(position.get("calibrated")),
+            # On a boundary: the neighbouring undertone, whose colours the palette blends in.
+            "lean": lean,
         },
         **_swatch(float(L), float(a), float(b), position),
         "paletteKey": palette_key,
         "styling": {key: styling[key] for key in ("summary", "flattering_families", "best_metals", "avoid")},
-        "whiteBalance": usable[0]["whiteBalance"],
+        "whiteBalance": "screen-flash" if flashed else usable[0]["whiteBalance"],
+        # The flash, when it ran: whether it was used, how much light the screen added, and the room-light hue
+        # it replaced, to compare the two over many visits.
+        "screenFlash": None if flash_tried is None else {
+            "used": bool(flashed),
+            "signal": flash_tried.get("signal"),
+            "reason": flash_tried.get("reason") or (None if flashed else "no_light_reference"),
+            "light": flash_tried.get("flashLight"),
+            "ambientHue": round(ambient_hue, 1),
+        },
         "lighting": lighting_summary,
         "framesUsed": len(usable),
         "framesPassed": ok_frames,
@@ -284,7 +350,8 @@ def aggregate(frames: list[dict], config: AnalysisConfig) -> dict | None:
         "flushing": any(f["flushing"] for f in usable),
         "makeupSuspected": any(f["makeupSuspected"] for f in usable),
         "qualityFailures": failures,
-        "hints": failure_hints(failures) + ([LIGHTING_HINT] if lighting_uncertain else []),
+        "hints": failure_hints(failures) + ([BAD_LIGHT_HINT] if bad_light else []),
         "lightingUncertain": lighting_uncertain,
+        "mixedLight": mixed_light,
         "requireConfirmation": confidence != "high",
     }

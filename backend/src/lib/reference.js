@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { matchesAvoided } from './colors.js';
+import { blendColours } from './palette.js';
 import { normalizeHex, normalizeString } from './normalize.js';
 
 // The colour and fit reference: written once (ChatGPT drafts, the team reviews), read at start-up, and
@@ -143,6 +144,20 @@ export function referencePalette(reference, profile, avoidColors = []) {
   if (colours.length < 3) {
     return null;
   }
+  const ranked = rank(colours);
+  // On the boundary between two undertones: the neighbour's best colours (same MST level) are blended in.
+  const lean = undertone !== 'olive' && profile?.undertoneLean !== undertone ? profile?.undertoneLean : null;
+  const neighbour = lean && reference?.colour?.[lean];
+  if (neighbour) {
+    const near = Object.keys(neighbour).map(Number).sort((a, b) => Math.abs(a - level) - Math.abs(b - level))[0];
+    const theirs = rank(neighbour[near].filter((c) => !matchesAvoided(c, avoidColors)));
+    return { undertone, lean, level: nearest, colours: blendColours(ranked, theirs) };
+  }
+  return { undertone, level: nearest, colours: ranked };
+}
+
+// Two Core, two Supporting and one Accent first (the five shown), then the rest in order.
+function rank(colours) {
   const take = (role, n) => colours.filter((c) => c.role === role).slice(0, n);
   const first = [...take('Core', 2), ...take('Supporting', 2), ...take('Accent', 1)];
   const rest = colours.filter((c) => !first.includes(c));
@@ -150,7 +165,7 @@ export function referencePalette(reference, profile, avoidColors = []) {
   while (first.length < 5 && rest.length) {
     first.push(rest.shift());
   }
-  return { undertone, level: nearest, colours: [...first, ...rest] };
+  return [...first, ...rest];
 }
 
 /** The fit reference for a visitor: their gender's file, else the unisex one, else null. */

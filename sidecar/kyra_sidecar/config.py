@@ -54,6 +54,14 @@ class Config:
     # enough to be found. The screen's shape is learned from its preview request (?aspect=); until a screen
     # asks, the whole frame is analysed. ANALYSE_SCREEN_VIEW=false analyses the whole frame always.
     analyse_screen_view: bool = field(default_factory=lambda: _flag("ANALYSE_SCREEN_VIEW", True))
+    # Hold the camera's white balance and exposure (chosen by its auto mode on the empty room) while the mirror
+    # is in use, re-settling every CAMERA_RELOCK_MINUTES when nobody is there (colour_lock.py).
+    camera_lock_colour: bool = field(default_factory=lambda: _flag("CAMERA_LOCK_COLOUR", True))
+    camera_relock_minutes: float = field(default_factory=lambda: _number("CAMERA_RELOCK_MINUTES", 15))
+    # Experimental: after the countdown the screen goes black then white, and the undertone is read from the light
+    # the screen added (flash.py). Needs the camera's exposure held (CAMERA_LOCK_COLOUR); off by default.
+    skin_screen_flash: bool = field(default_factory=lambda: _flag("SKIN_SCREEN_FLASH", False))
+    screen_flash_settle_ms: int = field(default_factory=lambda: int(_number("SCREEN_FLASH_SETTLE_MS", 450)))
 
     # Auto-capture: how long the visitor must hold a "ready" pose, and how many frames feed skin averaging.
     # 3 s matches the kiosk UI's 3-2-1 countdown (Kyra-UI-V1). The sharpest ready frame is still the one captured.

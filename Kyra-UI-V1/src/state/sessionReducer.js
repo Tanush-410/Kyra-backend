@@ -18,6 +18,7 @@ export const initialState = {
   connection: "connecting", // connecting | open | reconnecting | unauthorized
   camera: "unknown", // the backend camera: running | starting | disabled | error | unavailable | unknown
   perception: null, // { state, message, ready, heldMs, holdMs, armed, receivedAt }
+  flash: null, // screen flash for the skin reading: { phase: "dark" | "light", receivedAt } while it runs
   present: null,
   lastGestureAt: 0, // when the camera last saw a hand gesture (thumbs up, ...): counts as the visitor being active
   session: null,
@@ -340,6 +341,8 @@ function applyEvent(state, event, now) {
       };
     case "gesture":
       return { ...state, lastGestureAt: now };
+    case "flash":
+      return { ...state, flash: event.phase === "dark" || event.phase === "light" ? { phase: event.phase, receivedAt: now } : null };
     case "presence":
       return { ...state, present: Boolean(event.present) };
     case "product.photo":

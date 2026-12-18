@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ScreenFrame from "./components/ScreenFrame.jsx";
 import StaffNotice from "./components/StaffNotice.jsx";
+import ScreenFlash from "./components/ScreenFlash.jsx";
 import { CameraProvider } from "./context/CameraContext.jsx";
 import { HandTrackingProvider } from "./context/HandTrackingContext.jsx";
 import { SHOP_DEMO } from "./config.js";
@@ -130,6 +131,7 @@ export default function App() {
               </PinchBack>
             </ScreenFrame>
             <StaffNotice />
+            <ScreenFlash />
           </HandTrackingProvider>
         </CameraProvider>
       </KyraSessionProvider>

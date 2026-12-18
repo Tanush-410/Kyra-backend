@@ -135,6 +135,43 @@ def test_aggregate_reports_the_light_and_flags_a_guess():
     sure = undertone_adapter.aggregate([frame(0.9)] * 6, CONFIG)
     assert sure["lighting"]["cast"].startswith("warm") and not sure["lightingUncertain"]
     guess = undertone_adapter.aggregate([frame(0.1)] * 6, CONFIG)
-    assert guess["lightingUncertain"] and undertone_adapter.LIGHTING_HINT in guess["hints"]
+    assert guess["lightingUncertain"] and undertone_adapter.BAD_LIGHT_HINT in guess["hints"]
+    assert guess["confidence"] == "low", "a guessed light: the mirror falls back to the neutral palette"
+    assert sure["confidence"] != "low" and not sure["mixedLight"]
     mixed = undertone_adapter.aggregate([frame(0.1)] * 3 + [frame(0.9)] * 3, CONFIG)
     assert mixed["framesUsed"] == 3, "well-lit frames are preferred"
+
+
+def _frame(hue, *, cues=None, white_balance="auto", confidence=0.9):
+    return {"ok": True, "lab": [62, 12, 26], "hue": hue, "hueStd": 1.0, "regions": 4, "pixels": 3000,
+            "confidence": 0.8, "failures": [], "flushing": False, "makeupSuspected": False,
+            "whiteBalance": white_balance, "facePx": 200.0,
+            "lighting": {"method": "room+sclera", "confidence": confidence, "cast": "neutral light",
+                         "castUV": [0.0, 0.0], "exposure": 1.0, "cues": cues or {}}}
+
+
+def test_mixed_light_is_rated_low_unless_a_grey_card_measured_it():
+    # The room model and the eye whites disagree: a coloured lamp by the mirror, or window light and bulbs.
+    disagree = {"room": {"uv": [0.0, 0.0], "weight": 1.0}, "sclera": {"uv": [0.25, -0.2], "weight": 0.5}}
+    mixed = undertone_adapter.aggregate([_frame(65.0, cues=disagree)] * 6, CONFIG)
+    assert mixed["mixedLight"] and mixed["confidence"] == "low"
+    assert undertone_adapter.BAD_LIGHT_HINT in mixed["hints"] and mixed["warmCool"]["lean"] is None
+    agree = {"room": {"uv": [0.0, 0.0], "weight": 1.0}, "sclera": {"uv": [0.05, -0.04], "weight": 0.5}}
+    steady = undertone_adapter.aggregate([_frame(65.0, cues=agree)] * 6, CONFIG)
+    assert not steady["mixedLight"] and steady["confidence"] != "low"
+    card = undertone_adapter.aggregate([_frame(65.0, cues=disagree, white_balance="calibrated")] * 6, CONFIG)
+    assert card["confidence"] != "low", "a grey card measures the light directly"
+
+
+def test_a_reading_on_a_boundary_leans_to_the_neighbouring_undertone():
+    # Defaults: neutral at hue 55, span 12, neutral band 0.25 -> warm above 58 deg, cool below 52 deg.
+    clear_warm = undertone_adapter.aggregate([_frame(66.0)] * 6, CONFIG)
+    assert clear_warm["skinUndertone"] == "warm" and clear_warm["warmCool"]["lean"] is None
+    just_warm = undertone_adapter.aggregate([_frame(58.6)] * 6, CONFIG)
+    assert just_warm["skinUndertone"] == "warm" and just_warm["warmCool"]["lean"] == "neutral"
+    neutral_warm_side = undertone_adapter.aggregate([_frame(57.5)] * 6, CONFIG)
+    assert neutral_warm_side["skinUndertone"] == "neutral" and neutral_warm_side["warmCool"]["lean"] == "warm"
+    neutral_cool_side = undertone_adapter.aggregate([_frame(52.6)] * 6, CONFIG)
+    assert neutral_cool_side["skinUndertone"] == "neutral" and neutral_cool_side["warmCool"]["lean"] == "cool"
+    middle = undertone_adapter.aggregate([_frame(55.0)] * 6, CONFIG)
+    assert middle["warmCool"]["lean"] is None

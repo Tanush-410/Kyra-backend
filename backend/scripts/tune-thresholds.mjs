@@ -8,7 +8,7 @@ import path from 'node:path';
 import { backendRoot, loadConfig, loadLocalEnv } from '../src/config.js';
 import { createInsights } from '../src/lib/insights.js';
 import { createSidecar } from '../src/lib/sidecar.js';
-import { classify, MIN_SAMPLES, tuneThresholds } from '../src/lib/threshold-tuning.js';
+import { classify, MIN_PER_UNDERTONE, MIN_SAMPLES, tuneThresholds } from '../src/lib/threshold-tuning.js';
 
 loadLocalEnv();
 const save = process.argv.includes('--save');
@@ -58,7 +58,7 @@ for (const undertone of ['cool', 'neutral', 'warm']) {
   }
 }
 if (!result.enoughData) {
-  console.log(`\nOnly ${result.samples} samples: collect at least ${MIN_SAMPLES} before changing anything.`);
+  console.log(`\nNot enough yet (${result.samples} answers): collect at least ${MIN_SAMPLES}, with ${MIN_PER_UNDERTONE}+ each of cool, neutral and warm, before changing anything.`);
 } else {
   console.log(`\nTo apply, add to backend/.env (the sidecar inherits it):\nSKIN_COOL_MAX_HUE=${result.suggested.coolMax}\nSKIN_WARM_MIN_HUE=${result.suggested.warmMin}`);
 }

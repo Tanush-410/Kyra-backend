@@ -10,6 +10,8 @@ import cv2
 import numpy as np
 
 from .calibration import Calibration
+from .colour_lock import ColourLock
+from . import flash as screen_flash
 from .capture import build_bundle, jsonable, visitor_profile
 from .guidance import GuidanceSmoother, evaluate
 from . import lighting, undertone_adapter
@@ -108,6 +110,10 @@ class CameraLoop:
         self._subject_id: int | None = None
         # Lighting: the empty room is learned as a reference; the visit's correction is smoothed.
         self._room = lighting.RoomLight()
+        self._flash: screen_flash.ScreenFlash | None = None
+        self._pending_capture = None
+        self.colour_lock = ColourLock(enabled=config.camera_lock_colour,
+                                      relock_after_s=max(60.0, config.camera_relock_minutes * 60))
         self._light = lighting.LightSmoother()
 
     # ---- control --------------------------------------------------------------------------------
@@ -202,6 +208,7 @@ class CameraLoop:
                 continue
 
             backoff = 1.0
+            self.colour_lock.start(capture, time.monotonic())
             self.status, self.error = "running", ""
             self.publish({"type": "camera", "status": self.status, "reconnects": self.reconnects})
             reason = self._read_frames(capture, started)
@@ -235,6 +242,14 @@ class CameraLoop:
                 self._process(bgr, int((tick - started) * 1000))
             except Exception:  # noqa: BLE001 - keep the loop alive; log and carry on
                 log.exception("Frame processing failed")
+            try:
+                change = self.colour_lock.update(capture, time.monotonic(), empty=not self._present,
+                                                 busy=bool(self._armed_for) or self._flash is not None,
+                                                 brightness=float(self._last_thumb.mean()))
+                if change:
+                    self.publish({"type": "camera", "status": self.status, "colourLock": self.colour_lock.report()})
+            except Exception:  # noqa: BLE001 - a driver refusing a setting must never stop the camera
+                log.exception("Camera colour lock failed")
             time.sleep(max(0.0, frame_interval - (time.monotonic() - tick)))
         return ""
 
@@ -278,7 +293,11 @@ class CameraLoop:
         self._track_presence(analysis.present or self._face_nearby(small), now)
         # Frames where the subject is briefly lost (and maybe someone else is chosen) are not measured.
         confirmed = analysis.extras.get("subjectConfirmed", True)
-        if analysis.present and confirmed and raw["state"] != "too_dark" and analysis.face_visible:
+        # Frames lit by the screen flash are only for the flash measurement.
+        flashing = getattr(self, "_flash", None) is not None
+        if flashing:
+            self._step_flash(rgb, analysis, now)
+        elif analysis.present and confirmed and raw["state"] != "too_dark" and analysis.face_visible:
             reference_rgb = self.calibration.reference_rgb(rgb)
             reference_missing = bool(self.calibration.white_balance_roi) and reference_rgb is None
             if self.config.undertone_engine == "legacy":
@@ -337,10 +356,51 @@ class CameraLoop:
             self._send_early_profile(analysis, now)
 
         if capture_due:
-            bundle = build_bundle(best_frame, best_analysis, skin, self.perception, self.calibration, "camera",
-                                  self.config.camera_mirror, face_ref=face_ref)
-            bundle["sessionId"] = session_id
-            self.publish({"type": "capture", "sessionId": session_id, "bundle": bundle})
+            pending = (best_frame, best_analysis, skin, face_ref, session_id)
+            if self._flash_ready():
+                self._pending_capture = pending
+                self._flash = screen_flash.ScreenFlash(settle_s=self.config.screen_flash_settle_ms / 1000)
+                self.publish(self._flash.start(now))
+            else:
+                self._publish_capture(*pending)
+
+    def _publish_capture(self, frame, analysis, skin, face_ref, session_id, extra_skin=None) -> None:
+        bundle = build_bundle(frame, analysis, skin + ([extra_skin] if extra_skin else []), self.perception,
+                              self.calibration, "camera", self.config.camera_mirror, face_ref=face_ref)
+        bundle["sessionId"] = session_id
+        self.publish({"type": "capture", "sessionId": session_id, "bundle": bundle})
+
+    def _flash_ready(self) -> bool:
+        """The screen flash runs only when asked for and the camera's exposure is held: with auto exposure the
+        camera would brighten the dark frames and darken the white ones, and the difference would mean nothing."""
+        if not self.config.skin_screen_flash or self.config.undertone_engine == "legacy":
+            return False
+        if not (self.colour_lock.locked and self.colour_lock.supported.get("exposure")):
+            log.info("Screen flash skipped: the camera's exposure is not held (CAMERA_LOCK_COLOUR)")
+            return False
+        return True
+
+    def _step_flash(self, rgb: np.ndarray, analysis, now: float) -> None:
+        status, event = self._flash.step(rgb, analysis.face_landmarks if analysis.face_visible else None, now)
+        if event:
+            self.publish(event)
+        if status == "wait":
+            return
+        flash, pending = self._flash, self._pending_capture
+        self._flash, self._pending_capture = None, None
+        sample = None
+        if status == "done":
+            try:
+                dark, light = flash.frames_by_level()
+                sample = screen_flash.measure(dark, light, flash.landmarks, skin_config(self.calibration),
+                                              self.colour_lock.values.get("wbTemperature"))
+                log.info("Screen flash: %s (signal %.2f%s)", "measured" if sample.get("ok") else "not used",
+                         sample.get("signal", 0.0), f", {sample['reason']}" if sample.get("reason") else "")
+            except Exception:  # noqa: BLE001 - the capture must go ahead whatever the flash did
+                log.exception("Screen flash measurement failed")
+        else:
+            log.info("Screen flash timed out (no face seen in time); using the ordinary measurement")
+        self._publish_capture(*pending, extra_skin=sample)
 
     def _track_subject(self, analysis) -> None:
         """When a different person becomes the subject (someone nearer stepped in), the previous person's skin
@@ -350,6 +410,10 @@ class CameraLoop:
             return
         replaced = self._subject_id is not None and self._present
         self._subject_id = subject_id
+        if getattr(self, "_flash", None) is not None:  # someone else stepped in mid-flash: the photo goes ahead
+            self._flash, pending, self._pending_capture = None, self._pending_capture, None
+            self.publish({"type": "flash", "phase": "off"})
+            self._publish_capture(*pending)
         self._skin.clear()
         self._best_face = None
         self._face_sent_score = None

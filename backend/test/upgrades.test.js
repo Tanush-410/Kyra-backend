@@ -410,6 +410,31 @@ test('"looks right" confirmations feed the threshold tuner alongside corrections
   await app.close();
 });
 
+test('tuning counts one answer per visit, a repeated test once, and leaves out readings in bad light', async () => {
+  const { tuningRecords } = await import('../src/lib/insights.js');
+  const { tuneThresholds } = await import('../src/lib/threshold-tuning.js');
+  const at = (minutes) => new Date(Date.UTC(2026, 11, 18, 10, minutes)).toISOString();
+  const lab = (L, a, b) => ({ L, a, b });
+  const records = [
+    { at: at(0), visit: 'v1', after: { skinUndertone: 'cool' }, measuredLab: lab(60, 12, 20) },
+    { at: at(1), visit: 'v1', after: { skinUndertone: 'neutral' }, measuredLab: lab(60, 12, 20) }, // changed their mind
+    { at: at(2), visit: 'v2', after: { skinUndertone: 'warm' }, measuredLab: lab(55, 10, 25), badLight: true },
+    // Old lines without a visit key: the same reading and answer 5 minutes apart is one person testing again.
+    { at: at(10), after: { skinUndertone: 'warm' }, measuredLab: lab(50, 9, 24) },
+    { at: at(15), after: { skinUndertone: 'warm' }, measuredLab: lab(50.5, 9, 24) },
+    { at: at(50), after: { skinUndertone: 'warm' }, measuredLab: lab(50.5, 9, 24) } // much later: counted
+  ];
+  const kept = tuningRecords(records);
+  assert.deepEqual(kept.map((r) => r.after.skinUndertone), ['neutral', 'warm', 'warm']);
+  assert.equal(kept[1].at, at(15), 'the later answer of a repeat is kept');
+
+  // One "cool" answer is not enough to place the cool/neutral cut-off.
+  const lopsided = [{ hue: 61, undertone: 'cool' }, ...[58, 66, 68].map((hue) => ({ hue, undertone: 'neutral' })), ...[40, 50, 55, 59, 60, 62, 64].map((hue) => ({ hue, undertone: 'warm' }))];
+  const result = tuneThresholds(lopsided, { coolMax: 50, warmMin: 58 });
+  assert.equal(result.enoughData, false);
+  assert.ok(result.suggested.warmMin - result.suggested.coolMax >= 4, 'always a neutral band');
+});
+
 test('confirmations log L*a*b* so the undertone detector can be fitted from them', async () => {
   const sidecar = fakeSidecar({ bundle: () => bundleFor() });
   const { app } = await mirrorApp({ openai: timedOpenAI({ finalMs: 10 }), sidecar });
@@ -602,4 +627,34 @@ test('the undertone is shown from the face alone, before the head-to-toe capture
   assert.equal(second.skinMeasurement.skinHex, '#C68E6E');
   assert.ok(second.palette.length > 0);
   assert.equal(openai.calls.length, 0, 'showing the undertone costs no tokens');
+});
+
+test('a reading on the undertone boundary blends the palette; the visitor\'s own answer ends the blend', async () => {
+  const skin = { skinUndertone: 'warm', skinDepth: 'medium', confidence: 'medium', method: 'undertone-detector', warmCool: { score: 0.3, lean: 'neutral', olive: false } };
+  const { app } = await mirrorApp({ openai: timedOpenAI({ finalMs: 10 }), sidecar: fakeSidecar({ bundle: () => bundleFor({ skin }) }) });
+  const id = (await start(app)).json().sessionId;
+  await waitForRender(app, id);
+  const before = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  assert.equal(before.profile.skinUndertone, 'warm');
+  assert.equal(before.profile.undertoneLean, 'neutral');
+  const corrected = await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/profile`, payload: { skinUndertone: 'cool' } });
+  assert.ok(corrected.statusCode < 300, corrected.body);
+  const after = (await app.inject(`/api/v2/sessions/${id}`)).json();
+  assert.equal(after.profile.skinUndertone, 'cool');
+  assert.equal(after.profile.undertoneLean, null);
+  const { insights } = (await app.inject('/api/v2/metrics')).json();
+  assert.equal(insights.thresholds.samples, 1);
+  await app.close();
+});
+
+test('the screen flash reaches the kiosk: dark, light, off', async (t) => {
+  const sidecar = fakeSidecar({ bundle: () => bundleFor() });
+  const { app } = await mirrorApp({ openai: timedOpenAI(), sidecar });
+  const { seen } = await listenWithEvents(app, t);
+  await waitFor(() => sidecar.connected());
+  for (const phase of ['dark', 'light', 'off', 'disco']) {
+    sidecar.emit({ type: 'flash', phase });
+  }
+  await waitFor(() => seen.some((e) => e.type === 'flash' && e.phase === 'off'));
+  assert.deepEqual(seen.filter((e) => e.type === 'flash').map((e) => e.phase), ['dark', 'light', 'off']);
 });

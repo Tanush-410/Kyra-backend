@@ -52,6 +52,7 @@ const LOOKS = [
 ];
 
 // The kiosk's Fit Analysis goal (lib/fitAnalysis.js) in the dataset's words (config/fit_rules.json).
+const CATALOGUE_PALETTES = ['warm', 'cool', 'neutral'];
 const GOAL = { lengthen: 'longer', balance_shoulders: 'balance', balance_hips: 'balance', add_shape: 'add', streamline: 'reduce' };
 const GOAL_TEXT = { longer: 'lengthen your line', balance: 'balance your proportions', add: 'add shape', reduce: 'keep lines clean' };
 const GOAL_WHY = {
@@ -69,7 +70,11 @@ export function wardrobeProfile(profile, gender) {
   const fitGoalKey = measured ? fitGoal(values, gender) : null;
   return {
     gender,
-    palette: profile?.olive ? 'olive' : ['warm', 'cool', 'neutral'].includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral',
+    // The catalogue's pieces are tagged warm, cool or neutral only. Olive skin (a green-yellow cast) is matched
+    // with the neutral pieces, as before 18 Dec; 'olive' asked for pieces no item has, so every filter was
+    // dropped. undertone is what the visitor is told.
+    palette: CATALOGUE_PALETTES.includes(profile?.skinUndertone) && !profile?.olive ? profile.skinUndertone : 'neutral',
+    undertone: profile?.olive ? 'olive' : CATALOGUE_PALETTES.includes(profile?.skinUndertone) ? profile.skinUndertone : 'neutral',
     mst: mstLevel(profile),
     build: ['slim', 'medium', 'broad'].includes(profile?.build) ? profile.build : null,
     height: ['petite', 'average', 'tall'].includes(profile?.heightImpression) ? profile.heightImpression : null,
@@ -149,7 +154,7 @@ export function wardrobeOptions({ wardrobe, profile, gender, palette = [], shown
       option: options.length + 1,
       title: look.title,
       summary: (pair ? `${described(lead)} with ${lower(described(pair))}.` : `${described(lead)}.`).slice(0, 160),
-      reasoning: `Picked for your ${who.palette} undertone and skin tone${who.goal ? `, to ${GOAL_TEXT[who.goal]}` : ''}.`,
+      reasoning: `Picked for your ${who.undertone || who.palette} undertone and skin tone${who.goal ? `, to ${GOAL_TEXT[who.goal]}` : ''}.`,
       source: 'wardrobe',
       items
     });
@@ -201,8 +206,9 @@ export function matchWhy(item, who, palette = []) {
   const reasons = [];
   const near = palette.length && /^#[0-9a-f]{6}$/i.test(item.primary_color || '') ? nearestColor(item.primary_color, palette) : null;
   if (near?.color?.name && near.distance < 15) reasons.push(`Close to your ${near.color.name.toLowerCase()}`);
-  if (who.palette && item.compatible_palettes?.[0] === who.palette) reasons.push(`Made for ${who.palette} undertones`);
-  else if (who.palette && item.compatible_palettes?.includes(who.palette)) reasons.push(`Works with your ${who.palette} undertone`);
+  const told = who.undertone || who.palette;
+  if (who.palette && told === who.palette && item.compatible_palettes?.[0] === who.palette) reasons.push(`Made for ${who.palette} undertones`);
+  else if (who.palette && item.compatible_palettes?.includes(who.palette)) reasons.push(`Works with your ${told} undertone`);
   if (who.mst && (item.mst_scores?.[String(who.mst)] ?? 0) >= 0.8) reasons.push('Flatters your skin tone');
   if (who.goal && item.fit_recommended_for?.goals?.includes(who.goal)) reasons.push(GOAL_WHY[who.goalKey] || `Helps ${GOAL_TEXT[who.goal]}`);
   return reasons.slice(0, 2).join('. ');

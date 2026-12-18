@@ -229,6 +229,7 @@ def create_app(config: Config | None = None, perception: Perception | None = Non
             "camera": cam.status if cam else "disabled",
             "cameraError": cam.error if cam else "",
             "armedFor": cam.armed_for if cam else None,
+            "colourLock": cam.colour_lock.report() if cam else None,
             "calibration": calibration.summary(),
         }
 

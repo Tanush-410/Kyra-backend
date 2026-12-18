@@ -5,6 +5,10 @@ export const CURRENT_THRESHOLDS = () => ({
   warmMin: Number(process.env.SKIN_WARM_MIN_HUE) || 58
 });
 export const MIN_SAMPLES = 10;
+// The suggestion always keeps a neutral band at least this wide (degrees): with few or overlapping answers the
+// best fit is otherwise "no neutral at all", which only reflects who happened to answer.
+export const MIN_NEUTRAL_BAND = 4;
+export const MIN_PER_UNDERTONE = 3;
 
 export function classify(hue, { coolMax, warmMin }) {
   return hue <= coolMax ? 'cool' : hue >= warmMin ? 'warm' : 'neutral';
@@ -17,7 +21,7 @@ export function tuneThresholds(samples, current = CURRENT_THRESHOLDS()) {
 
   let best = { ...current, accuracy: accuracy(current) };
   for (let coolMax = 35; coolMax <= 65; coolMax += 0.5) {
-    for (let warmMin = coolMax + 0.5; warmMin <= 75; warmMin += 0.5) {
+    for (let warmMin = coolMax + MIN_NEUTRAL_BAND; warmMin <= 75; warmMin += 0.5) {
       const candidate = { coolMax, warmMin, accuracy: accuracy({ coolMax, warmMin }) };
       const distance = (t) => Math.abs(t.coolMax - current.coolMax) + Math.abs(t.warmMin - current.warmMin);
       // Higher accuracy wins; ties go to the thresholds closest to the current ones.
@@ -28,7 +32,8 @@ export function tuneThresholds(samples, current = CURRENT_THRESHOLDS()) {
   }
   return {
     samples: usable.length,
-    enoughData: usable.length >= MIN_SAMPLES,
+    // Cut-offs sit between undertones, so each needs answers: with one "cool", the fit just moves everyone warm.
+    enoughData: usable.length >= MIN_SAMPLES && ['cool', 'neutral', 'warm'].every((u) => usable.filter((s) => s.undertone === u).length >= MIN_PER_UNDERTONE),
     current: { ...current, accuracy: round(accuracy(current)) },
     suggested: { coolMax: best.coolMax, warmMin: best.warmMin, accuracy: round(best.accuracy) }
   };

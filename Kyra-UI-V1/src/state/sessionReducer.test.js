@@ -290,3 +290,12 @@ test("a rate visit keeps its mode and its rating, also after a reconnect", () =>
   assert.equal(merged.session.mode, "rate");
   assert.equal(merged.session.rateLook.changes[0].name, "Heels");
 });
+
+test("the screen flash: dark, then light, then off", () => {
+  const at = (state, phase, now) => sessionReducer(state, { type: "event", event: { type: "flash", phase }, now });
+  const dark = at(initialState, "dark", 10);
+  assert.deepEqual(dark.flash, { phase: "dark", receivedAt: 10 });
+  assert.equal(at(dark, "light", 20).flash.phase, "light");
+  assert.equal(at(at(dark, "light", 20), "off", 30).flash, null);
+  assert.equal(at(initialState, "purple", 5).flash, null, "unknown phases show nothing");
+});
