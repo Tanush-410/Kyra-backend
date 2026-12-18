@@ -187,7 +187,7 @@ def build_bundle(
     person_full = np.zeros((height, width), dtype=np.uint8)
     if analysis.person_mask is not None:
         person_full = (cv2.resize(analysis.person_mask, (width, height), interpolation=cv2.INTER_LINEAR) * 255).astype(np.uint8)
-    head_full = head_mask(analysis, width, height, person_full)
+    head_full = head_mask(analysis, width, height, person_full, rgb)  # rgb: long hair kept by its colour
 
     box = crop_box(analysis, width, height)
     image = _crop_resize(rgb, box, cv2.INTER_CUBIC)

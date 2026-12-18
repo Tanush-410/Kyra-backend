@@ -276,6 +276,32 @@ def test_head_mask_covers_face_and_hair_but_not_the_neck_or_collar():
     assert mask[30, 50] == 255, "face is kept"
 
 
+def test_head_mask_keeps_long_hair_by_its_colour_but_not_the_collar_or_neck():
+    from kyra_sidecar.perception import FrameAnalysis, head_mask
+
+    landmarks = np.zeros((478, 2))
+    angles = np.linspace(0, 2 * np.pi, 478, endpoint=False)
+    landmarks[:, 0] = 0.5 + 0.1 * np.cos(angles)
+    landmarks[:, 1] = 0.3 + 0.13 * np.sin(angles)
+    landmarks[[33, 263]] = [[0.45, 0.27], [0.55, 0.27]]
+    landmarks[152] = [0.5, 0.43]
+    analysis = FrameAnalysis(width=100, height=100, face_landmarks=landmarks)
+    person = np.zeros((100, 100), np.uint8)
+    person[5:100, 25:75] = 255
+    image = np.zeros((100, 100, 3), np.uint8)
+    image[:, :] = (200, 160, 130)            # skin (face and neck)
+    image[5:17, 25:75] = (40, 30, 25)        # dark hair on top
+    image[17:60, 25:36] = (40, 30, 25)       # long hair down the left side, past the chin
+    image[44:100, 64:75] = (200, 30, 40)     # a red collar and shirt on the right
+    mask = head_mask(analysis, 100, 100, person, image)
+    assert mask[8, 50] == 255, "hair on top is kept"
+    assert mask[52, 30] == 255, "long hair below the chin, beside the neck, is kept"
+    assert mask[50, 70] == 0, "the collar beside the neck is not pasted"
+    assert mask[50, 50] == 0, "the front of the neck is left to the render"
+    # Without the photo, only hair above the eyes (no way to tell hair from a collar)
+    assert head_mask(analysis, 100, 100, person)[52, 30] == 0
+
+
 @needs_models
 def test_compose_matches_the_visitors_silhouette_and_skips_pasting_an_enlarged_face(client):
     render = client.post("/analyze", json={"imageDataUrl": _url(IMAGES / "standing.png")}).json()["render"]

@@ -154,8 +154,12 @@ test('fallback options are complete outfits from the palette', () => {
   const palette = buildPalette({ skinUndertone: 'cool', skinDepth: 'light' });
   const options = fallbackOptions({ style: 'wedding guest', gender: 'female', palette, preferences: { avoidColors: [] } });
   assert.equal(options.length, 3);
-  // A top, bottom, shoes and accessory each, so the visitor can mix pieces across the three.
-  assert.ok(options.every((o) => ['top', 'bottom', 'shoes', 'accessory'].every((c) => o.items.filter((item) => item.category === c).length === 1)));
+  // Shoes and an accessory each, and a body: a top and bottom, or (women's looks) a one-piece instead,
+  // never both, so the visitor can mix pieces across the three.
+  const count = (o, c) => o.items.filter((item) => item.category === c).length;
+  assert.ok(options.every((o) => count(o, 'shoes') === 1 && count(o, 'accessory') === 1));
+  assert.ok(options.every((o) => (count(o, 'onepiece') === 1 && !count(o, 'top') && !count(o, 'bottom')) || (!count(o, 'onepiece') && count(o, 'top') === 1 && count(o, 'bottom') === 1)));
+  assert.ok(options.some((o) => count(o, 'onepiece') === 1), 'women\'s fallbacks include a dress or jumpsuit');
   assert.ok(options.flatMap((o) => o.items).every((item) => palette.allowed.some((c) => c.hex === item.hex)));
 });
 
@@ -710,8 +714,13 @@ test('wardrobe: outfits come from the dataset with pictures, no design call; try
   const snap = (await app.inject(`/api/v2/sessions/${id}`)).json();
   const options = snap.rounds[0].options;
   assert.equal(openai.callsOf('text').length, 0, 'no design call');
+  // Women's first look is a one-piece (dress, jumpsuit, ethnic) with outerwear; the other two are separates.
+  assert.deepEqual(options.map((o) => o.items.map((i) => i.category)), [
+    ['onepiece', 'outerwear', 'shoes', 'accessory'],
+    ['top', 'bottom', 'shoes', 'accessory'],
+    ['top', 'bottom', 'shoes', 'accessory']
+  ]);
   for (const option of options) {
-    assert.deepEqual(option.items.map((i) => i.category), ['top', 'bottom', 'shoes', 'accessory']);
     assert.ok(option.items.every((i) => /^F_[A-Z]+_\d{3}$/.test(i.wardrobeId) && i.image === `/wardrobe/${i.wardrobeId}.webp`), 'women\'s pieces with their image');
   }
   const ids = options.flatMap((o) => o.items.map((i) => i.wardrobeId));
@@ -731,7 +740,7 @@ test('wardrobe: outfits come from the dataset with pictures, no design call; try
   await waitForRender(app, id, '1.1');
   const [tryOn] = openai.callsOf('image');
   assert.deepEqual(tryOn.images, ['visitor.jpg', ...options[0].items.map((i) => `${i.wardrobeId}.webp`)]);
-  assert.match(tryOn.prompt, /image 2 is the top, image 3 is the bottom, image 4 is the shoes, image 5 is the accessory/);
+  assert.match(tryOn.prompt, /image 2 is the onepiece, image 3 is the outerwear, image 4 is the shoes, image 5 is the accessory/);
 
   const next = await app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/redesign`, payload: {} });
   assert.ok(next.statusCode < 300, next.body);
@@ -791,10 +800,11 @@ test('wardrobe: alternatives for one piece, best match first, with the outfit\'s
   assert.equal(context.url, `https://context.example/claim?from=mirror&visit=${token}`);
   assert.equal(context.visit, token);
   assert.match(context.qrDataUrl, /^data:image\/png;base64,/);
-  const outfit = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0].options[0];
+  // Outfit 1 is a one-piece look for women; outfit 2 has separates, so a top to swap.
+  const outfit = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[0].options[1];
   const ask = (query) => app.inject(`/api/v2/sessions/${id}/alternatives?${query}`);
 
-  const answer = await ask('round=1&option=1&piece=top&limit=5');
+  const answer = await ask('round=1&option=2&piece=top&limit=5');
   assert.equal(answer.statusCode, 200);
   const { available, piece, current, alternatives } = answer.json();
   assert.equal(available, true);
@@ -816,22 +826,29 @@ test('wardrobe: alternatives for one piece, best match first, with the outfit\'s
   assert.deepEqual(matches, [...matches].sort((a, b) => b - a), 'best match first');
   assert.equal((await app.inject(alternatives[0].image)).statusCode, 200, 'its picture is served');
 
+  const dresses = (await ask('round=1&option=1&piece=onepiece&limit=3')).json();
+  assert.equal(dresses.alternatives.length, 3);
+  for (const alt of dresses.alternatives) {
+    assert.equal(alt.category, 'onepiece');
+    assert.deepEqual(alt.pairs.map((p) => p.category), ['outerwear', 'shoes', 'accessory'], 'a dress pairs with the look\'s other pieces');
+  }
+
   assert.equal((await ask('round=1&option=1&piece=hat')).statusCode, 400);
   assert.equal((await ask('round=9&option=1&piece=top')).statusCode, 404);
   assert.equal((await app.inject('/api/v2/sessions/nope/alternatives?round=1&option=1&piece=top')).statusCode, 404);
 
-  // Trying an alternative on: outfit 1 with the swiped-to top (mix with { wardrobeId }).
+  // Trying an alternative on: outfit 2 with the swiped-to top (mix with { wardrobeId }).
   const mix = (picks) => app.inject({ method: 'POST', url: `/api/v2/sessions/${id}/mix`, payload: { round: 1, picks, skipTryOn: true } });
-  const rest = Object.fromEntries(outfit.items.filter((i) => i.category !== 'top').map((i) => [i.category, 1]));
+  const rest = Object.fromEntries(outfit.items.filter((i) => i.category !== 'top').map((i) => [i.category, 2]));
   const swapped = await mix({ ...rest, top: { wardrobeId: alternatives[0].wardrobeId } });
   assert.equal(swapped.statusCode, 202, swapped.body);
   const look = swapped.json();
   assert.equal(look.tryOn, false);
-  assert.notDeepEqual([look.round, look.option], [1, 1], 'a new look, not outfit 1 itself');
+  assert.notDeepEqual([look.round, look.option], [1, 2], 'a new look, not outfit 2 itself');
   const made = (await app.inject(`/api/v2/sessions/${id}`)).json().rounds.find((r) => r.round === look.round) || (await app.inject(`/api/v2/sessions/${id}`)).json().rounds[look.round - 1];
   const items = made.options[0].items;
   assert.equal(items.find((i) => i.category === 'top').wardrobeId, alternatives[0].wardrobeId, 'the alternative is the top');
-  assert.equal(items.find((i) => i.category === 'bottom').wardrobeId, outfit.items.find((i) => i.category === 'bottom').wardrobeId, 'the rest is outfit 1');
+  assert.equal(items.find((i) => i.category === 'bottom').wardrobeId, outfit.items.find((i) => i.category === 'bottom').wardrobeId, 'the rest is outfit 2');
   assert.equal(made.options[0].keepOwn, undefined, 'all four pieces: dressed in them, nothing of their own kept');
   assert.deepEqual((await mix({ ...rest, top: { wardrobeId: alternatives[0].wardrobeId } })).json(), look, 'the same swap again: the same look');
   assert.equal((await mix({ top: { wardrobeId: 'F_COOL_999' } })).statusCode, 400, 'an unknown garment');

@@ -152,6 +152,25 @@ def test_silhouette_matching_survives_a_noisy_webcam_outline():
     assert 100 <= np.median(right - left) <= 113, "matched to the visitor's width, garment up to 12% looser"
 
 
+def test_silhouette_matching_leaves_a_skirt_wider_than_the_legs():
+    from kyra_sidecar.silhouette import match_silhouette
+
+    h, w = 600, 400
+    original = np.zeros((h, w), np.float32)
+    original[:300, 140:260] = 1            # torso
+    original[300:, 145:195] = 1            # two legs, apart
+    original[300:, 205:255] = 1
+    generated = np.zeros((h, w, 3), np.uint8)
+    generated[:300, 140:260] = (40, 110, 100)
+    for y in range(300, h):                # an A-line skirt flaring past the legs
+        half = 60 + (y - 300) // 4
+        generated[y, 200 - half:200 + half] = (40, 110, 100)
+    generated_mask = (generated[..., 1] > 0).astype(np.float32)
+    result, info = match_silhouette(generated, generated_mask, original, 20, 580)
+    assert not info["applied"] and info["reason"] == "wide_lower_garment"
+    assert np.array_equal(result, generated)
+
+
 def test_a_visitor_counts_as_gone_after_10_seconds_out_of_view(monkeypatch):
     # 13 Nov 2026: then the backend gives them LEAVE_GRACE_MS (30 s) of "Still here?" before the visit ends.
     from kyra_sidecar.config import Config

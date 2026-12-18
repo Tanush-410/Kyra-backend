@@ -523,12 +523,16 @@ def body_frame(analysis: FrameAnalysis) -> dict | None:
 EYE_CORNERS = (33, 263)
 
 
-def head_mask(analysis: FrameAnalysis, width: int, height: int, person: np.ndarray | None) -> np.ndarray:
+def head_mask(analysis: FrameAnalysis, width: int, height: int, person: np.ndarray | None,
+              image: np.ndarray | None = None) -> np.ndarray:
     """Face and hair only, at width x height. uint8 0/255.
 
-    The face oval (grown slightly so the jaw line blends) plus the person's pixels around the head,
-    including long hair that falls below the eyes. The region is limited to the head/upper-neck area
-    so old clothing is not pasted back. person is a uint8 0-255 person mask at the same size, or None.
+    The face oval (grown slightly so the jaw line blends) plus the person's pixels above the eye line around
+    the head (the hair on top). Long hair below the eyes is kept too when the photo is given (image, RGB at
+    the same size): only pixels of the visitor's own hair colour, sampled above the forehead, down to a little
+    below the chin, never the front of the neck. A collar or neckline beside the neck is a different colour,
+    so pieces of the old clothes are never pasted back over the new outfit (a box alone took the collar too).
+    person is a uint8 0-255 person mask at the same size, or None.
     """
     mask = np.zeros((height, width), dtype=np.uint8)
     if analysis.face_landmarks is None:
@@ -544,14 +548,55 @@ def head_mask(analysis: FrameAnalysis, width: int, height: int, person: np.ndarr
     if person is None:
         return mask
 
-    margin_x = int(face_w * 0.75)
-    top = max(0, y0 - int(face_h * 0.8))
-    chin_y = int(points[CHIN, 1])
-    # Keep long hair around cheeks/shoulders, but don't reach deep into torso where old clothes are.
-    bottom = min(height, chin_y + int(face_h * 0.9))
+    # Hair on top: the person's pixels above the eye line, around the head.
+    margin = int(face_w * 0.35)
+    eye_y = int(points[list(EYE_CORNERS), 1].mean())
     region = np.zeros_like(mask)
-    region[top:bottom, max(0, x0 - margin_x):min(width, x1 + margin_x)] = 255
-    return np.maximum(mask, np.where(person > 127, region, 0).astype(np.uint8))
+    region[:max(0, eye_y), max(0, x0 - margin):min(width, x1 + margin)] = 255
+    mask = np.maximum(mask, np.where(person > 127, region, 0).astype(np.uint8))
+    if image is None:
+        return mask
+    return np.maximum(mask, long_hair_mask(points, person, image, eye_y, face_w, face_h))
+
+
+HAIR_SAMPLE_MIN = 40  # px of hair above the forehead needed to know its colour (less: short or no hair)
+HAIR_COLOUR_DISTANCE = 22.0  # Lab distance from the hair's colour that still counts as hair
+
+
+def long_hair_mask(points: np.ndarray, person: np.ndarray, image: np.ndarray, eye_y: int, face_w: int,
+                   face_h: int) -> np.ndarray:
+    """Hair hanging below the eyes (beside the face, over the shoulders): the person's pixels of the hair's
+    colour, from the eye line to a little below the chin, beside the face but never the front of the neck."""
+    height, width = person.shape[:2]
+    out = np.zeros((height, width), dtype=np.uint8)
+    x0, x1 = int(points[:, 0].min()), int(points[:, 0].max())
+    y0 = int(points[:, 1].min())
+    chin_x, chin_y = int(points[CHIN, 0]), int(points[CHIN, 1])
+    lab = cv2.cvtColor(image, cv2.COLOR_RGB2LAB).astype(np.float32)
+
+    # The hair's colour: the person's pixels above the forehead, over the face's width.
+    top = max(0, y0 - int(face_h * 0.6))
+    sample = lab[top:max(top, y0 - 2), max(0, x0):min(width, x1)][person[top:max(top, y0 - 2), max(0, x0):min(width, x1)] > 127]
+    if len(sample) < HAIR_SAMPLE_MIN:
+        return out
+    hair = np.median(sample, axis=0)
+
+    bottom = min(height, chin_y + int(face_h * 0.9))
+    left, right = max(0, x0 - int(face_w * 0.75)), min(width, x1 + int(face_w * 0.75))
+    if bottom <= eye_y or right <= left:
+        return out
+    band = lab[eye_y:bottom, left:right]
+    close = np.linalg.norm(band - hair, axis=2) < HAIR_COLOUR_DISTANCE
+    keep = close & (person[eye_y:bottom, left:right] > 127)
+    # The front of the neck is never hair: below the chin, a column as wide as half the face stays out.
+    neck = np.zeros_like(keep)
+    neck_left, neck_right = chin_x - int(face_w * 0.25) - left, chin_x + int(face_w * 0.25) - left
+    neck[max(0, chin_y - eye_y):, max(0, neck_left):max(0, neck_right)] = True
+    keep &= ~neck
+    out[eye_y:bottom, left:right] = np.where(keep, 255, 0).astype(np.uint8)
+    # Hair is one piece: specks of hair-coloured clothing away from it are dropped.
+    out = cv2.morphologyEx(out, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    return out
 
 
 def face_width_px(analysis: FrameAnalysis, frame_width: int) -> float | None:
